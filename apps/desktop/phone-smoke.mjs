@@ -6,16 +6,45 @@ import {
   statSync,
   readFileSync,
   existsSync,
+  writeFileSync,
 } from "node:fs"
 import { request } from "node:https"
 import { createHash, randomUUID } from "node:crypto"
-import { tmpdir } from "node:os"
+import { hostname, homedir, tmpdir } from "node:os"
 import { join } from "node:path"
 
 delete process.env.ELECTRON_RUN_AS_NODE
 const profile = mkdtempSync(join(tmpdir(), "chop-phone-"))
 let app
 let link, token
+// With CHOP_FIXTURES set to a folder, keeps one real answer of each kind for the
+// tests of the iPhone app, without anything about this Mac.
+const kept = new Map()
+function keep(method, path, status, body) {
+  if (!process.env.CHOP_FIXTURES) return
+  const url = new URL(path, "https://mac")
+  const [first, second, third] = url.pathname.split("/").filter(Boolean)
+  const kind =
+    status >= 300
+      ? "error-" + (body.code ?? status)
+      : first === "call"
+        ? "call-" + second
+        : first === "changes"
+          ? "changes" + (body.patch ? "-patch" : body.videos ? "" : "-state")
+          : [method.toLowerCase(), first, third ?? (second && "one")]
+              .filter(Boolean)
+              .join("-")
+  const text = JSON.stringify(body, null, 1)
+    .replaceAll(hostname().replace(/\.local$/i, ""), "Studio")
+    .replaceAll(profile, "/profile")
+    .replaceAll(homedir(), "/Users/someone")
+    .replaceAll(token || "no token yet", "x".repeat(43))
+    .replace(/"(\d+\.){3}\d+"/g, '"192.168.1.20"')
+    .replace(/"token": "[^"]+"/, `"token": "${"x".repeat(43)}"`)
+  if (text.length <= (kept.get(kind) ?? 0)) return
+  kept.set(kind, text.length)
+  writeFileSync(join(process.env.CHOP_FIXTURES, kind + ".json"), text + "\n")
+}
 function send(method, path, body, headers = {}, key = token) {
   return new Promise((resolve, reject) => {
     const data =
@@ -39,11 +68,9 @@ function send(method, path, body, headers = {}, key = token) {
         for await (const part of res) parts.push(part)
         const bytes = Buffer.concat(parts)
         const json = /json/.test(res.headers["content-type"])
-        resolve({
-          status: res.statusCode,
-          headers: res.headers,
-          body: json ? JSON.parse(bytes) : bytes,
-        })
+        const body = json ? JSON.parse(bytes) : bytes
+        if (json) keep(method, path, res.statusCode, body)
+        resolve({ status: res.statusCode, headers: res.headers, body })
       }
     )
     req.on("socket", (socket) =>

@@ -460,7 +460,7 @@ try {
       await prefs("close")
     }
     await shot("new-video-" + appearance)
-    await command("set up motionsmith")
+    await command("set up cast rapid")
     await expect(
       p.getByRole("heading", { name: "Set up Cast Rapid" })
     ).toBeInViewport({ ratio: 1 })
@@ -478,7 +478,7 @@ try {
     await toggleTheme()
   }
   await type("Edit my footage")
-  await command("set up motionsmith")
+  await command("set up cast rapid")
   await click("Back to video")
   await expect(entry).toHaveText("Edit my footage")
   await expect(entry).toBeFocused()
@@ -672,7 +672,7 @@ try {
   // Words the user wrote stay when the format changes or goes.
   await p.keyboard.type("why bread rises")
   await shot("home-format")
-  await plan.click()
+  await p.getByRole("button", { name: "Make cut" }).click()
   await expect(plan).toHaveAttribute("aria-pressed", "false")
   await format("Cut to the beat").click()
   await expect(entry).toHaveText("#BeatCut Explain why bread rises")

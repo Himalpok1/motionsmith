@@ -149,6 +149,8 @@ async function phone({
   testing,
 }) {
   const { call, jobs } = desk
+  // Tests stay on this Mac, except when a real iPhone takes part.
+  const alone = testing && !process.env.CHOP_PHONE_LAN
   const folder = join(app.getPath("userData"), "phone")
   const file = join(folder, "phone.json")
   const uploadFolder = join(folder, "uploads")
@@ -1291,7 +1293,7 @@ async function phone({
       )
       await new Promise((resolve, reject) => {
         next.once("error", reject)
-        next.listen(settings.port, testing ? "127.0.0.1" : undefined, resolve)
+        next.listen(settings.port, alone ? "127.0.0.1" : undefined, resolve)
       })
       next.on("error", console.error)
       server = next
@@ -1334,7 +1336,7 @@ async function phone({
             code: pairing.code,
             print: fingerprint,
             port: String(settings.port),
-            hosts: (testing ? ["127.0.0.1"] : addresses()).join(","),
+            hosts: (alone ? ["127.0.0.1"] : addresses()).join(","),
             name: hostname().replace(/\.local$/i, ""),
           })
         : "",
