@@ -165,7 +165,13 @@ try {
   await expect(p.locator("html")).toHaveAttribute("data-appearance", "system")
   await expect(p.getByTitle("Toggle appearance")).toHaveCount(0)
   await p.getByLabel("Style library").click()
+  // With nothing saved, the page opens on the looks. My styles links to them.
+  const firstLooks = p.locator('.catalog [data-style="SwissGrid"]')
+  await expect(firstLooks).toBeVisible()
+  await p.getByRole("button", { name: "My styles", exact: true }).click()
   await expect(p.locator(".style-empty")).toContainText("No saved styles")
+  await p.getByRole("button", { name: "Browse motion looks" }).click()
+  await expect(firstLooks).toBeVisible()
   expect(await p.evaluate(() => window.chop.styles())).toEqual([])
   // Only the isolated test library has fixtures for picker and editing tests.
   await p.evaluate(async () => {

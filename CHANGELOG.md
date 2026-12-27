@@ -7,6 +7,7 @@
 - **Storyboard and voiceover.** Turn on Storyboard and your agent writes a script and scenes first. Edit any line, reorder scenes, pick a voice and hear it, then press Make video. The app records the voice on your Mac and gives the agent the exact time of every word, so graphics land on what is said. Works with every agent, and with speech models from your own API connections.
 - **Voices you can publish.** Get Kokoro’s 28 American and British voices from the storyboard, a free 354 MB download that then works offline. Apple allows the Mac’s own voices for personal videos only.
 - **Effects for footage.** Pick one of 16 in Styles or with `#`: a word behind you, a spotlight, orbiting cards, punch-ins, checklists, stamps and more. They find the person on your Mac, follow their head and stay off their face, in wide and vertical videos.
+- **Styles page.** With no saved styles, it opens on Motion looks instead of an empty page.
 
 ## 0.1.0
 

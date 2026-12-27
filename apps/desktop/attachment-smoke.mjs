@@ -183,6 +183,7 @@ try {
   await button("Style library").click()
   const sidebar = p.locator("aside")
   await expect(sidebar.locator(".sidebar-draft")).toHaveCount(2)
+  await button("My styles").click()
   for (const theme of ["light", "dark"]) {
     await setTheme(app, p, theme)
     await expect(p.locator(".style-empty")).toContainText("No saved styles")

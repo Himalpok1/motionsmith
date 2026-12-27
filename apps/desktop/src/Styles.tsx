@@ -93,7 +93,9 @@ export function StyleBook({
   const [view, browse] = useState<View>(() => {
     const match =
       seed.filter && samples.find((s) => s.builtin && s.name === seed.filter)
-    return match ? viewOf(match) : "mine"
+    if (match) return viewOf(match)
+    // Nothing saved yet: open on the looks instead of an empty page.
+    return samples.some((s) => viewOf(s) === "mine") ? "mine" : "looks"
   })
   const builtin = view !== "mine"
   const [filter, search] = useState(seed.filter || "")
@@ -485,10 +487,15 @@ export function StyleBook({
                   </button>
                 </>
               ) : (
-                <p>
-                  No saved styles yet. Create a style or start from one of the
-                  motion looks.
-                </p>
+                <>
+                  <p>
+                    No saved styles yet. Create a style or start from one of the
+                    motion looks.
+                  </p>
+                  <button className="pill" onClick={() => browse("looks")}>
+                    Browse motion looks
+                  </button>
+                </>
               )}
             </div>
           )}
