@@ -7,8 +7,18 @@ How to make a motion graphics video that looks designed. Read it once before you
 Write `edit/plan.md` with:
 
 - **Point:** the one thing the viewer should remember, in one sentence.
-- **Look:** a named look in `KIT/looks/` or the user's style. Read its `look.md` and `example.html`. If nobody chose one, pick the look that suits the subject and say which one you picked. Write down 3 to 5 colours, 1 or 2 fonts, and the kind of movement.
-- **Shots:** a table with start, end, whether it is a ready-made shot (see section 2) or your own, what is on screen, the exact words, what moves, and how it leads into the next shot.
+- **Look:** a named look in `KIT/looks/` or the user's style. Read its `look.md` and `example.html`. If nobody chose one, pick the look that suits the subject and say which one you picked. This is the main look. Write down 3 to 5 colours, 1 or 2 fonts, and the kind of movement.
+- **Parts:** the two to five parts of the video. Fill in this form for each one, with every line. See "Mix styles by part".
+
+  ```
+  Part, and what it does:
+  Looks compared, and the one that fits best because:
+  How things appear and move in that look, from its look.md:
+  Closest ready-made shots, and which scene uses one, or why none fits:
+  What carries over into the next part:
+  ```
+
+- **Shots:** a table with start, end, its look, whether it is a ready-made shot (see section 2) or your own, what is on screen, the exact words, what moves, and how it leads into the next shot.
 
 Rules for the plan:
 
@@ -22,6 +32,22 @@ Rules for the plan:
 - Use the user's facts only. Never invent numbers, quotes, logos, customers or features. Ask, or leave them out.
 - Plan the ending: hold the last frame for at least 1 second.
 
+### Mix styles by part
+
+A video doesn't have to stay in one style. Plan it part by part, and give each part the style that says it best. `KIT/STYLES.md` lists every look, shot, effect and format with what it is good for. Read the whole file while you plan, then read the `look.md` and `example.html` of each look you choose.
+
+- **Ask what each part does.** It may tell what happened, explain how something works, prove a point, give a feeling or ask for something. Compare at least three looks for each part, from different groups, and take the one that belongs to this subject, not the first one that would do.
+- **Look for a ready-made shot as well.** A number, a comparison, steps, dates, a quote, a list, a screen or a last line often has one. Give it to the scenes where its form says more than a drawing would. A video of 15 seconds or more made from graphics has at least one, unless the user wants everything drawn. The way a format handles a job can serve one part too, such as DataStory for the numbers. Effects need footage of a person.
+- **Every change has a reason in what is said.** "For variety" isn't one. If two parts do the same job, they share a look.
+- **One main look carries the video.** It opens and closes it and has about half of the time or more. Under 15 seconds, add at most one other look. Up to a minute, one or two. Longer, up to three.
+- **Give a look time to be seen.** Stay in it for at least 3 seconds, and change only where the subject changes. A new look on every shot is a showreel of styles, not a video.
+- **Something stays the same everywhere:** one accent colour, one headline font, the same margins, and the subject with the same shape and colour. Take the drawing, material, light and movement from the other look, and put the video's accent and headline font into it. If its own type is what makes the look, use that for small words and keep the headline font for the large ones.
+- **Join the parts.** Carry a shape, a colour or a direction from the last frame of one look into the first frame of the next, or cover the change with a transition shot.
+- **Move the way each look moves.** Its `look.md` says how. If things draw, print or build themselves there, the first frame of a scene already shows a large part of that under way, and the rest follows. It is never empty, and never finished. Read the script in `example.html`, not only the picture.
+- **Vary more than the look.** Change the size, camera, density and the way things enter from part to part, also inside one look.
+
+Keep one look for the whole video when the user asks for that or names exactly one look, and in a video under 8 seconds. Then vary the shots, effects and movement instead. If the user names several, use each where it fits best. If a brand or a website sets the colours and the font, keep them in every look. A rule about colours, fonts or layout in the format you follow comes before this section. Over the user's own footage, titles and labels share one look, and full-screen cutaways can be drawn in their own, with the same colours and fonts.
+
 ### Storyboard and voice
 
 Write a storyboard instead of `edit/plan.md` when the user asks for one, wants a script, voiceover or narrator, or a new video made from graphics is longer than 60 seconds. Never write one to clean up, cut or caption the user's own footage, however long it is, unless they ask: make that edit right away. The app shows it to the user, who can edit it, pick a voice and approve it. Save it as `edit/storyboard.json`:
@@ -29,7 +55,7 @@ Write a storyboard instead of `edit/plan.md` when the user asks for one, wants a
 ```json
 {
   "title": "Why your coffee goes cold",
-  "look": "SwissGrid",
+  "look": "NAME OF THE MAIN LOOK",
   "voice": "Samantha",
   "size": "16:9",
   "scenes": [
@@ -37,6 +63,18 @@ Write a storyboard instead of `edit/plan.md` when the user asks for one, wants a
       "id": "hook",
       "say": "Your coffee is cooling faster than you think.",
       "show": "A cup from above fills the frame. Steam curls off it and turns into the number falling from 80 to 70."
+    },
+    {
+      "id": "inside",
+      "say": "Heat leaves through the top, not the sides.",
+      "show": "The cup becomes a cutaway drawing. Arrows rise from the surface.",
+      "look": "NAME OF ANOTHER LOOK"
+    },
+    {
+      "id": "numbers",
+      "say": "Without a lid it loses ten degrees in five minutes. With one, only four.",
+      "show": "Two bars grow side by side, 10 and 4.",
+      "use": ["NAME OF A SHOT"]
     },
     {
       "id": "lid",
@@ -51,18 +89,23 @@ Write a storyboard instead of `edit/plan.md` when the user asks for one, wants a
 - `say` is read aloud exactly as written. Write for the ear: short sentences, one idea each, 5 to 20 words a scene. Speech runs at about 2.5 words a second, so 30 seconds is about 70 words. The first line earns attention and the last one lands the point.
 - Spell things the way they should sound. Leave out stage directions, emoji, headings and symbols such as →.
 - `show` says what is on screen, what moves and the few words that appear. Don't put the whole sentence on screen: show what the voice can't.
-- `look` is the exact name of a folder in `KIT/looks/` or of the user's style. Read its `look.md` before you write `show`, so the scenes suit it.
+- `look` at the top is the main look: the exact name of a folder in `KIT/looks/` or of the user's style. Read its `look.md` before you write `show`, so the scenes suit it.
+- `look` in a scene is for a scene in another look. Leave it out where the main look goes on. Scenes next to each other in the same part share one.
+- Before you write the scenes, think through the form for **Parts** above. Its answers become `look`, `use` and the end of `show`, which says what carries over into the next part.
+- `use` in a scene names the ready-made shots, effects or formats it is made with, by their exact names in `KIT/STYLES.md`, four at most. Leave it out for a scene you draw yourself. The user sees both as pictures and can change them.
 - `seconds` is how long a scene lasts when no voice reads it. Give it for every scene without `say`, and for **every** scene when `voice` is `"none"`. A recorded voice decides the length of the scenes it reads.
 - Leave `voice` out unless the user named one. `voice list` shows who can read. The Mac's own voices are for personal videos only, so if the user will publish the video, use one of Kokoro's (such as Heart or George) or tell them. And use `"none"` for a video without a voice. Then `say` holds the words on screen, and the video is as long as the `seconds` add up to. That includes the user's own footage with their own voice: set `"none"`, and make each scene's `seconds` the length of the footage you keep for it. Add them up before you tell the user how long the video is.
 - Use the user's facts only, as above.
 
-**Then stop.** Reply in two or three sentences: what the video says, how long it is, and that they can edit it and press Make video. Don't build anything yet.
+**Then stop.** Reply in two or three sentences: what the video says, how long it is, which looks it uses and where, and that they can edit it and press Make video. Don't build anything yet.
 
 Only skip the approval when the user told you to go ahead without asking. Then record the voice yourself with the make_voiceover tool, or run `voice make` in the video's folder, and build.
 
 When the storyboard is approved, or you recorded it, `edit/voiceover.json` holds the exact time of every scene and every word, in seconds from the start of the video:
 
 - Use each scene's `start` and `duration` exactly, one clip or more per scene, and `duration` for `#root`.
+- Run every command in a scene's `run` first, with its words, colours and font filled in. They add the shots and effects that the user approved. Never draw your own version of one.
+- Build each scene in the `look` it has there. `use` names its shots, effects and formats. For a format, follow the part of its `format.md` in `KIT/formats/` that fits the scene. Several shots in one scene share its time, one after the other. If something can't be used, such as an effect in a video without footage, draw the same idea yourself and say so in your reply.
 - Put every line of `audio` inside `#root` unchanged. The recordings are finished, so don't convert or move them.
 - Land each visual on the word it belongs to. `["lid", 10.75, 10.95]` means the lid drops at 10.75, or 10750 in `tl.add`. Start the move about 0.1s early so it arrives on the word.
 - Each scene opens 0.3s before its first word. Its picture is already there in its first frame, large and filling the frame, and only the detail waits for a word. Never cut to an empty background.
@@ -90,7 +133,7 @@ shots remove bar-rise-1
 ```
 
 - Use one when its form fits what the scene has to say, such as numbers, steps, a quote, a comparison or a screen. Build the scene yourself when the subject needs its own picture. The strongest videos mix both: two or three ready-made shots around scenes made only for this subject. Don't make a whole video of ready-made shots unless the user asked for that or wants a fast draft.
-- Set the colours and font of the look on the first shot. The next ones take them over. For a font from section 2, give its exact name.
+- Set the colours and font of the look on the first shot. The next ones take them over. For a font from section 2, give its exact name. In a video with several looks, a shot takes over the colours of the shot before it, even from another look, so give `--bg`, `--ink`, `--accent` and `--font` on the first shot after every change.
 - Without `--at`, a shot follows the last scene and the video grows to fit. With a storyboard, use each scene's `start` and `duration` from `edit/voiceover.json` as `--at` and `--for`, and add `--no-sound` if the sound hides a word.
 - A transition covers a cut. Its middle hides the frame, so start a 1 second one 0.5s before the cut. Add it last, and use one or two in a video.
 - Don't use the same shot twice in one video, or two charts in a row.
@@ -211,9 +254,12 @@ Start from this skeleton:
 What must be true:
 
 - The last argument of `tl.add` is the time in **milliseconds** from the start of the video. `data-start` and `data-duration` are in **seconds**.
+- With several looks in one video, start every CSS rule of a part with the id of its clip, such as `#inside .label`, and put its background on the clip, not on `#root`. Give SVG filters, gradients and patterns ids of their own, so one look never changes another.
 - Use one timeline for the whole video, and call `motion(tl)` last, after every `tl.add`.
 - Every shot is a `.clip` with an id, `data-start`, `data-duration` and `data-track-index`. Clips that overlap in time need different track indexes.
 - Never use `Math.random()`, `Date`, `setTimeout`, `setInterval`, `requestAnimationFrame` or CSS hover. Frames are drawn out of order. For random values use `const random = seeded(7)`.
+- Write every scene as its own `.clip` and every line of words as text in the HTML. Don't create them in the script or draw words on a canvas: the user edits them in the app's timeline.
+- Never measure text in the script. The export can load its fonts later than your check does, and the words then run together. Let CSS place them.
 - Animate `x`, `y`, `scale`, `rotate`, `opacity`, `clipPath` and stroke drawing. Don't animate `width`, `left` or `font-size`.
 - `[from, to]` sets the start value. Elements take their first value from time 0, so nothing shows before its entrance. That also means a title that rises out of a mask from `"110%"` at time 0 is invisible in frame 0. Start the first one at `"35%"` or less.
 - Don't let two tweens change the same property of one element at the same time.
@@ -323,11 +369,11 @@ Sound effects make motion feel solid. They are in `KIT/sfx/`: whoosh, transition
 ## 5. Check, look, fix
 
 1. Check the composition: use the check_composition tool, or run `hyperframes check . --json`. Fix every error. You can ignore `nested_structure_needs_subcomposition`. Checks and snapshots open Chrome, which a sandbox blocks. In a sandbox, ask to run `hyperframes check` and `hyperframes snapshot` outside it from the start, both in one command. Errors that say local media was "blocked by CORS policy" come from checking inside a sandbox. The video is fine, so ignore them and don't report them.
-2. Look at the whole video: use the look_at_frames tool without times, or run `hyperframes snapshot . --frames 17 -o edit/frames` and open every `contact-sheet` image. Go through it frame by frame. Is the title already showing in the first frame? Is any frame empty? Do three frames in a row look the same before the final hold?
+2. Look at the whole video: use the look_at_frames tool without times, or run `hyperframes snapshot . --frames 17 -o edit/frames` and open every `contact-sheet` image. Go through it frame by frame. Is the title already showing in the first frame? Is any frame empty? Do three frames in a row look the same before the final hold? Is the headline in the same place in every scene? Did what you planned to carry over between parts really do so?
 3. Look closely at the moments that matter: use look_at_frames with times, or `--at 0,1.2,2.8 --no-end`. Include a moment inside each transition.
-4. Judge them like a demanding art director. Is anything cut off, overlapping, too small, low in contrast, empty or misaligned? Do two shots look the same? Does it match the look you chose?
-5. Name the three weakest things and fix them. Then look at the whole video again. Stop when what is left is a matter of taste.
+4. Judge them like a demanding art director. Is anything cut off, overlapping, too small, low in contrast, empty or misaligned? Do two shots look the same? Hold each part against the `look.md` of its look: are its material, its movement and its small details there, or only its colours? If there are several, do the accent colour, the headline font and the subject still make it one video?
+5. Name the three weakest things and fix them. Then look at the whole video again. Stop when what is left is a matter of taste. After the last change, check the composition once more.
 
 If you can't view images, say so in your reply and rely on the check.
 
-Reply with what the video shows, the look you used, its length, and anything the user still needs to supply. Don't claim you checked something you didn't.
+Reply with what the video shows, the look of each part and why it suits it, its length, and anything the user still needs to supply. Don't claim you checked something you didn't.

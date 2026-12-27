@@ -44,8 +44,10 @@ After the first message the drop areas stay hidden until you drag files into Mot
 Turn on **Storyboard** beside **Style** in a new video’s message box, then describe your idea. Your agent writes a script and a list of scenes instead of the video. Asking for a voiceover, a script or a video over a minute long does the same.
 
 1. **Review** opens the storyboard. **Says** is read aloud and **Shows** is what viewers see. Edit any line, move, add or remove scenes, and set the seconds for a scene that nobody reads. Changes save as you type. To have the agent rework it, close the page and say what to change in chat.
-2. Choose a **Voice**, then press play beside it or beside a scene to hear it. **Speed**, **Shape** and **Look** apply to the whole video. Pick **No voice** to show the words instead, or to keep the voice in your own footage. You can then set the seconds for every scene.
+2. Choose a **Voice**, then press play beside it or beside a scene to hear it. **Speed** and **Shape** apply to the whole video, and **Main look** to every scene without a look of its own. Pick **No voice** to show the words instead, or to keep the voice in your own footage. You can then set the seconds for every scene.
 3. **Make video** records the voice and sends the approved storyboard to your agent with the time of every word, so graphics land on what is said. Lines you didn’t change are not recorded again.
+
+Under **Style**, each scene shows how it is made. A video can use several looks: your agent chooses a main one, and others for the parts they suit. Click a scene's look to change it, or **Shot or effect** to add a ready-made scene, an effect for footage of a person, or the way a format does its job. **Use one look** puts every scene back in the main look. A short video without a storyboard is planned the same way. To keep one style, name one look in your prompt or ask for a single style. Name several to have each used where it fits.
 
 **Storyboard** at the top of the chat opens it again later. Change a line there and press **Make video** to update the video.
 
@@ -151,7 +153,7 @@ For footage, click the link icon beside **Media** and paste a public video URL, 
 
 Motionsmith skips active drafts and leaves originals, project assets, saved styles and unrecognized files alone. Download history and links are stored locally per library. Under **Previous downloads**, use **Download again** if the source is still available or **Forget** to remove the history entry. Keep an offline copy of anything you can’t afford to lose.
 
-**Styles** opens on an overview: one look playing, then a row of formats, motion looks, shots, effects and your own styles. Each kind has a page with groups to filter by. Hover over any picture to see it move. Click it for a large preview, what it is good for and, for looks, an example you can try. The same pictures appear wherever a style is chosen: the `#` picker, the row under the prompt on the New video page and the look of a storyboard. In the picker, move with the arrow keys and press Return to use the selected style.
+**Styles** opens on an overview: one look playing, then a row of formats, motion looks, shots, effects and your own styles. Each kind has a page with groups to filter by. Hover over any picture to see it move. Click it for a large preview, what it is good for and, for looks, an example you can try. The same pictures appear wherever a style is chosen: the `#` picker, the row under the prompt on the New video page and the main look and scenes of a storyboard. In the picker, move with the arrow keys and press Return to use the selected style.
 
 **Formats** has ten recipes for a whole video. Choose one under the prompt on the New video page, from Styles, or by typing `#` and its name. It starts your message, and you finish the sentence:
 

@@ -74,9 +74,14 @@ export type Scene = {
   show: string
   // Used when nobody speaks in the scene. Otherwise the voice decides.
   seconds?: number
+  // Set when this scene is drawn in another look than the rest of the video.
+  look?: string
+  // Shots, effects and formats this scene is made with, by name.
+  use?: string[]
 }
 export type Storyboard = {
   title: string
+  // The main look. Scenes without their own look follow it.
   look: string
   voice: string
   speed: number

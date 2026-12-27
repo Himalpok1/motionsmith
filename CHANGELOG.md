@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- **Several styles in one video.** Agents now plan a video part by part and give each part the look, shots and effects that suit it, such as a blueprint for how a thing works and a chart for its numbers. One main look, an accent colour and a headline font hold it together. The storyboard shows the style of every scene as a picture, and you can change any of them or go back to one look.
 - **See a style before you choose it.** The # button opens a picker with a picture of every style, and plays the one you're on. The New video page, the typed # list and the storyboard's look show the same previews.
 - **A new Styles section.** It opens on an overview, sorts each kind into groups and gives every built-in style a page with a large video, what it's good for and an example.
 - **More styles.** There are now 40 motion looks, 42 shots and 10 formats. New formats are Hype reel, Podcast clip, Photo story, Data story, Screen demo and Top list.

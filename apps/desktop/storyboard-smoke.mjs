@@ -90,6 +90,8 @@ try {
           id: "numbers",
           say: "In the first five minutes, it can lose ten degrees. Most of that escapes from the top.",
           show: "A thermometer drops while arrows rise from the surface",
+          look: "Blueprint",
+          use: ["BarRise"],
         },
         { id: "beat", show: "A lid drops on", seconds: 2 },
         {
@@ -105,6 +107,7 @@ try {
   const card = p.locator(".storyboard-card")
   await expect(card).toContainText("4 scenes")
   await expect(card).toContainText("personal use only")
+  await expect(card).toContainText("Swiss grid, Blueprint")
   const view = p.getByRole("region", { name: "Storyboard" })
   for (const theme of ["dark", "light"]) {
     await setTheme(app, p, theme)
@@ -126,7 +129,7 @@ try {
   }
   await button("Review").click()
   // Looks are chosen by their picture. Shots and formats aren't offered.
-  const look = view.getByLabel("Look")
+  const look = view.getByLabel("Main look", { exact: false }).first()
   await expect(look).toContainText("Swiss grid")
   await expect(look.locator("img")).toBeVisible()
   await look.click()
@@ -150,6 +153,67 @@ try {
   await p.keyboard.type("swiss")
   await p.keyboard.press("Enter")
   await expect(look).toContainText("Swiss grid")
+
+  // Each scene shows its own look and shots, and can change them.
+  const styleOf = (n) =>
+    view.getByRole("group", { name: "Style of scene " + n })
+  const lookOf = (n) =>
+    styleOf(n).getByRole("button", { name: "Look of scene " + n })
+  const sceneLook = p.getByRole("dialog", {
+    name: "Choose a look for scene 1",
+  })
+  await expect(lookOf(1)).toHaveText("Main look")
+  await expect(lookOf(1).locator("img")).toBeVisible()
+  await expect(lookOf(2)).toHaveText("Blueprint")
+  await expect(lookOf(2).locator("img")).toBeVisible()
+  await expect(styleOf(2)).toContainText("Bar chart")
+  await expect(view).toContainText("2 looks")
+  await lookOf(1).click()
+  await expect(
+    sceneLook.getByRole("option", { name: "Swiss grid" })
+  ).toHaveAttribute("aria-selected", "true")
+  await p.keyboard.type("silent")
+  await p.keyboard.press("Enter")
+  await expect(lookOf(1)).toHaveText("Silent film")
+  await expect(view).toContainText("3 looks")
+  await expect.poll(() => read().scenes[0].look).toBe("SilentFilm")
+  await lookOf(1).click()
+  await sceneLook.getByRole("button", { name: "Same as the main look" }).click()
+  await expect(lookOf(1)).toHaveText("Main look")
+  await expect.poll(() => read().scenes[0].look).toBe(undefined)
+  await button("Add a shot or effect to scene 1").click()
+  const adding = p.getByRole("dialog", { name: "Add to scene 1" })
+  await expect(adding.locator(".picker-kinds button")).toHaveText([
+    /^Formats/,
+    /^Shots/,
+    /^Effects/,
+  ])
+  await expect(adding.getByRole("button", { name: /^Shots/ })).toHaveAttribute(
+    "aria-pressed",
+    "true"
+  )
+  await shot("storyboard-add")
+  await p.keyboard.type("title slam")
+  await p.keyboard.press("Enter")
+  await expect(styleOf(1)).toContainText("Title slam")
+  await expect.poll(() => read().scenes[0].use?.join()).toBe("TitleSlam")
+  await shot("storyboard-mixed")
+  await button("Remove Title slam from scene 1").click()
+  await expect.poll(() => read().scenes[0].use).toBe(undefined)
+  await expect(button("Add a shot or effect to scene 1")).toBeFocused()
+  // A main look that is still open counts as one of them.
+  await look.click()
+  await picker.getByRole("button", { name: "Let the agent choose" }).click()
+  await expect(view).toContainText("2 looks")
+  await look.click()
+  await p.keyboard.type("swiss")
+  await p.keyboard.press("Enter")
+  await button("Use one look").click()
+  await expect(lookOf(2)).toHaveText("Main look")
+  await expect(button("Use one look")).toHaveCount(0)
+  await expect(look).toBeFocused()
+  await expect(styleOf(2)).toContainText("Bar chart")
+  await expect.poll(() => read().scenes[1].look).toBe(undefined)
   const says = view.getByLabel("Says")
   await says.first().fill("Your coffee is going cold.")
   await button("Move scene 4 up").click()

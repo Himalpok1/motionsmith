@@ -769,6 +769,83 @@ test("a storyboard is read whatever small differences it has", async (t) => {
   )
 })
 
+test("a scene can have its own look, shots and effects", async (t) => {
+  const plain = [{ id: "one", say: "One", show: "A cup" }]
+  const dir = await boardFolder(t, {
+    look: "#SwissGrid",
+    voice: "none",
+    scenes: [
+      { ...plain[0], look: "swissgrid", use: [] },
+      { id: "two", show: "Inside", look: "# Blueprint", use: "BarRise" },
+      {
+        id: "three",
+        show: "End",
+        look: 7,
+        use: ["EndCard", "## EndCard", null, "A", "B", "C", "D"],
+      },
+    ],
+  })
+  const { board: read } = await storyboards.status(dir)
+  assert.equal(read.look, "#SwissGrid")
+  assert.deepEqual(
+    read.scenes.map((s) => [s.look, s.use]),
+    [
+      // The same as the main look, so it follows when that changes.
+      [undefined, undefined],
+      ["Blueprint", ["BarRise"]],
+      [undefined, ["EndCard", "A", "B", "C"]],
+    ]
+  )
+  // Whoever builds the video finds the look on every scene.
+  const made = await storyboards.make(dir)
+  assert.deepEqual(
+    made.scenes.map((s) => [s.look, s.use]),
+    [
+      ["SwissGrid", undefined],
+      ["Blueprint", ["BarRise"]],
+      ["SwissGrid", ["EndCard", "A", "B", "C"]],
+    ]
+  )
+  // Approved shots come with the command that adds them at the right time.
+  const [, two, three] = made.scenes
+  assert.equal(made.scenes[0].run, undefined)
+  assert.match(
+    two.run.join(),
+    new RegExp(`^shots add BarRise --at ${two.start} --for ${two.duration} --`)
+  )
+  assert.equal(three.run.length, 1)
+  assert.match(storyboards.summary(made), /\n {2}shots add BarRise --at/)
+  assert.equal((await storyboards.status(dir)).approved, true)
+  // Reading what was saved changes nothing, or the approval would be lost.
+  assert.deepEqual(storyboards.clean(read), read)
+  // Storyboards from before this keep their approval.
+  assert.deepEqual(storyboards.clean({ scenes: plain }).scenes, plain)
+})
+
+test("shots share a scene, and a transition covers its start", async (t) => {
+  const dir = await boardFolder(t, {
+    voice: "none",
+    scenes: [
+      { id: "one", show: "A", seconds: 4 },
+      {
+        id: "two",
+        show: "B",
+        seconds: 6,
+        use: ["ShapeWipe", "barrise", "DataStory", "BigCount"],
+      },
+    ],
+  })
+  const [, two] = (await storyboards.make(dir)).scenes
+  assert.deepEqual(
+    two.run.map((command) => command.split(" --text")[0]),
+    [
+      "shots add ShapeWipe --at 3.5",
+      "shots add BarRise --at 4 --for 3",
+      "shots add BigCount --at 7 --for 3",
+    ]
+  )
+})
+
 test("an edit never overwrites a newer storyboard", async (t) => {
   const dir = await boardFolder(t)
   const first = await storyboards.status(dir)

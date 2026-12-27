@@ -146,6 +146,9 @@
 .storyboard .hear-line:hover:not(:disabled) {
   background: var(--hover);
 }
+.storyboard .hear-line:disabled {
+  opacity: 0.35;
+}
 .storyboard-length {
   overflow: visible;
   white-space: normal;
@@ -225,6 +228,79 @@
 }
 .reference-view.storyboard .scene-text label + label textarea {
   color: var(--muted);
+}
+.scene-style {
+  display: grid;
+  grid-template-columns: 46px minmax(0, 1fr);
+  align-items: center;
+  gap: 4px;
+  padding-top: 4px;
+  font-size: 12px;
+}
+.scene-style > span {
+  color: var(--muted);
+}
+.scene-style > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  padding-left: 8px;
+}
+.scene-style :is(.scene-look, .scene-piece, .scene-add) {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  width: auto;
+  height: 26px;
+  padding: 0 8px;
+  border-radius: 5px;
+  color: var(--muted);
+  font-size: 12px;
+  white-space: nowrap;
+  box-shadow: inset 0 0 0 var(--hair) var(--edge);
+}
+.scene-style :is(.scene-look:has(.pick-art, .pick-symbol), .scene-piece) {
+  padding-left: 4px;
+}
+.scene-style :is(.scene-look[data-own], .scene-piece) {
+  color: var(--ink);
+}
+.scene-look:not([data-own]) .pick-art {
+  opacity: 0.55;
+}
+.scene-style :is(.scene-look, .scene-add):hover:not(:disabled) {
+  color: var(--ink);
+  background: var(--hover);
+}
+.scene-style .pick-art {
+  flex: none;
+  width: 32px;
+  height: 18px;
+  border-radius: 3px;
+}
+.scene-style .pick-symbol {
+  flex: none;
+  width: 18px;
+  height: 18px;
+}
+.scene-piece {
+  padding-right: 2px;
+}
+.scene-piece button {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border-radius: 4px;
+  color: var(--muted);
+}
+.scene-piece button:hover:not(:disabled) {
+  color: var(--ink);
+  background: var(--hover);
+}
+.scene-style button:disabled {
+  opacity: 0.5;
 }
 .scene-actions {
   display: flex;

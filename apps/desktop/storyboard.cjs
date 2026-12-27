@@ -7,6 +7,8 @@ const { createHash } = require("node:crypto")
 const { join, resolve } = require("node:path")
 const { atomic, directory } = require("./projects.cjs")
 const { localFile } = require("./style-media.cjs")
+const shots = require("./kit/shots/shots.json")
+const effects = require("./kit/effects/effects.json")
 const {
   chooseVoice,
   estimateSeconds,
@@ -23,9 +25,18 @@ const maxScenes = 60
 const lead = 0.3
 const tail = 0.35
 const hold = 1
+// How many ready-made shots, effects and formats one scene can name.
+const maxUse = 4
 const round = (n) => Number(n.toFixed(2))
 const text = (value, max) =>
   typeof value === "string" ? value.replace(/\r/g, "").trim().slice(0, max) : ""
+// Styles are named the way people type them, so a # is fine.
+const styleName = (value) =>
+  text(value, 200)
+    .replace(/^[#\s]+/, "")
+    .slice(0, 80)
+    .trim()
+const sameName = (a, b) => a.toLowerCase() === b.toLowerCase()
 const sizes = {
   "16:9": [1920, 1080],
   "9:16": [1080, 1920],
@@ -49,6 +60,8 @@ function clean(data) {
   if (!data || typeof data !== "object" || !Array.isArray(data.scenes))
     throw Error("The storyboard needs a list of scenes.")
   const used = new Set()
+  // Kept as it was written, or videos approved earlier would need it again.
+  const main = text(data.look, 80)
   const scenes = data.scenes.slice(0, maxScenes).flatMap((scene) => {
     if (!scene || typeof scene !== "object") return []
     const say = text(
@@ -67,6 +80,10 @@ function clean(data) {
     let id = /^\d/.test(name) ? "scene-" + name : name
     for (let n = 2; used.has(id); n++) id = name + "-" + n
     used.add(id)
+    const look = styleName(scene.look)
+    const use = [
+      ...new Set([scene.use ?? []].flat().map(styleName).filter(Boolean)),
+    ].slice(0, maxUse)
     return [
       {
         id,
@@ -76,13 +93,17 @@ function clean(data) {
         // only shown, so the planned length counts. Keep it either way: the
         // user can still change the voice.
         ...(seconds && { seconds }),
+        // Only what differs from the rest of the video. A scene without a look
+        // follows the main one, also after the user changes it.
+        ...(look && !sameName(look, styleName(main)) && { look }),
+        ...(use.length && { use }),
       },
     ]
   })
   const [width, height] = size(data)
   return {
     title: text(data.title, 120),
-    look: text(data.look, 80),
+    look: main,
     voice: text(data.voice, 200),
     speed: pace(data.speed),
     width,
@@ -116,6 +137,27 @@ function plan(board, recordings = {}) {
     return { scene, sound, start, duration: round(at - start) }
   })
   return { scenes, duration: at }
+}
+
+// The commands that put the approved shots and effects of a scene in place.
+// Agents follow a command, but redraw a shot that they only know by name.
+function commands({ use = [] }, start, duration) {
+  const items = use.flatMap((name) => {
+    const find = (list) => list.find((item) => sameName(item.name, name))
+    const shot = find(shots)
+    const item = shot ?? find(effects)
+    return item ? [{ item, program: shot ? "shots" : "effects" }] : []
+  })
+  const seen = items.filter(({ item }) => !item.transition)
+  // Shots take turns in their scene. Only one can be seen at a time.
+  const share = duration / (seen.length || 1)
+  return items.map(({ item, program }) => {
+    const command = `${program} add ${item.name}`
+    if (item.transition)
+      return `${command} --at ${round(Math.max(0, start - item.duration / 2))}`
+    const at = start + seen.findIndex((s) => s.item === item) * share
+    return `${command} --at ${round(at)} --for ${round(Math.min(20, share))} --text "…" (${item.words})`
+  })
 }
 
 async function readJSON(dir, name) {
@@ -242,6 +284,13 @@ async function make(dir, { voice, speed, store, signal, progress } = {}) {
       duration,
       say: scene.say,
       show: scene.show,
+      ...((scene.look || board.look) && {
+        look: scene.look || styleName(board.look),
+      }),
+      ...(scene.use && {
+        use: scene.use,
+        run: commands(scene, start, duration),
+      }),
       ...(sound && {
         voice: {
           src: sound.src,
@@ -287,7 +336,9 @@ function summary(result) {
       ? `Recorded ${result.audio.length} lines with ${result.voice}. The video is ${result.duration}s long.`
       : `There is no voice. The video is ${result.duration}s long.`,
     ...result.scenes.map(
-      (s) => `${s.id}: ${s.start}s to ${round(s.start + s.duration)}s`
+      (s) =>
+        `${s.id}: ${s.start}s to ${round(s.start + s.duration)}s` +
+        (s.run ?? []).map((command) => "\n  " + command).join("")
     ),
     `Word times (${result.wordTimes}) are in ${voiceFile}, in seconds from the start of the video.`,
     ...(result.audio.length
@@ -298,8 +349,8 @@ function summary(result) {
 
 // What the agent is told when the user turns on Storyboard or approves one.
 const steps = {
-  storyboard: `The user wants to approve a storyboard before you build this video. Write ${boardFile} as section 1 of the playbook describes, then stop and reply in two or three sentences. Don't create or change index.html in this turn.`,
-  build: `The user approved the storyboard, and its times are set. Read ${boardFile} and ${voiceFile} now, because the user may have edited them. Build the whole video in index.html from them: use each scene's start and duration exactly, put every line of "audio" inside #root unchanged, and land the visuals on the word times. Keep the approved words as they are. If "audio" is empty, nothing was recorded and the word times are only a guess for words on screen. When those words are spoken in the user’s own footage, take their times from its transcript instead.`,
+  storyboard: `The user wants to approve a storyboard before you build this video. Write ${boardFile} as section 1 of the playbook describes, then stop and reply in two or three sentences. Choose the look, shots and effects for each part as "Mix styles by part" describes. Don't create or change index.html in this turn.`,
+  build: `The user approved the storyboard, and its times are set. Read ${boardFile} and ${voiceFile} now, because the user may have edited them. Build the whole video in index.html from them: use each scene's start and duration exactly, put every line of "audio" inside #root unchanged, and land the visuals on the word times. Keep the approved words as they are. Build each scene in its own "look" and with every shot, effect or format its "use" names: the user has seen and approved those choices. A scene's "run" holds the commands that put its shots and effects in place, with the times filled in. Run each one in the video's folder, or use the add_shot and add_effect tools with the same values, before you draw anything else. Give them words and the colours and font of the scene's look. Never draw your own version of one. If one can't be added, say so in your reply. If "audio" is empty, nothing was recorded and the word times are only a guess for words on screen. When those words are spoken in the user’s own footage, take their times from its transcript instead.`,
 }
 
 const usage = `voice list

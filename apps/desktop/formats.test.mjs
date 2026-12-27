@@ -111,6 +111,26 @@ test("every format is a complete recipe with a preview", async () => {
   assert.equal(formatsModule.formatFile("/../preview.mp4"), undefined)
 })
 
+test("agents get a current list of every style to choose from", async () => {
+  const { catalogue } = await import("./kit-styles.mjs")
+  const saved = await fs.readFile(
+    join(import.meta.dirname, "kit/STYLES.md"),
+    "utf8"
+  )
+  assert.equal(saved, await catalogue(), "Run node kit-styles.mjs")
+  const all = [
+    ...(await looksModule.looks()),
+    ...shotsModule.catalogue,
+    ...effectsModule.catalogue,
+    ...formatsModule.formats(),
+  ]
+  // Every name is also in the text that agents always get.
+  const { studio } = (await import("./studio.cjs")).default
+  for (const { name } of all)
+    assert.match(studio, new RegExp("\\b" + name + "\\b"))
+  assert.equal(saved.match(/^- \w+: /gm).length, all.length)
+})
+
 test("beats, bars and the loud part are found where they are", async (t) => {
   const { dir } = await video(t)
   song(dir)

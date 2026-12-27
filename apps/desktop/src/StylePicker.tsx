@@ -48,6 +48,8 @@ export function StylePicker({
   title = "Choose a style",
   styles,
   current,
+  start,
+  about,
   query: initial = "",
   none,
   onPick,
@@ -58,6 +60,9 @@ export function StylePicker({
   title?: string
   styles: Style[]
   current?: string
+  // The kind to open on, and words that explain a kind in this place.
+  start?: Kind
+  about?: Partial<Record<Kind, string>>
   query?: string
   // A choice of no style, for places that can do without one.
   none?: { label: string; pick: () => void }
@@ -69,7 +74,7 @@ export function StylePicker({
   const tabs = kinds.filter((k) => styles.some((s) => kindOf(s) === k.id))
   const chosen = styles.find((s) => s.name === current)
   const [kind, setKind] = useState<Kind>(() => {
-    const wanted = chosen ? kindOf(chosen) : lastKind
+    const wanted = chosen ? kindOf(chosen) : (start ?? lastKind)
     return tabs.some((t) => t.id === wanted) ? wanted : tabs[0]?.id
   })
   const [group, setGroup] = useState("")
@@ -228,7 +233,7 @@ export function StylePicker({
         <div className="picker-results" ref={list}>
           {!searching && (
             <div className="picker-about">
-              <p>{kinds.find((k) => k.id === kind)?.about}</p>
+              <p>{about?.[kind] ?? kinds.find((k) => k.id === kind)?.about}</p>
               {groups.length > 1 && (
                 <div role="group" aria-label="Groups" className="style-chips">
                   {["", ...groups].map((name) => (

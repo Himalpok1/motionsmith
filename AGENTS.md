@@ -12,4 +12,4 @@ Only one copy of Motionsmith belongs on the Mac: `/Applications/Motionsmith.app`
 
 Internal names still say `chop` (`window.chop`, the `chop:` protocol, `CHOP_*` variables). Keep them, so changes from the original project stay easy to merge. Everything a person can see says Motionsmith.
 
-`apps/desktop/kit` is read by agents and copied into videos. After changing a look, a shot or an effect, run `node kit-previews.mjs Name` in `apps/desktop`. After updating HyperFrames, run `node kit-fonts.mjs`. Only add work with a licence that allows it, and list it in `NOTICE.md`.
+`apps/desktop/kit` is read by agents and copied into videos. After changing a look, a shot or an effect, run `node kit-previews.mjs Name` in `apps/desktop`. After adding or describing any style, run `node kit-styles.mjs`, which writes the list agents choose from. After updating HyperFrames, run `node kit-fonts.mjs`. Only add work with a licence that allows it, and list it in `NOTICE.md`.

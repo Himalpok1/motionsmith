@@ -28,9 +28,9 @@ Make an explainer of 45 to 75 seconds with a narrator.
 
 **Pictures:**
 
-- Choose one main picture for the subject, such as a cutaway, a map or a machine, and stay with it. Move in on the part each step is about, then pull back out. Don't start again with a new picture for every sentence.
+- Choose one main picture for the subject, such as a cutaway, a map or a machine, and stay with it. Move in on the part each step is about, then pull back out. Don't start again with a new picture for every sentence. A part with another job, such as the history, an everyday example or a number, can leave it for a look of its own and then come back.
 - `show` describes what moves and what causes it, not a mood. "Heat rises off the coffee and carries the red dots away" is a picture. "An engaging visual of heat" is not.
-- Draw it yourself with SVG, CSS or 3D in the chosen look. Use ready-made shots only where the scene really is a comparison, steps or a number, and at most three in the video.
+- Draw it yourself with SVG, CSS or 3D in the look of the scene. Use ready-made shots only where the scene really is a comparison, steps or a number, and at most three in the video.
 - Labels are 1 to 3 words, at least 56px, next to the thing they name with clear space around them, and appear on the word the narrator says. Don't put a one-word heading at the top of each scene: the narrator already says it.
 - The same thing keeps the same colour and shape all the way through.
 - No bullet points, and never the whole sentence on screen.

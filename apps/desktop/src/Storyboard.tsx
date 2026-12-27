@@ -20,8 +20,8 @@ import type { MenuItem, Scene, StoryboardState, Voice } from "./library"
 import type { Storyboard } from "./library"
 import { StylePicker } from "./StylePicker"
 import { StylePreview } from "./StylePreview"
-import { samples } from "./prompt"
-import { kindOf, stylesFor } from "./style-kinds"
+import { samples, type Style } from "./prompt"
+import { kindInfo, kindOf, stylesFor } from "./style-kinds"
 import { WorkspacePage } from "./WorkspacePage"
 import "./storyboard.css"
 
@@ -31,6 +31,19 @@ const clock = (seconds: number) => {
   const whole = Math.round(seconds)
   return Math.floor(whole / 60) + ":" + String(whole % 60).padStart(2, "0")
 }
+// How many shots, effects and formats one scene can name.
+const maxUse = 4
+// Agents write the names, so capitals may differ.
+const findStyle = (list: Style[], name = "") =>
+  list.find((s) => s.name.toLowerCase() === name.toLowerCase())
+const styleTitle = (name: string) =>
+  findStyle(samples, name)?.displayName || name
+// Every look the scenes are drawn in, the main one first. An empty name is a
+// main look that the agent still has to choose.
+const looksIn = ({ look, scenes }: Storyboard) =>
+  [...new Set(scenes.map((s) => s.look || look))].sort(
+    (a, b) => Number(b === look) - Number(a === look)
+  )
 const noVoice = (id: string) => /^(none|off|no)$/i.test(id)
 
 let voiceList: Promise<Voice[]> | undefined
@@ -284,7 +297,8 @@ export function StoryboardCard({ board }: { board: StoryboardControl }) {
   const voices = useVoices()
   const { state } = board
   if (!state || !board.waiting) return null
-  const { scenes, title, voice, look } = state.board
+  const { scenes, title, voice } = state.board
+  const looks = looksIn(state.board).filter(Boolean).map(styleTitle)
   return (
     <section className="storyboard-card" aria-label="Storyboard">
       <div className="storyboard-label">
@@ -311,7 +325,10 @@ export function StoryboardCard({ board }: { board: StoryboardControl }) {
         {[
           scenes.length + (scenes.length === 1 ? " scene" : " scenes"),
           "about " + clock(state.duration),
-          samples.find((s) => s.name === look)?.displayName || look,
+          looks.length > 3
+            ? looks.slice(0, 2).join(", ") +
+              ` and ${looks.length - 2} more looks`
+            : looks.join(", "),
           scenes.some((s) => s.say)
             ? voiceLabel(voice, voices) +
               (personal(voice, voices) ? " (personal use only)" : "")
@@ -381,6 +398,98 @@ function useSample(warn: (text: string) => void) {
     }
   }
   return { playing, play, stop }
+}
+
+// How one scene is made: its look, then the shots and effects in it.
+function SceneStyle({
+  scene,
+  number,
+  main,
+  looks,
+  pieces,
+  locked,
+  choose,
+  remove,
+}: {
+  scene: Scene
+  number: number
+  main?: Style
+  looks: Style[]
+  pieces: Style[]
+  locked: boolean
+  choose: (kind: "look" | "use") => void
+  remove: (name: string) => void
+}) {
+  const own = findStyle(looks, scene.look)
+  const picture = scene.look ? own : main
+  const { use = [] } = scene
+  return (
+    <div
+      className="scene-style"
+      role="group"
+      aria-label={"Style of scene " + number}
+    >
+      <span>Style</span>
+      <div>
+        <button
+          type="button"
+          className="scene-look"
+          data-own={scene.look ? "" : undefined}
+          aria-label={
+            "Look of scene " +
+            number +
+            ": " +
+            (scene.look ? own?.displayName || scene.look : "same as the video")
+          }
+          aria-haspopup="dialog"
+          title={own?.summary || "Give this scene its own look"}
+          disabled={locked}
+          onClick={() => choose("look")}
+        >
+          {picture && <StylePreview style={picture} compact />}
+          {scene.look ? own?.displayName || scene.look : "Main look"}
+          <Icon icon={ArrowDown01Icon} size={12} />
+        </button>
+        {use.map((name) => {
+          const style = findStyle(pieces, name)
+          const title = style?.displayName || name
+          return (
+            <span
+              key={name}
+              className="scene-piece"
+              title={style && kindInfo(style).one + " · " + style.summary}
+            >
+              {style && <StylePreview style={style} compact />}
+              {title}
+              <button
+                type="button"
+                aria-label={`Remove ${title} from scene ${number}`}
+                title="Remove"
+                disabled={locked}
+                onClick={() => remove(name)}
+              >
+                <Icon icon={Cancel01Icon} size={11} strokeWidth={2} />
+              </button>
+            </span>
+          )
+        })}
+        {use.length < maxUse && (
+          <button
+            type="button"
+            className="scene-add"
+            aria-label={"Add a shot or effect to scene " + number}
+            aria-haspopup="dialog"
+            title="Add a shot, an effect or part of a format"
+            disabled={locked}
+            onClick={() => choose("use")}
+          >
+            <Icon icon={Add01Icon} size={12} strokeWidth={2} />
+            {!use.length && "Shot or effect"}
+          </button>
+        )}
+      </div>
+    </div>
+  )
 }
 
 export function StoryboardPage({
@@ -504,8 +613,25 @@ export function StoryboardPage({
   const looks = stylesFor(project).filter((s) =>
     ["looks", "mine"].includes(kindOf(s))
   )
-  const look = looks.find((s) => s.name === draft.look)
-  const [choosing, choose] = useState(false)
+  const look = findStyle(looks, draft.look)
+  const pieces = stylesFor(project).filter((s) =>
+    ["formats", "shots", "effects"].includes(kindOf(s))
+  )
+  const mix = looksIn(draft).length
+  const lookButton = useRef<HTMLButtonElement>(null)
+  // A button that disappears hands the keyboard to the next one in its row.
+  const keepFocus = (index: number, at: number) =>
+    requestAnimationFrame(() => {
+      const row = list.current?.children[index]?.querySelector(".scene-style")
+      const buttons = row?.querySelectorAll<HTMLElement>("button")
+      buttons?.[Math.min(at, buttons.length - 1)]?.focus()
+    })
+  // The look of the video, or the look or the shots of one scene.
+  const [choosing, choose] = useState<{
+    kind: "look" | "use"
+    scene?: string
+  }>()
+  const chosenFor = draft.scenes.findIndex((s) => s.id === choosing?.scene)
   const starts = seconds.map((_, i) =>
     seconds.slice(0, i).reduce((a, b) => a + b, 0)
   )
@@ -617,12 +743,13 @@ export function StoryboardPage({
                 </select>
               </label>
               <label>
-                Look
+                Main look
                 <button
+                  ref={lookButton}
                   type="button"
                   className="preview-choice look-choice"
                   aria-haspopup="dialog"
-                  onClick={() => choose(true)}
+                  onClick={() => choose({ kind: "look" })}
                 >
                   {look && <StylePreview style={look} compact />}
                   <span>
@@ -632,7 +759,49 @@ export function StoryboardPage({
                 </button>
               </label>
             </fieldset>
-            {choosing && (
+            {choosing && chosenFor >= 0 && (
+              <StylePicker
+                key={choosing.kind}
+                title={
+                  (choosing.kind === "look"
+                    ? "Choose a look for scene "
+                    : "Add to scene ") +
+                  (chosenFor + 1)
+                }
+                styles={choosing.kind === "look" ? looks : pieces}
+                start={choosing.kind === "look" ? "looks" : "shots"}
+                about={{
+                  formats:
+                    "Recipes for whole videos. This scene borrows the way one does its job.",
+                }}
+                current={
+                  choosing.kind === "look"
+                    ? draft.scenes[chosenFor].look || draft.look
+                    : undefined
+                }
+                none={
+                  choosing.kind === "look"
+                    ? {
+                        label: "Same as the main look",
+                        pick: () => edit(chosenFor, { look: undefined }),
+                      }
+                    : undefined
+                }
+                onPick={({ name }) => {
+                  const { use = [] } = draft.scenes[chosenFor]
+                  edit(
+                    chosenFor,
+                    choosing.kind === "look"
+                      ? { look: name === draft.look ? undefined : name }
+                      : { use: [...new Set([...use, name])] }
+                  )
+                  if (choosing.kind === "use" && use.length + 1 >= maxUse)
+                    keepFocus(chosenFor, maxUse)
+                }}
+                close={() => choose(undefined)}
+              />
+            )}
+            {choosing && !choosing.scene && (
               <StylePicker
                 title="Choose a look"
                 styles={looks}
@@ -641,15 +810,40 @@ export function StoryboardPage({
                   label: "Let the agent choose",
                   pick: () => change({ look: "" }),
                 }}
-                onPick={(s) => change({ look: s.name })}
-                close={() => choose(false)}
+                onPick={({ name }) =>
+                  // Scenes in this look now follow it, as they will in the file.
+                  change({
+                    look: name,
+                    scenes: draft.scenes.map((s) =>
+                      s.look === name ? { ...s, look: undefined } : s
+                    ),
+                  })
+                }
+                close={() => choose(undefined)}
               />
             )}
             <small className="storyboard-length" role="status">
               {board.error ||
                 (blank >= 0
                   ? `Scene ${blank + 1} is empty. Write what is said or shown, or remove it.`
-                  : `${draft.scenes.length} ${draft.scenes.length === 1 ? "scene" : "scenes"} · ${board.state?.approved ? "" : "about "}${clock(length)}`)}
+                  : `${draft.scenes.length} ${draft.scenes.length === 1 ? "scene" : "scenes"} · ${board.state?.approved ? "" : "about "}${clock(length)}${mix > 1 ? ` · ${mix} looks` : ""}`)}
+              {!board.error && blank < 0 && mix > 1 && (
+                <button
+                  disabled={locked}
+                  title="Draw every scene in the main look"
+                  onClick={() => {
+                    lookButton.current?.focus()
+                    change({
+                      scenes: draft.scenes.map((s) => ({
+                        ...s,
+                        look: undefined,
+                      })),
+                    })
+                  }}
+                >
+                  Use one look
+                </button>
+              )}
               {board.error && (
                 <button
                   onClick={() => {
@@ -728,6 +922,20 @@ export function StoryboardPage({
                         onChange={(e) => edit(i, { show: e.target.value })}
                       />
                     </label>
+                    <SceneStyle
+                      scene={scene}
+                      number={i + 1}
+                      main={look}
+                      looks={looks}
+                      pieces={pieces}
+                      locked={locked}
+                      choose={(kind) => choose({ kind, scene: scene.id })}
+                      remove={(name) => {
+                        edit(i, { use: scene.use?.filter((n) => n !== name) })
+                        // The look comes first in the row.
+                        keepFocus(i, 1 + (scene.use?.indexOf(name) ?? 0))
+                      }}
+                    />
                   </div>
                   <div className="scene-actions">
                     {spoken && scene.say.trim() ? (
