@@ -40,6 +40,7 @@ import {
   isAttachment,
   isMedia,
   assetType,
+  builtinKind,
   samples,
   scopeIcons,
   scopeTitle,
@@ -1165,7 +1166,9 @@ export function Composer({
                       </span>
                     )}
                   </span>
-                  {s.kind && <small>{s.kind}</small>}
+                  {(s.kind || builtinKind(s)) && (
+                    <small>{s.kind || builtinKind(s)}</small>
+                  )}
                 </button>
               ))}
               {!menu.options.length && (

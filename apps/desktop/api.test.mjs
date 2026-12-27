@@ -10,6 +10,7 @@ import providers from "./providers.cjs"
 import environment from "./cli-env.cjs"
 import looksModule from "./looks.cjs"
 import effectsModule from "./effects.cjs"
+import shotsModule from "./shots.cjs"
 import storyboards from "./storyboard.cjs"
 import voice from "./voice.cjs"
 import kokoro from "./kokoro.cjs"
@@ -987,3 +988,128 @@ test(
     assert.ok(first.words.at(-1)[2] <= first.duration)
   }
 )
+
+async function blankVideo(t, body = "") {
+  const dir = await fs.mkdtemp(join(tmpdir(), "shots-"))
+  t.after(() => fs.rm(dir, { recursive: true, force: true }))
+  await fs.writeFile(
+    join(dir, "index.html"),
+    `<!doctype html><html><head><style>body{margin:0}</style></head><body>\n<div id="stage" data-composition-id="stage" data-start="0" data-width="1920" data-height="1080" data-duration="0">${body}\n</div></body></html>\n`
+  )
+  return { dir, read: () => fs.readFile(join(dir, "index.html"), "utf8") }
+}
+
+test("every shot is described, drawn and has a preview", async () => {
+  const engine = await fs.readFile(
+    join(import.meta.dirname, "kit/lib/shots.js"),
+    "utf8"
+  )
+  assert.doesNotMatch(
+    engine,
+    /Math\.random|Date\.now|setTimeout|requestAnimationFrame|https?:\/\/(?!www\.w3)/
+  )
+  assert.equal(shotsModule.catalogue.length, 30)
+  const taken = new Set([
+    ...(await looksModule.looks()).map((look) => look.name),
+    ...effectsModule.catalogue.map((effect) => effect.name),
+  ])
+  for (const item of shotsModule.catalogue) {
+    assert.ok(item.title && item.summary && item.words && item.font)
+    assert.ok(item.transition || item.example.length)
+    // The engine times each shot for the length the catalogue gives.
+    assert.ok(
+      engine.includes(`define("${item.name}", ${item.duration},`),
+      item.name
+    )
+    assert.ok(!taken.has(item.name), item.name + " is used twice")
+    taken.add(item.name)
+    if (item.sound)
+      await fs.access(join(import.meta.dirname, "kit/sfx", item.sound))
+    for (const file of ["preview.mp4", "preview.webp"])
+      await fs.access(shotsModule.shotFile(`/${item.name}/${file}`))
+  }
+  assert.equal(shotsModule.shotFile("/TitleSlam/shots.json"), undefined)
+  assert.equal(shotsModule.shotFile("/../preview.mp4"), undefined)
+})
+
+test("shots follow each other, share colours and can be replaced", async (t) => {
+  const { dir, read } = await blankVideo(t)
+  const first = await shotsModule.add(dir, {
+    name: "titleslam",
+    text: ["A < B", "Go"],
+    background: "#101418",
+    accent: "#38e08b",
+    font: "outfit",
+  })
+  assert.equal(first.id, "title-slam-1")
+  await shotsModule.add(dir, { name: "BigCount", text: "84%|of orders" })
+  await shotsModule.add(dir, { name: "ShapeWipe", at: 2 })
+  await shotsModule.add(dir, { name: "EndCard", text: "Northwind" })
+  const html = await read()
+  // One after another, and the video is as long as its shots.
+  assert.match(html, /data-composition-id="stage"[^>]*data-duration="9"/)
+  assert.match(html, /id="big-count-1"[^>]*data-start="2\.5"/)
+  assert.match(html, /id="end-card-1"[^>]*data-start="5\.5"/)
+  assert.match(html, />A &lt; B\nGo</)
+  // Dark background, light words, and the next shots match.
+  assert.equal(html.match(/data-bg="#101418"/g).length, 4)
+  assert.equal(html.match(/data-ink="#ffffff"/g).length, 4)
+  assert.equal(html.match(/data-font="Outfit"/g).length, 4)
+  assert.match(html, /font-family: "Outfit"/)
+  // The transition stays above shots that are added later.
+  assert.ok(html.indexOf('id="end-card-1"') < html.indexOf('id="shape-wipe-1"'))
+  assert.equal(html.match(/src="edit\/lib\/shots\.js"/g).length, 1)
+  assert.equal(html.match(/<script>window\.__timelines/g).length, 1)
+  for (const file of ["edit/lib/shots.js", "edit/sfx/impact.ogg"])
+    await fs.access(join(dir, file))
+  // New words keep the time, length and colours.
+  await shotsModule.add(dir, {
+    name: "BigCount",
+    id: "big-count-1",
+    text: "91%|of orders",
+  })
+  const next = await read()
+  assert.equal(next.match(/id="big-count-1"/g).length, 1)
+  assert.match(next, /id="big-count-1"[^>]*data-start="2\.5"/)
+  assert.match(next, /91%/)
+  assert.doesNotMatch(next, /84%/)
+  await shotsModule.remove(dir, "shape-wipe-1")
+  assert.doesNotMatch(await read(), /shape-wipe-1/)
+})
+
+test("shots go above footage and under captions", async (t) => {
+  const { dir, read } = await blankVideo(
+    t,
+    `\n${take}\n      <div id="caption" class="clip" data-start="0" data-duration="2" data-track-index="1">Hello</div>`
+  )
+  await shotsModule.add(dir, { name: "BigCount", at: 1, text: "3x|faster" })
+  const html = await read()
+  assert.ok(html.indexOf('id="take"') < html.indexOf('id="big-count-1"'))
+  assert.ok(html.indexOf('id="big-count-1"') < html.indexOf('id="caption"'))
+  assert.match(html, /id="big-count-1"[^>]*data-track-index="2"/)
+})
+
+test("shots explain what is wrong and leave the video alone", async (t) => {
+  const { dir, read } = await blankVideo(
+    t,
+    `<h1 id="mine" class="clip" data-start="0" data-duration="1" data-track-index="0">Hi</h1>`
+  )
+  const before = await read()
+  for (const [options, message] of [
+    [{ name: "Explode" }, /no shot called Explode.*TitleSlam/],
+    [{ name: "TitleSlam" }, /needs words/],
+    [{ name: "WordTunnel", text: "One" }, /more than one line/],
+    [{ name: "BarRise", text: "Mon: 1|Tuesday" }, /number on every line/],
+    [{ name: "ShapeWipe" }, /Give the start/],
+    [{ name: "TitleSlam", text: "Hi", accent: "red" }, /six hex digits/],
+    [
+      { name: "TitleSlam", text: "Hi", font: "Comic Sans" },
+      /one of these fonts/,
+    ],
+    [{ name: "TitleSlam", text: "Hi", id: "mine" }, /already used/],
+    [{ name: "TitleSlam", text: "Hi", duration: 60 }, /between 0\.5 and 20/],
+    [{ name: "PhoneTilt", text: "../secret.png|Hi" }, /find the picture/],
+  ])
+    await assert.rejects(shotsModule.add(dir, options), message)
+  assert.equal(await read(), before)
+})

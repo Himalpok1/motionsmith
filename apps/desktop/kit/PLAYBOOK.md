@@ -8,7 +8,7 @@ Write `edit/plan.md` with:
 
 - **Point:** the one thing the viewer should remember, in one sentence.
 - **Look:** a named look in `KIT/looks/` or the user's style. Read its `look.md` and `example.html`. If nobody chose one, pick the look that suits the subject and say which one you picked. Write down 3 to 5 colours, 1 or 2 fonts, and the kind of movement.
-- **Shots:** a table with start, end, what is on screen, the exact words, what moves, and how it leads into the next shot.
+- **Shots:** a table with start, end, whether it is a ready-made shot (see section 2) or your own, what is on screen, the exact words, what moves, and how it leads into the next shot.
 
 Rules for the plan:
 
@@ -36,7 +36,12 @@ Write a storyboard instead of `edit/plan.md` when the user asks for one, wants a
       "say": "Your coffee is cooling faster than you think.",
       "show": "A cup from above fills the frame. Steam curls off it and turns into the number falling from 80 to 70."
     },
-    { "id": "lid", "say": "", "show": "A lid drops on and everything stops.", "seconds": 2 }
+    {
+      "id": "lid",
+      "say": "",
+      "show": "A lid drops on and everything stops.",
+      "seconds": 2
+    }
   ]
 }
 ```
@@ -68,6 +73,30 @@ To change the words later, edit `say` in the storyboard, record again, and move 
 If the user asked only for a plan, show the plan and wait. Otherwise build it.
 
 ## 2. Build
+
+### Ready-made shots
+
+Thirty finished scenes are ready to use: titles, charts, steps, screens, transitions and an end card. If you have an add_shot tool, use that. Otherwise run this in the video's folder. The program is on your PATH, or at `KIT/bin/shots`:
+
+```sh
+shots list
+shots add TitleSlam --text "MAKE|IT|MOVE" --bg "#101418" --ink "#ffffff" --accent "#38e08b" --font Outfit
+shots add BarRise --title "Visits this week" --text "Mon: 12|Tue: 19|Wed: 31"
+shots add ShapeWipe --at 2
+shots add TitleSlam --id title-slam-1 --text "NEW|WORDS"
+shots remove bar-rise-1
+```
+
+- Use one when its form fits what the scene has to say, such as numbers, steps, a quote, a comparison or a screen. Build the scene yourself when the subject needs its own picture. The strongest videos mix both: two or three ready-made shots around scenes made only for this subject. Don't make a whole video of ready-made shots unless the user asked for that or wants a fast draft.
+- Set the colours and font of the look on the first shot. The next ones take them over. For a font from section 2, give its exact name.
+- Without `--at`, a shot follows the last scene and the video grows to fit. With a storyboard, use each scene's `start` and `duration` from `edit/voiceover.json` as `--at` and `--for`, and add `--no-sound` if the sound hides a word.
+- A transition covers a cut. Its middle hides the frame, so start a 1 second one 0.5s before the cut. Add it last, and use one or two in a video.
+- Don't use the same shot twice in one video, or two charts in a row.
+- To change words or length, edit the element's text or `data-duration`. One line of text is one item. Don't put other elements inside it.
+- For pictures, copy the file into the video's folder and give its path as a line. Without one, PhoneTilt and BrowserScroll show a plain drawing. Tell the user that they can send a screenshot.
+- They work beside your own scenes and timeline in the same `index.html`.
+
+### Your own scenes
 
 Everything lives in `index.html`. Put helper files in `edit/`. Copy the libraries you need:
 

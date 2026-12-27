@@ -125,6 +125,9 @@ try {
     }
   }
   await button("Review").click()
+  const looks = view.getByLabel("Look")
+  await expect(looks.locator('[value="SwissGrid"]')).toHaveCount(1)
+  await expect(looks.locator('[value="BarRise"]')).toHaveCount(0)
   const says = view.getByLabel("Says")
   await says.first().fill("Your coffee is going cold.")
   await button("Move scene 4 up").click()
@@ -140,6 +143,8 @@ try {
   await button("Add scene").click()
   await expect(view).toContainText("Scene 4 is empty")
   await expect(view.getByRole("button", { name: "Make video" })).toBeDisabled()
+  // Adding a scene puts the cursor in its line. Wait, or it takes this text.
+  await expect(says.last()).toBeFocused()
   await view.getByLabel("Shows").last().fill("The title")
   await button("Hear scene 1").click()
   await expect(button("Hear scene 1")).toHaveCount(0)

@@ -82,7 +82,7 @@ async function open(dir) {
 }
 async function save(file, before, html) {
   if ((await fs.readFile(file, "utf8")) !== before)
-    throw Error("The cut changed while the effect was being made. Try again.")
+    throw Error("The cut changed while this was being made. Try again.")
   const temp = join(dirname(file), "." + randomUUID() + ".tmp")
   try {
     await fs.writeFile(temp, html, { flag: "wx" })
@@ -408,6 +408,11 @@ async function command(args) {
 }
 
 module.exports = {
+  open,
+  save,
+  cut,
+  escape,
+  round,
   effects,
   effectFile,
   catalogue,

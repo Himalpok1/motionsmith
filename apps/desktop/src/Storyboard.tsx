@@ -499,7 +499,7 @@ export function StoryboardPage({
   const spoken = !noVoice(draft.voice)
   const speech = draft.scenes.find((s) => s.say)?.say
   const looks = samples.filter(
-    (s) => !s.effect && (!s.project || s.project === project)
+    (s) => !s.effect && !s.shot && (!s.project || s.project === project)
   )
   const starts = seconds.map((_, i) =>
     seconds.slice(0, i).reduce((a, b) => a + b, 0)

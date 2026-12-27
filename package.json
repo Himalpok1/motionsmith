@@ -13,7 +13,8 @@
     "typecheck": "turbo typecheck",
     "start": "bun run --cwd apps/desktop start",
     "release:mac": "bun run --cwd apps/desktop release:mac",
-    "package:mac": "bun run --cwd apps/desktop package:mac"
+    "package:mac": "bun run --cwd apps/desktop package:mac",
+    "install:mac": "bun run --cwd apps/desktop install:mac"
   },
   "devDependencies": {
     "prettier": "^3.10.3",

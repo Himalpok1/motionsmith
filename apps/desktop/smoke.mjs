@@ -1180,8 +1180,16 @@ try {
   await type("into a reel with #")
   // Saved styles come first. The built-in looks follow with their previews.
   await expect(menu.getByRole("option").first()).toContainText("Cuts")
-  await expect(menu.locator(".pick-art")).toHaveCount(27)
+  await expect(menu.locator(".pick-art")).toHaveCount(57)
   await shot("picker")
+  // Descriptions match too, and each item says what it is.
+  await type("chart")
+  await expect(
+    menu.getByRole("option").filter({ hasText: "BarRise" })
+  ).toContainText("Shot")
+  await shot("picker-shots")
+  for (const _ of "chart") await key("Backspace")
+  await expect(menu.locator(".pick-art")).toHaveCount(57)
   await key("ArrowUp")
   await expect(menu.getByRole("option", { selected: true })).toContainText(
     "Countdown"
@@ -2740,7 +2748,7 @@ try {
   await expect(p.locator(".style-browser .catalog")).toContainText("AmberCaps")
   // Keep tab widths stable and use the Mac system font without faux bold.
   const styleTabs = p.getByRole("group", { name: "Style library views" })
-  for (const name of ["My styles", "Motion looks", "Effects"]) {
+  for (const name of ["My styles", "Motion looks", "Shots", "Effects"]) {
     const tab = styleTabs.getByRole("button", { name })
     await expect(tab).toHaveCSS("font-synthesis-weight", "none")
     await expect(tab).toHaveCSS("font-weight", "500")
@@ -2795,7 +2803,20 @@ try {
       )
       .toBe(640)
   await shot("looks")
-  // Effects sit beside the looks. They can't be edited, only used.
+  // Shots and effects sit beside the looks. They can't be edited, only used.
+  await styleTabs.getByRole("button", { name: "Shots" }).press("Enter")
+  await expect(p.locator(".catalog article")).toHaveCount(30)
+  await expect(p.locator(".catalog")).not.toContainText("Swiss")
+  await p.locator('[data-style="EndCard"]').scrollIntoViewIfNeeded()
+  await expect
+    .poll(() =>
+      p.locator('[data-style="EndCard"] img').evaluate((el) => el.naturalWidth)
+    )
+    .toBe(640)
+  await expect(
+    p.locator('[data-style="EndCard"] .style-summary')
+  ).toHaveAttribute("aria-label", "Use End card")
+  await shot("shots")
   await styleTabs.getByRole("button", { name: "Effects" }).press("Enter")
   await expect(p.locator(".catalog article")).toHaveCount(16)
   await expect(p.locator(".catalog")).not.toContainText("Swiss")

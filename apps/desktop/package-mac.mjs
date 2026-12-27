@@ -13,6 +13,7 @@ import {
   rm,
   readdir,
   readlink,
+  rename,
 } from "node:fs/promises"
 import { join, resolve } from "node:path"
 import { release, tmpdir } from "node:os"
@@ -21,6 +22,13 @@ const require = createRequire(import.meta.url)
 const root = import.meta.dirname
 const { manifest, asset } = require("./updates.cjs")
 const signedRelease = process.argv.includes("--release")
+// Replaces the copy in Applications and leaves no other one behind.
+const install = process.argv.includes("--install")
+const installed = "/Applications/Motionsmith.app"
+const running = () =>
+  spawnSync("pgrep", ["-f", installed + "/Contents/MacOS/"]).status === 0
+if (install && running())
+  throw Error("Quit Motionsmith first, then install again.")
 const version =
   (signedRelease && process.env.CHOP_RELEASE_VERSION) ||
   require("./package.json").version
@@ -60,7 +68,10 @@ if (signedRelease) {
   )
 }
 const tmp = await mkdtemp(join(tmpdir(), "chop-build-"))
-const out = resolve(root, "../../release", signedRelease ? "v" + version : ".")
+const releases = resolve(root, "../../release")
+const out = install
+  ? join(tmp, "out")
+  : resolve(releases, signedRelease ? "v" + version : ".")
 const dir = join(tmp, "app")
 const run = (cmd, args, cwd = tmp) =>
   execFileSync(cmd, args, { cwd, stdio: "inherit" })
@@ -185,6 +196,26 @@ try {
     run("xcrun", ["stapler", "validate", app])
     run("spctl", ["--assess", "--type", "execute", "--verbose=2", app])
   }
+  if (install) {
+    if (running()) throw Error("Quit Motionsmith first, then install again.")
+    // Copy beside the old app first, so a failed copy never leaves none.
+    const next = "/Applications/.Motionsmith-next.app"
+    await rm(next, { recursive: true, force: true })
+    run("ditto", [app, next])
+    await rm(installed, { recursive: true, force: true })
+    await rename(next, installed)
+    run("codesign", ["--verify", "--deep", "--strict", installed])
+    await rm(join(releases, "Motionsmith-darwin-" + process.arch), {
+      recursive: true,
+      force: true,
+    })
+    console.log("Installed " + installed)
+  } else await distribute(app)
+} finally {
+  await rm(tmp, { recursive: true, force: true })
+}
+
+async function distribute(app) {
   const zip = join(
     out,
     signedRelease ? asset : "Motionsmith-" + process.arch + ".zip"
@@ -259,6 +290,4 @@ try {
     )
   }
   console.log(app)
-} finally {
-  await rm(tmp, { recursive: true, force: true })
 }

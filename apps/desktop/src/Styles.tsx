@@ -33,14 +33,17 @@ import { CaptionPreview, illustrate, StylePreview } from "./StylePreview"
 import { names } from "./providers"
 import "./styles.css"
 
-type View = "mine" | "looks" | "effects"
+type View = "mine" | "looks" | "shots" | "effects"
 const views: { id: View; label: string; search: string }[] = [
   { id: "mine", label: "My styles", search: "Search styles" },
   { id: "looks", label: "Motion looks", search: "Search looks" },
+  { id: "shots", label: "Shots", search: "Search shots" },
   { id: "effects", label: "Effects", search: "Search effects" },
 ]
 const viewOf = (s: Style): View =>
-  s.effect ? "effects" : s.builtin ? "looks" : "mine"
+  s.effect ? "effects" : s.shot ? "shots" : s.builtin ? "looks" : "mine"
+// Shots and effects are used as they are. Looks and styles can be edited.
+const readyMade = (s: Style) => !!(s.effect || s.shot)
 
 export type Seed = {
   create?: boolean
@@ -279,7 +282,7 @@ export function StyleBook({
           {matches.map((s) => {
             const canUse = !!onUseStyle && (!s.project || s.project === project)
             const title = s.displayName || s.name
-            const usable = canUse && !!s.effect
+            const usable = canUse && readyMade(s)
             const open = () =>
               usable
                 ? insertStyle(s)
@@ -291,11 +294,15 @@ export function StyleBook({
                   ? [
                       {
                         id: "use",
-                        label: s.effect ? "Use Effect" : "Use Style",
+                        label: s.effect
+                          ? "Use Effect"
+                          : s.shot
+                            ? "Use Shot"
+                            : "Use Style",
                       },
                     ]
                   : []),
-                ...(s.effect
+                ...(readyMade(s)
                   ? []
                   : [
                       {
@@ -360,8 +367,11 @@ export function StyleBook({
                   }}
                   onBlur={() => setMotionStyle(undefined)}
                   aria-label={
-                    (s.effect ? "Use " : s.builtin ? "Customize " : "Edit ") +
-                    title
+                    (readyMade(s)
+                      ? "Use "
+                      : s.builtin
+                        ? "Customize "
+                        : "Edit ") + title
                   }
                   onClick={open}
                 >

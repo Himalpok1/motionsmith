@@ -1,6 +1,6 @@
 // Renders the previews in the gallery, so the picture in the app is always what
-// a look or effect really does. Run it after changing one, with its name, or
-// with no names for everything. Looks render their own example. Effects are
+// a look, shot or effect really does. Run it after changing one, with its name, or
+// with no names for everything. Looks and shots render their own example. Effects are
 // added to a clip of the clay presenter in art/presenter.
 import { execFile } from "node:child_process"
 import { cp, mkdir, mkdtemp, readdir, rm, writeFile } from "node:fs/promises"
@@ -11,7 +11,9 @@ import { join } from "node:path"
 import { promisify } from "node:util"
 import sharp from "sharp"
 
-const { add, catalogue } = createRequire(import.meta.url)("./effects.cjs")
+const require = createRequire(import.meta.url)
+const { add, catalogue } = require("./effects.cjs")
+const shots = require("./shots.cjs")
 const run = promisify(execFile)
 const kit = join(import.meta.dirname, "kit")
 const cli = join(
@@ -91,12 +93,54 @@ async function effect({ name, duration, example }) {
   await publish(dir + ".mp4", join(kit, "effects", name), 0.4 + duration * 0.62)
 }
 
+async function shot({ name, duration, example, transition, ...rest }) {
+  const dir = join(temp, name)
+  await mkdir(dir)
+  await writeFile(
+    join(dir, "index.html"),
+    `<!doctype html>
+<html><head><meta charset="utf-8"><style>body { margin: 0 }</style></head>
+<body><div id="root" data-composition-id="root" data-width="1920" data-height="1080" data-start="0" data-duration="0">
+</div></body></html>`
+  )
+  const place = (options) => shots.add(dir, { sound: false, ...options })
+  if (transition) {
+    // Show it doing its job, between two shots.
+    const still = { name: "TitleSlam", duration: 1.4 }
+    await place({ ...still, text: "Before", background: "#e8edf2" })
+    await place({ ...still, text: "After", background: "#cfe8dc" })
+    await place({ name, at: 0.9, accent: rest.accent, ink: rest.ink })
+  } else
+    await place({
+      name,
+      duration: duration + 0.6,
+      text: example,
+      title: headings[name],
+    })
+  await render(dir, dir + ".mp4")
+  await publish(
+    dir + ".mp4",
+    join(kit, "shots", name),
+    transition ? 1.16 : duration * 0.86
+  )
+}
+const headings = {
+  BarRise: "Visits this week",
+  LineClimb: "Orders per month",
+  DonutShare: "What people post",
+  RankBoard: "Most liked cities",
+  MilestoneLine: "How we got here",
+  StepPath: "Four steps to done",
+  LayerLift: "What is inside",
+}
+
 const only = process.argv.slice(2)
 const jobs = [
   ...(await readdir(join(kit, "looks"))).map((name) => [
     name,
     () => look(name),
   ]),
+  ...shots.catalogue.map((item) => [item.name, () => shot(item)]),
   ...catalogue.map((item) => [item.name, () => effect(item)]),
 ].filter(([name]) => !only.length || only.includes(name))
 const worker = async () => {

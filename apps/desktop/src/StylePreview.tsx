@@ -63,9 +63,10 @@ export function StylePreview({
     style.version && !style.proposal
       ? samples.find((s) => s.version === style.version) || style
       : style
-  const { cover, id, builtin, effect } = current
+  const { cover, id, builtin, effect, shot } = current
   const look =
-    builtin && `chop://${effect ? "effects" : "looks"}/${current.name}/preview`
+    builtin &&
+    `chop://${effect ? "effects" : shot ? "shots" : "looks"}/${current.name}/preview`
   const asset = current.assets?.find((a) =>
     cover ? a.media === cover : /^(image|video)\//.test(a.mime || "")
   )

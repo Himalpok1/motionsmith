@@ -11,6 +11,7 @@ import {
 import { dirname, join } from "node:path"
 import { tmpdir } from "node:os"
 import effects from "./effects.cjs"
+import shots from "./shots.cjs"
 
 // Agents can split a cut into local styles, scripts and SVGs. Exports load
 // them, so the preview has to as well. CHOP_CUT checks a copy of a real cut.
@@ -145,8 +146,39 @@ try {
         path: join(process.env.CHOP_SHOTS, "effects-preview.png"),
         scale: "css",
       })
+    // Ready-made shots draw themselves and follow the playhead.
+    writeFileSync(
+      join(dir, "index.html"),
+      `<!doctype html><html><body style="margin:0"><div id="stage" data-composition-id="stage" data-start="0" data-width="1920" data-height="1080" data-duration="0">\n</div></body></html>`
+    )
+    await shots.add(dir, { name: "BigCount", text: "84%|of orders" })
+    await shots.add(dir, { name: "EndCard", text: "Northwind" })
+    await p.reload()
+    await p.locator("aside").getByText("Orbit · Sample").first().click()
+    await expect.poll(() => Boolean(find())).toBe(true)
+    const drawn = () =>
+      find().evaluate(() =>
+        [...document.querySelectorAll("[data-shot]")].map((el) =>
+          [...(el.shadowRoot?.querySelectorAll("div") ?? [])]
+            .filter((part) => !part.childElementCount)
+            .map((part) => part.textContent)
+            .join(" ")
+            .trim()
+        )
+      )
+    await expect.poll(async () => (await drawn()).length).toBe(2)
+    const bar = await p.getByRole("slider").first().boundingBox()
+    await p.mouse.click(bar.x + bar.width * 0.4, bar.y + bar.height / 2)
+    await expect.poll(async () => (await drawn())[0]).toContain("84%")
+    if (process.env.CHOP_SHOTS)
+      await p.screenshot({
+        path: join(process.env.CHOP_SHOTS, "shots-preview.png"),
+        scale: "css",
+      })
   }
-  console.log("Passed previews with linked styles, scripts, SVGs and effects")
+  console.log(
+    "Passed previews with linked styles, scripts, SVGs, effects and shots"
+  )
 } finally {
   await app.close()
   rmSync(profile, { recursive: true, force: true })

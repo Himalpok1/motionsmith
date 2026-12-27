@@ -50,6 +50,7 @@ function taskFor(tool, input, media) {
       ],
       [/\bhyperframes\s+render\b/, "Rendering video"],
       [/\beffects["']?\s+(?:add|remove|list)\b/, "Adding an effect"],
+      [/\bshots["']?\s+(?:add|remove|list)\b/, "Adding a shot"],
       [
         /\bhyperframes\s+(?:validate|lint|inspect|check)\b/,
         "Checking the edit",

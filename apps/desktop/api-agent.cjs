@@ -131,6 +131,46 @@ const definitions = {
     ),
     label: ["imageView", () => ({})],
   },
+  add_shot: {
+    description:
+      "Add a ready-made scene to a motion graphics video: titles, charts, steps, screens, transitions and an end card. It draws the scene, updates index.html and makes the video longer. Without a start it follows the last scene. Colours and font carry over from the scene before. Shots:\n" +
+      require("./shots.cjs").describe(),
+    input: object(
+      {
+        name: text("Name of the shot, for example TitleSlam."),
+        text: {
+          type: "array",
+          items: { type: "string" },
+          maxItems: 14,
+          description: "The words, one item per line.",
+        },
+        at: {
+          type: "number",
+          minimum: 0,
+          description: "Start, in seconds. Leave out to follow the last scene.",
+        },
+        duration: {
+          type: "number",
+          minimum: 0.5,
+          description: "Length in seconds. Leave out for the usual length.",
+        },
+        title: text("Heading above charts, steps and lists."),
+        background: text("Background as six hex digits, such as #f3efe6."),
+        ink: text("Text colour as six hex digits."),
+        accent: text("Main colour as six hex digits."),
+        font: text("Font for the large words, such as Inter or Outfit."),
+        id: text("Give the id of an earlier shot to replace it."),
+        sound: {
+          type: "boolean",
+          description: "False to leave out the sound effect.",
+        },
+        video: text("Video folder. Leave out for the default video."),
+      },
+      ["name"]
+    ),
+    label: ["Bash", () => ({ command: "shots add" })],
+    writes: true,
+  },
   add_effect: {
     description:
       "Put a ready-made effect over the user's footage, such as a word behind the speaker, orbiting cards, a checklist or a punch-in. It finds the person, keeps graphics off their face and updates index.html. Effects:\n" +
@@ -637,6 +677,11 @@ function createTools({ files, sees, signal }) {
         images,
       }
     },
+    async add_shot({ video = ".", ...options }) {
+      const dir = await files.video(video)
+      const { text } = await require("./shots.cjs").add(dir, options)
+      return text
+    },
     async add_effect({ video = ".", ...options }) {
       const dir = await files.video(video)
       const { text } = await require("./effects.cjs").add(dir, options, signal)
@@ -864,6 +909,7 @@ function launchApi(
           write_file: "Write file\n",
           edit_file: "Edit file\n",
           copy_file: "Copy file\n",
+          add_shot: "Add shot\n",
           add_effect: "Add effect\n",
           make_voiceover: "Record voice\n",
         }[name] + (input.path ?? input.to ?? input.name ?? "")

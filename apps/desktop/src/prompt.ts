@@ -84,6 +84,8 @@ export type Style = {
   builtin?: boolean
   // A ready-made effect for footage, not a look for the whole video.
   effect?: boolean
+  // A ready-made scene for motion graphics.
+  shot?: boolean
   community?: { id: string; author: string }
   links?: string[]
   summary?: string
@@ -102,6 +104,9 @@ export type Style = {
   assets?: Asset[]
 }
 export const samples: Style[] = []
+// What a built-in item is, for lists that mix them.
+export const builtinKind = (s: Pick<Style, "builtin" | "effect" | "shot">) =>
+  s.effect ? "Effect" : s.shot ? "Shot" : s.builtin ? "Look" : ""
 export function isMedia(a: Asset) {
   return /^(audio|video|image)\//.test(a.mime || a.file?.type || "")
 }
@@ -377,6 +382,7 @@ function queryAt(
       s.builtin ? "" : s.detail,
       s.asset?.note,
       s.kind,
+      builtinKind(s),
       s.group,
     ]
       .join(" ")

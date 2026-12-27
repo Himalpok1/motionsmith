@@ -8,8 +8,8 @@ Use HugeIcons for interface icons, including disclosure chevrons, add, playback 
 
 Prefer inline actions and workspace pages for multi-step tasks. Keep drafts intact. Use native Mac menus or anchored AppKit controls for brief contextual changes. Settings belongs in its own nonmodal window. Keep test windows and native popovers offscreen.
 
-Include an **Open Motionsmith** link to the current packaged macOS app in each handoff. Refresh the package when app changes make it stale.
+Only one copy of Motionsmith belongs on the Mac: `/Applications/Motionsmith.app`, always the newest build. After app changes, run `bun run install:mac`. It builds, replaces that copy and leaves none in `release`. Include an **Open Motionsmith** link to it in each handoff.
 
 Internal names still say `chop` (`window.chop`, the `chop:` protocol, `CHOP_*` variables). Keep them, so changes from the original project stay easy to merge. Everything a person can see says Motionsmith.
 
-`apps/desktop/kit` is read by agents and copied into videos. After changing a look or an effect, run `node kit-previews.mjs Name` in `apps/desktop`. After updating HyperFrames, run `node kit-fonts.mjs`. Only add work with a licence that allows it, and list it in `NOTICE.md`.
+`apps/desktop/kit` is read by agents and copied into videos. After changing a look, a shot or an effect, run `node kit-previews.mjs Name` in `apps/desktop`. After updating HyperFrames, run `node kit-fonts.mjs`. Only add work with a licence that allows it, and list it in `NOTICE.md`.
