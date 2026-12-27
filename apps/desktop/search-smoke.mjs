@@ -1,8 +1,7 @@
 import { expect } from "@playwright/test"
-import { release } from "node:os"
 
-export const glassSupported =
-  process.platform === "darwin" && Number.parseInt(release()) >= 25
+// Motionsmith has its own search fields, so the glass checks stay off.
+export const glassSupported = false
 
 // Playwright only knows about the web view. On macOS exercise the AppKit
 // field editor and its clear button, including the round trip back to React.

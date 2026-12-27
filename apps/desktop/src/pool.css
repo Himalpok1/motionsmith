@@ -38,7 +38,7 @@
 }
 .name-error {
   display: block;
-  font: 450 11px/15px system-ui;
+  font: 450 11px/15px var(--font-ui);
   letter-spacing: normal;
   color: var(--muted);
 }
@@ -80,7 +80,7 @@
 .pool .solid {
   background: var(--ink);
   color: var(--base);
-  border-radius: 22px;
+  border-radius: 6px;
   padding: 8px 15px;
 }
 .pool .solid:disabled {
@@ -116,13 +116,13 @@
   gap: 6px;
   text-align: left;
   padding: 5px;
-  border-radius: 13px;
+  border-radius: 6px;
 }
 .pool-cell .thumb {
   width: 100%;
   height: auto;
   aspect-ratio: 1.45;
-  border-radius: 10px;
+  border-radius: 6px;
 }
 .pool-cell [aria-pressed="true"] {
   background: var(--pressed);
@@ -131,8 +131,8 @@
 .pool-cell b,
 .pool-cell .inspect {
   position: absolute;
-  font: 550 11px system-ui;
-  border-radius: 16px;
+  font: 550 11px var(--font-ui);
+  border-radius: 6px;
 }
 .pool-cell b {
   left: 10px;
@@ -149,7 +149,6 @@
   background: #111a;
   color: white;
   padding: 3px 7px;
-  backdrop-filter: blur(10px);
 }
 .pool-cell .inspect:hover {
   background: #111e;
@@ -184,7 +183,7 @@
 .pool-player > * {
   max-height: 54vh;
   max-width: 100%;
-  border-radius: 14px;
+  border-radius: 6px;
 }
 .project-shelf {
   margin: 0 0 18px;
@@ -194,7 +193,7 @@
   padding: 12px 14px;
   gap: 5px;
   background: var(--token);
-  border-radius: 17px;
+  border-radius: 6px;
 }
 .project-shelf:hover {
   background: var(--pressed);

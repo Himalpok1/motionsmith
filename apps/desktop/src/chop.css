@@ -1,34 +1,37 @@
-/* macOS supplies the blurred backdrop. Keep the rim, glass and content as
-   distinct compositing layers so focus changes don't wash out foregrounds. */
+/* Shared tokens and base controls. The Motionsmith look is in studio.css. */
 :root {
-  font:
-    14px/1.4 system-ui,
-    -apple-system,
-    sans-serif;
+  font: 14px/1.4 var(--font-ui);
   /* Electron can artificially embolden intermediate system font weights on macOS. */
   font-synthesis-weight: none;
   -webkit-font-smoothing: antialiased;
   --hair: 1px;
   --page-gutter: 48px;
-  --sidebar-width: clamp(194px, calc(14.42vw - 11px), 232px);
-  --ink: light-dark(#000000d9, #fffffffa);
-  --muted: light-dark(#00000087, #fff9);
-  --quiet: light-dark(#00000073, #ffffff73);
-  --symbol: light-dark(#0000004d, #ffffff4d);
-  --panel: light-dark(white, #2c2c2c);
-  --frame: light-dark(#e8e8e8, #131313);
-  --base: light-dark(#f3f3f3, #131313);
-  --hover: light-dark(#0000000d, #ffffff0d);
-  --pressed: light-dark(#00000016, #ffffff1c);
-  --edge: light-dark(#00000014, #ffffff1f);
-  --stroke: light-dark(#0000001f, #ffffff33);
-  --token: light-dark(#0000000a, #ffffff12);
-  /* These are successive tints over the native material. Their remaining
-     transparencies multiply. Darken the native material once across both panes. */
-  --window-tint: light-dark(rgb(255 255 255 / 28%), rgb(0 0 0 / 50%));
-  --canvas-tint: light-dark(rgb(255 255 255 / 53%), rgb(19 19 19 / 35%));
-  --chat-tint: light-dark(rgb(255 255 255 / 64%), rgb(24 24 24 / 63%));
-  --raised: light-dark(rgb(255 255 255 / 78%), rgb(50 50 50 / 82%));
+  --sidebar-width: clamp(196px, 15vw, 232px);
+  --ink: light-dark(#16181d, #f1f3f7);
+  --muted: light-dark(#565b67, #a3a9b7);
+  --quiet: light-dark(#6d7280, #858c9b);
+  --symbol: light-dark(#6d7280, #858c9b);
+  --panel: light-dark(#ffffff, #1a1d24);
+  --frame: light-dark(#e9ebf0, #101217);
+  --base: light-dark(#ffffff, #14161b);
+  --hover: light-dark(#16181d0d, #ffffff0f);
+  --pressed: light-dark(#16181d1a, #ffffff1f);
+  --edge: light-dark(#16181d1f, #ffffff1f);
+  --stroke: light-dark(#16181d33, #ffffff38);
+  --token: light-dark(#16181d0b, #ffffff12);
+  /* From the icon: the curve's ink and its three keyframes. */
+  --font-ui: "Figtree Variable", system-ui, sans-serif;
+  --cobalt: light-dark(#2558ea, #3d6dff);
+  --link: light-dark(#2150d6, #8fadff);
+  --amber: #ffc53d;
+  --vermilion: #ff5a36;
+  --on-accent: #ffffff;
+  --rail: light-dark(#16181d, #0a0b0f);
+  --stage: light-dark(#dfe2e9, #0c0d11);
+  --art-back: light-dark(#ccd2de, #434a59);
+  --rail-width: 76px;
+  --bar: 46px;
+  --raised: light-dark(#ffffff, #1f232b);
   --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
   --out: cubic-bezier(0.33, 1, 0.68, 1);
   --spring: linear(
@@ -43,13 +46,8 @@
     1.003 69%,
     1
   );
-  --shadow:
-    0 0 0 var(--hair) light-dark(#0001, #0003), 0 2px 5px #0000000a,
-    0 5px 14px #00000008;
-  --float:
-    0 0 0 var(--hair) light-dark(#0002, #0008),
-    inset 0 0 0 1px light-dark(#fff, #ffffff1a), 0 4px 8px #00000016,
-    0 14px 34px #0002;
+  --shadow: none;
+  --float: 0 0 0 1px var(--stroke), 0 10px 28px light-dark(#16181d29, #0009);
 }
 :root[data-theme="dark"] {
   color-scheme: dark;
@@ -68,62 +66,6 @@ body {
   color: var(--ink);
   user-select: none;
   overflow: hidden;
-}
-main {
-  height: 100vh;
-  display: flex;
-  --pane-gap: 5px;
-  padding: var(--pane-gap);
-  gap: 6px;
-  isolation: isolate;
-}
-main:before,
-.surface:before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  pointer-events: none;
-  transition:
-    background-color 0.24s var(--ease),
-    opacity 0.24s var(--ease);
-}
-main:before {
-  background-color: var(--window-tint);
-  background-image: linear-gradient(
-    160deg,
-    light-dark(#e2e0ff13, transparent),
-    transparent 55%,
-    light-dark(#faecff18, transparent)
-  );
-}
-:root[data-inactive] main:before {
-  background-color: light-dark(rgb(243 243 243 / 38%), rgb(0 0 0 / 50%));
-}
-.surface {
-  position: relative;
-  flex: 1;
-  min-width: 0;
-  isolation: isolate;
-  overflow: hidden;
-  border-radius: 13px;
-  corner-shape: superellipse(1.3);
-  box-shadow: var(--shadow);
-}
-.surface:before {
-  background-color: var(--canvas-tint);
-}
-:root[data-inactive] .surface:before {
-  background-color: light-dark(rgb(250 250 250 / 60%), rgb(15 15 15 / 50%));
-}
-.surface:has(.workspace, .timeline-editor) {
-  margin-top: 45px;
-  box-shadow: none;
-  overflow: visible;
-  border-radius: 0;
-}
-.surface:has(.workspace, .timeline-editor):before {
-  opacity: 0;
 }
 header {
   position: absolute;
@@ -173,7 +115,7 @@ button,
     color 0.14s,
     box-shadow 0.14s,
     scale 0.2s var(--out);
-  border-radius: 9px;
+  border-radius: 6px;
   padding: 7px;
   white-space: nowrap;
   cursor: pointer;
@@ -235,7 +177,7 @@ nav button:disabled {
   font-size: 13px;
   padding: 5px 10px 5px 12px;
   margin-left: 8px;
-  border-radius: 24px;
+  border-radius: 6px;
   box-shadow: inset 0 0 0 var(--hair) var(--edge);
   background: var(--token);
   font-weight: 450;
@@ -252,7 +194,7 @@ main:has(.workspace):not(.closed) .window-title {
 .window-action {
   padding: 0 12px 0 9px;
   height: 29px;
-  border-radius: 30px;
+  border-radius: 6px;
   font-size: 12.5px;
   font-weight: 590;
   gap: 6px;
@@ -262,7 +204,6 @@ main:has(.workspace):not(.closed) .window-title {
     inset 0 0 0 1px #ffffff5c,
     0 1px 2px #0001,
     0 2px 8px #0001;
-  backdrop-filter: blur(12px);
 }
 .window-action:hover,
 .window-action:has(+ :popover-open) {
@@ -350,14 +291,14 @@ aside .video-row {
   justify-content: space-between;
   gap: 6px;
   margin-top: 3px;
-  font: 450 11.5px/15px system-ui;
+  font: 450 11.5px/15px var(--font-ui);
   color: var(--muted);
 }
 .video-detail time,
 .project-count {
   flex: none;
   color: var(--muted);
-  font: 450 11px system-ui;
+  font: 450 11px var(--font-ui);
   font-variant-numeric: tabular-nums;
 }
 .project-count {
@@ -371,8 +312,7 @@ aside :is(button, :where(.editing-row)) {
   gap: 7px;
   height: 38px;
   flex: none;
-  border-radius: 11px;
-  corner-shape: superellipse(1.3);
+  border-radius: 6px;
   text-align: left;
   color: light-dark(#000000ad, #ffffffc7);
   font-size: 13px;
@@ -397,7 +337,6 @@ aside :is(button, :where(.editing-row)).current {
   position: absolute;
   inset: 0;
   border-radius: inherit;
-  corner-shape: inherit;
   z-index: -1;
   pointer-events: none;
   background: light-dark(#ffffffb3, #ffffff30);
@@ -421,7 +360,7 @@ small {
 }
 kbd {
   margin-left: auto;
-  font: 12px system-ui;
+  font: 12px var(--font-ui);
   color: var(--muted);
 }
 aside kbd {
@@ -464,7 +403,7 @@ input {
   outline: none;
   background: var(--hover);
   padding: 9px 12px;
-  border-radius: 10px;
+  border-radius: 6px;
   color: var(--ink);
 }
 /* Tie the shared scroll mask to the distance past each edge. Leave the
@@ -555,7 +494,6 @@ h1 {
 .command-search {
   position: relative;
   z-index: 1;
-  backdrop-filter: blur(10px) saturate(1.2);
 }
 .search-field,
 .search-field label {
@@ -569,11 +507,10 @@ h1 {
 }
 .search-field {
   background: light-dark(#ffffffb3, #292929b3);
-  border-radius: 22px;
+  border-radius: 6px;
   box-shadow: inset 0 0 0 var(--hair) var(--edge);
 }
 .search-field[data-native-search] {
-  backdrop-filter: none;
   box-shadow: none;
   outline: none;
   background: transparent;
@@ -595,7 +532,7 @@ h1 {
   border: 0;
   border-radius: 0;
   background: transparent;
-  font: 400 14px/22px system-ui;
+  font: 400 14px/22px var(--font-ui);
   color: var(--ink);
 }
 .search-field input::placeholder {
@@ -613,7 +550,7 @@ h1 {
   padding: 6px 10px;
   margin-inline: -10px;
   gap: 4px;
-  border-radius: 13px;
+  border-radius: 6px;
   transition: background-color 140ms;
 }
 .item:is(:hover, :focus-within) {
@@ -664,9 +601,8 @@ h2 {
   position: relative;
   isolation: isolate;
   overflow: hidden;
-  background: var(--chat-tint);
-  border-radius: 13px;
-  corner-shape: superellipse(1.3);
+  background: var(--panel);
+  border-radius: 6px;
   box-shadow: var(--shadow);
 }
 /* Keep video review neutral while allowing the transcript search to expose glass. */
@@ -680,17 +616,6 @@ h2 {
   z-index: -1;
   pointer-events: none;
   background: light-dark(#f8f8f8, #232323);
-}
-.chat:after,
-.preview:after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  border-radius: inherit;
-  corner-shape: inherit;
-  box-shadow: inset 0 0 0 var(--hair) var(--stroke);
-  mask: linear-gradient(black, #0004 36%, #0005);
 }
 .chat {
   --chat-inset: 14px;
@@ -752,7 +677,7 @@ h2 {
   background: var(--hover);
   padding: 14px 20px;
   margin: 16px 0 10px auto;
-  border-radius: 17px;
+  border-radius: 6px;
   white-space: pre-wrap;
   line-height: 23px;
   font-size: 14px;
@@ -855,7 +780,7 @@ h2 {
 .source-screen :is(video, img) {
   max-width: 100cqw;
   max-height: 100cqh;
-  border-radius: 10px;
+  border-radius: 6px;
   object-fit: contain;
 }
 .preview :is(.speech, .choices) {
@@ -900,17 +825,6 @@ h2 {
   background: var(--panel);
   z-index: 6;
   padding: 10px;
-}
-@media (prefers-reduced-transparency: reduce) {
-  main:before,
-  :root[data-inactive] main:before {
-    background: var(--frame);
-  }
-  .surface:before,
-  :root[data-inactive] .surface:before,
-  .chat {
-    background: var(--base);
-  }
 }
 @media (prefers-reduced-motion: reduce) {
   /* Scroll masks track position directly and have no time-based motion. */
@@ -963,12 +877,12 @@ h2 {
   overflow: auto;
   overscroll-behavior: contain;
   scrollbar-width: none;
-  border-radius: 10px;
+  border-radius: 6px;
 }
 .composition {
   height: auto;
   border: 0;
-  border-radius: 10px;
+  border-radius: 6px;
   background: black;
 }
 .choices .pill[aria-pressed="true"] {
@@ -980,7 +894,7 @@ h2 {
   left: 12px;
   z-index: 7;
   background: var(--panel);
-  border-radius: 20px;
+  border-radius: 6px;
   padding: 7px 14px;
   color: var(--muted);
   font-size: 12px;
@@ -995,7 +909,7 @@ h2 {
 .project-list button {
   padding: 10px 14px;
   background: var(--token);
-  border-radius: 14px;
+  border-radius: 6px;
   max-width: 100%;
   white-space: normal;
   overflow-wrap: anywhere;
@@ -1049,7 +963,7 @@ h2 {
 .permission pre {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
-  border-radius: 10px;
+  border-radius: 6px;
   padding: 12px;
   background: var(--hover);
   font-size: 12px;
@@ -1072,7 +986,7 @@ h2 {
   margin-top: 12px;
   background: var(--token);
   padding: 12px;
-  border-radius: 15px;
+  border-radius: 6px;
   color: var(--ink);
 }
 .permission pre {
@@ -1142,7 +1056,7 @@ h2 {
   float: right;
   color: var(--muted);
   opacity: 0;
-  font: 450 11px system-ui;
+  font: 450 11px var(--font-ui);
   padding: 3px 7px;
 }
 .reply:hover .copy-reply,

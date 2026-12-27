@@ -38,6 +38,7 @@ import { ThreadPicker, VideoLinks } from "./ThreadPicker"
 import { restoreDraft, restored, discardDraft } from "./drafts"
 import { motion } from "motion/react"
 import { Icon } from "./Icon"
+import { Hero } from "./Hero"
 import { GlassContext } from "./useGlass"
 import { SearchField } from "./SearchField"
 import { CommandMenu, type Command } from "./CommandMenu"
@@ -50,7 +51,7 @@ import {
   PaintbrushIcon,
   Folder02Icon,
   LayoutLeftIcon,
-  LayoutRightIcon,
+  PlaySquareIcon,
   Moon02Icon,
   Sun03Icon,
   ArrowLeft01Icon,
@@ -1875,7 +1876,7 @@ function Workspace({
     if (!task && video)
       add(
         preview ? "Hide preview" : "Show preview",
-        LayoutRightIcon,
+        PlaySquareIcon,
         () => setPreview(!preview),
         bindings.preview,
         "toggle"
@@ -2447,7 +2448,7 @@ function Workspace({
                 }
                 onClick={() => setPreview(!preview)}
               >
-                <Icon icon={LayoutRightIcon} size={18} />
+                <Icon icon={PlaySquareIcon} size={18} />
               </button>
             )}
             {inLibrary && !isArchive && (
@@ -2460,21 +2461,23 @@ function Workspace({
               </button>
             )}
           </header>
-          <aside inert={!sidebar} aria-hidden={!sidebar}>
+          <div className="rail" role="navigation" aria-label="Main">
             <button
-              className={creating ? "current" : ""}
+              className={"rail-new" + (creating ? " current" : "")}
+              title={"New video (" + bindings.video + ")"}
               onClick={() => startVideo(project)}
             >
-              {creating && selection}
-              <Icon icon={creating ? ChatIcon : Add01Icon} size={19} />
-              New video<kbd>{bindings.video}</kbd>
+              <i>
+                <Icon icon={Add01Icon} size={19} strokeWidth={2.2} />
+              </i>
+              New video
             </button>
             <button
-              className={page === "library" && !project ? "current" : ""}
+              className={inLibrary ? "current" : ""}
               onClick={() => library()}
             >
-              {page === "library" && !project && selection}
-              <Icon icon={LibraryBigIcon} size={19} />
+              {inLibrary && selection}
+              <Icon icon={LibraryBigIcon} size={21} />
               Library
             </button>
             <button
@@ -2483,9 +2486,35 @@ function Workspace({
               onClick={() => manage({})}
             >
               {page === "styles" && selection}
-              <Icon icon={PaintbrushIcon} size={19} /> Styles
+              <Icon icon={PaintbrushIcon} size={21} /> Styles
             </button>
+            <div className="foot">
+              <button
+                title="Settings"
+                onClick={() => window.chop.openSettings()}
+              >
+                <Icon icon={Settings01Icon} size={19} />
+              </button>
+              <button
+                className="bottom"
+                title={"Command palette (" + bindings.palette + ")"}
+                aria-label="Command palette"
+                onClick={() => showCommands()}
+              >
+                <Icon icon={Search01Icon} size={19} />
+              </button>
+            </div>
+          </div>
+          <aside inert={!sidebar} aria-hidden={!sidebar}>
             <div className="sidebar-list scroll-fade">
+              {!workingVideos.length &&
+                !sidebarDrafts.length &&
+                !visible.length &&
+                !activeProjects.length && (
+                  <p className="shelf-empty">
+                    Videos you make will be listed here.
+                  </p>
+                )}
               {workingVideos.length > 0 && (
                 <>
                   <h3>Working</h3>
@@ -2555,22 +2584,6 @@ function Workspace({
                 )}
               </SidebarArchive>
             )}
-            <div className="foot">
-              <button
-                title="Settings"
-                onClick={() => window.chop.openSettings()}
-              >
-                <Icon icon={Settings01Icon} size={17} />
-              </button>
-              <button
-                className="bottom"
-                title={"Command palette (" + bindings.palette + ")"}
-                aria-label="Command palette"
-                onClick={() => showCommands()}
-              >
-                <Icon icon={Search01Icon} size={17} />
-              </button>
-            </div>
           </aside>
           <section className="surface">
             {busy && (
@@ -2614,35 +2627,7 @@ function Workspace({
             {creating ? (
               <div className="start">
                 <motion.div layoutId="prompt" className="homebox">
-                  <div className="mark" aria-hidden>
-                    <svg width="0" height="0">
-                      <filter
-                        id="recess"
-                        colorInterpolationFilters="sRGB"
-                        x="-25%"
-                        y="-25%"
-                        width="150%"
-                        height="150%"
-                      >
-                        <feGaussianBlur
-                          in="SourceAlpha"
-                          stdDeviation="2.1"
-                          result="feather"
-                        />
-                        <feOffset in="feather" dy="2.6" result="offsetBlur" />
-                        <feComposite
-                          in="SourceAlpha"
-                          in2="offsetBlur"
-                          operator="out"
-                          result="edge"
-                        />
-                        <feFlood floodColor="light-dark(#00000014, #00000061)" />
-                        <feComposite in2="edge" operator="in" />
-                        <feComposite in2="SourceGraphic" operator="over" />
-                      </filter>
-                    </svg>
-                    <span />
-                  </div>
+                  <Hero />
                   {briefs[page] != null && (
                     <div className="episode">
                       <input
@@ -3246,7 +3231,7 @@ function Workspace({
                             65,
                             Math.max(
                               30,
-                              width + (e.key === "ArrowRight" ? 5 : -5)
+                              width + (e.key === "ArrowLeft" ? 5 : -5)
                             )
                           )
                         )
@@ -3265,7 +3250,7 @@ function Workspace({
                               65,
                               Math.max(
                                 30,
-                                (100 * (e.clientX - rect.left)) / rect.width
+                                (100 * (rect.right - e.clientX)) / rect.width
                               )
                             )
                           )
@@ -3275,7 +3260,7 @@ function Workspace({
                   />
                   <motion.div
                     className="preview"
-                    initial={{ opacity: 0, x: 28, scale: 0.985 }}
+                    initial={{ opacity: 0, x: -28, scale: 0.985 }}
                     animate={{ opacity: 1, x: 0, scale: 1 }}
                   >
                     {editor || asset || cut ? (

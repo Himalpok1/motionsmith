@@ -55,7 +55,7 @@
   padding: 0 11px;
   flex: none;
   max-width: 168px;
-  border-radius: 16px;
+  border-radius: 6px;
   scroll-margin-inline: 24px;
 }
 .thread-tab svg {
@@ -109,7 +109,7 @@
   max-width: 100%;
   background: var(--token);
   padding: 5px 10px;
-  border-radius: 15px;
+  border-radius: 6px;
 }
 .job-handoff button {
   margin-left: auto;
@@ -122,7 +122,7 @@
   font-weight: 500;
   padding-inline: 8px;
   color: var(--ink);
-  border-radius: 16px;
+  border-radius: 6px;
   background: var(--token);
 }
 

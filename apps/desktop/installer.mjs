@@ -1,7 +1,6 @@
 import { execFileSync } from "node:child_process"
 import { writeFile } from "node:fs/promises"
 import { join } from "node:path"
-import { ArrowRight02Icon } from "@hugeicons/core-free-icons"
 import { Resvg } from "@resvg/resvg-js"
 import sharp from "sharp"
 
@@ -11,33 +10,26 @@ const left = 192
 const right = width - left
 const y = 192
 
-// Finder supplies both icons and their labels. Leave room below each drop
-// target for localized names, the selection highlight and the alias badge.
+// Finder supplies both icons and their labels in dark text, so the paper
+// stays light. The keyframe curve from the app icon points the way across.
 export async function installerArt(dir) {
-  const photo = join(import.meta.dirname, "art/meadow.webp")
-  const scene = await sharp(photo)
-    .resize(2 * width, 2 * height)
-    .png()
-    .toBuffer()
-  const glass = await sharp(scene).blur(28).png().toBuffer()
-  const arrow = ArrowRight02Icon.map(([, { d }]) => `<path d="${d}"/>`).join("")
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="${width * 2}" height="${height * 2}" viewBox="0 0 ${width} ${height}">
-    <defs>
-      <linearGradient id="light" x2="0" y2="1">
-        <stop stop-color="#fff" stop-opacity=".5"/>
-        <stop offset=".6" stop-color="#fff" stop-opacity="0"/>
-      </linearGradient>
-      <rect id="panel" x="90" y="113" width="460" height="182" rx="39"/>
-      <clipPath id="clip"><use xlink:href="#panel"/></clipPath>
-    </defs>
-    <image width="640" height="416" xlink:href="data:image/png;base64,${scene.toString("base64")}"/>
-    <rect width="640" height="416" fill="url(#light)"/>
-    <image width="640" height="416" clip-path="url(#clip)" xlink:href="data:image/png;base64,${glass.toString("base64")}"/>
-    <use xlink:href="#panel" fill="#fff" fill-opacity=".62" stroke="#fff" stroke-opacity=".9"/>
-    <g transform="translate(284 ${y - 36}) scale(3)" fill="none" stroke="#375269" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round">${arrow}</g>
-    <g font-family="Helvetica Neue" text-anchor="middle" fill="#142f46">
-      <text x="320" y="55" font-size="30" font-weight="700" letter-spacing="-1">Install Motionsmith</text>
-      <text x="320" y="82" font-size="15" font-weight="500">Drag Motionsmith to Applications, then open it from there.</text>
+  const diamond = (x, cy, r) =>
+    `M${x} ${cy - r}L${x + r} ${cy}L${x} ${cy + r}L${x - r} ${cy}Z`
+  const from = left + 76
+  const to = right - 76
+  const middle = width / 2
+  const peak = y - 34
+  const base = y + 14
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${width * 2}" height="${height * 2}" viewBox="0 0 ${width} ${height}">
+    <rect width="${width}" height="${height}" fill="#e9ebf0"/>
+    <rect width="${width}" height="96" fill="#16181d"/>
+    <path d="M${from} ${base}C${from + 26} ${base} ${middle - 26} ${peak} ${middle} ${peak}S${to - 26} ${base} ${to} ${base}" fill="none" stroke="#16181d" stroke-width="5"/>
+    <path d="${diamond(from, base, 10)}" fill="#ff5a36"/>
+    <path d="${diamond(middle, peak, 15)}" fill="#ffc53d"/>
+    <path d="${diamond(to, base, 10)}" fill="#2558ea"/>
+    <g font-family="Helvetica Neue" text-anchor="middle" fill="#fff">
+      <text x="${middle}" y="46" font-size="26" font-weight="700" letter-spacing="-.8">Install Motionsmith</text>
+      <text x="${middle}" y="71" font-size="14" font-weight="500">Drag Motionsmith to Applications, then open it from there.</text>
     </g>
   </svg>`
   const png = new Resvg(svg).render().asPng()

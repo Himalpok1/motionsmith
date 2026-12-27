@@ -22,7 +22,7 @@
   color: var(--ink);
   background: var(--token);
   padding: 5px 10px;
-  border-radius: 20px;
+  border-radius: 6px;
   gap: 5px;
 }
 .cut-tools .open-timeline:hover:not(:disabled) {
@@ -33,7 +33,7 @@
 }
 .cut-tools .export,
 .cut-tools button:last-child {
-  border-radius: 20px;
+  border-radius: 6px;
   padding: 5px 12px;
   background: var(--ink);
   color: var(--base);
@@ -68,7 +68,7 @@
   position: absolute;
   inset: 11px 0;
   background: var(--pressed);
-  border-radius: 5px;
+  border-radius: 4px;
 }
 .scrub span {
   background: light-dark(#007aff, #419cff);
@@ -135,7 +135,7 @@
   font-size: 12px;
 }
 .feedback-actions button {
-  border-radius: 14px;
+  border-radius: 6px;
   padding: 5px 10px;
 }
 .feedback-actions .select-range[aria-pressed="true"] {
@@ -156,7 +156,7 @@
   padding-block: 5px;
 }
 .receipt button {
-  border-radius: 14px;
+  border-radius: 6px;
   padding: 5px 10px;
 }
 .zoom-level {

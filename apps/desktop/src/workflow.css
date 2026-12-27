@@ -6,7 +6,7 @@ header .window-title {
   min-width: 0;
   margin-left: 6px;
   font-size: 13px;
-  border-radius: 16px;
+  border-radius: 6px;
 }
 header .destination {
   gap: 6px;
@@ -35,7 +35,7 @@ header .window-title {
   app-region: no-drag;
   min-width: 0;
   padding: 3px 5px;
-  border-radius: 7px;
+  border-radius: 4px;
   color: var(--muted);
   font-size: inherit;
   text-overflow: ellipsis;
@@ -155,7 +155,7 @@ header .destination:hover,
   min-width: 0;
   background: var(--token);
   padding: 16px;
-  border-radius: 14px;
+  border-radius: 6px;
   font-size: 14px;
   font-weight: 500;
 }
@@ -203,7 +203,7 @@ header .destination:hover,
   max-height: 180px;
   max-width: 100%;
   margin: 8px auto;
-  border-radius: 8px;
+  border-radius: 4px;
   display: block;
 }
 .reference-history p {
@@ -234,7 +234,7 @@ header .destination:hover,
 .edit-caption,
 .replay .pill {
   background: var(--token);
-  border-radius: 18px;
+  border-radius: 6px;
   padding: 5px 10px;
 }
 .jump {
@@ -260,7 +260,7 @@ header .destination:hover,
   text-align: center;
   max-height: 94px;
   overflow: hidden;
-  border-radius: 10px;
+  border-radius: 6px;
 }
 .stylebook .favorite {
   display: flex;
@@ -301,7 +301,7 @@ header .destination:hover,
   min-width: 0;
   padding: 7px 10px;
   border: 1px solid var(--edge);
-  border-radius: 10px;
+  border-radius: 6px;
   background: var(--token);
   color: var(--ink);
   flex: 1;
@@ -375,13 +375,13 @@ header .destination:hover,
   width: 100%;
   background: var(--token);
   padding: 8px 12px;
-  border-radius: 11px;
+  border-radius: 6px;
   color: var(--ink);
 }
 .resume,
 .handoff {
   padding: 9px 12px;
-  border-radius: 10px;
+  border-radius: 6px;
   background: var(--token);
 }
 .handoff {
@@ -482,7 +482,7 @@ header .destination:hover,
   height: 26px;
   display: grid;
   place-items: center;
-  border-radius: 8px;
+  border-radius: 4px;
   color: var(--muted);
 }
 .project-row .project-more {
@@ -534,7 +534,7 @@ header .destination:hover,
 }
 .remove-confirmation button {
   padding: 8px 14px;
-  border-radius: 9px;
+  border-radius: 6px;
   background: var(--token);
 }
 .remove-confirmation button:hover {

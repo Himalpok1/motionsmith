@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- **A look of its own.** Motionsmith no longer shares Chop's design. A dark rail holds New video, Library, Styles and Settings, the video sits on a stage at the left and the chat is docked at the right. New colours, type, icons, welcome art and installer art follow the keyframe curve in the app icon, in light and dark.
 - **Nine more looks.** Isometric, Chalkboard, Comic pop, Fine serif, Pixel quest, Film title, Liquid chrome, Stitch and Trail map make 20 in all. Each has a moving preview and an example that agents can read.
 - **Example prompts.** Try an example on the New video page fills in a look and a prompt that shows what it can do. Press it again for another. Every look has one.
 - **Better vertical videos.** Agents keep words clear of the buttons and captions that TikTok, Reels and Shorts put over a video.

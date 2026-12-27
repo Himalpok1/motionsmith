@@ -32,10 +32,9 @@ window.addEventListener(
   true
 )
 contextBridge.exposeInMainWorld("chop", {
-  glass:
-    process.platform === "darwin"
-      ? (rect) => ipcRenderer.invoke("chop:glass", rect)
-      : undefined,
+  // Motionsmith draws its own flat search fields and menus. Without this
+  // bridge the page never asks for the native glass that Chop puts there.
+  glass: undefined,
   updateSearch: (change) => ipcRenderer.send("chop:search", change),
   onSearch: (callback) => {
     const change = (_, id, edit) => callback(id, edit)

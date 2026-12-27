@@ -163,10 +163,8 @@ function openWindow() {
     minWidth: 940,
     minHeight: 620,
     titleBarStyle: "hidden",
-    trafficLightPosition: { x: 18, y: 19 },
-    backgroundColor: mac ? "#00000000" : "#2b2b2b",
-    // The renderer dims the tints on blur. Keep the material live behind them.
-    ...(mac && { vibrancy: "sidebar", visualEffectState: "active" }),
+    trafficLightPosition: { x: 12, y: 16 },
+    backgroundColor: "#16181d",
     webPreferences: {
       preload: join(__dirname, "preload.cjs"),
       backgroundThrottling: !testing,

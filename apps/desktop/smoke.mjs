@@ -407,7 +407,7 @@ try {
     const input = searchField.getByRole("searchbox")
     await search.placeholder(placeholder)
     await expect(searchField).toHaveCSS("height", "42px")
-    await expect(searchField).toHaveCSS("border-radius", "22px")
+    await expect(searchField).toHaveCSS("border-radius", "6px")
     if (!glassSupported) {
       await expect(searchField.locator("label svg")).toHaveCSS("width", "18px")
       await expect(searchField.locator("label svg mask")).toHaveCount(0)
@@ -639,7 +639,7 @@ try {
   await expect(draft).toHaveCount(0)
   console.log("Passed sidebar draft recovery, discard and recent tab switching")
   await size(1512, 948)
-  await expect(p.locator(".homebox")).toHaveCSS("width", "652px")
+  await expect(p.locator(".homebox")).toHaveCSS("width", "760px")
   await expect(p.locator(".composer")).toHaveCSS("height", "112px")
   // A format fills in the start of the message. One is chosen at a time.
   const formats = p.getByRole("group", { name: "Ways to start" })
@@ -712,80 +712,29 @@ try {
       )
     }
   }
-  const sidebarIcons = "aside > button > svg"
-  await checkIcons(sidebarIcons, 3, 19)
-  // Measure the actual renderer pixels, including every layer between the
-  // vibrancy view and the foreground. Native desktop blur is outside capturePage.
+  const sidebarIcons = ".rail > button:not(.rail-new) > svg"
+  await checkIcons(sidebarIcons, 2, 21)
+  // Motionsmith paints its own window. Nothing behind it may show through.
   async function checkMaterial(state) {
-    const review = state === "review"
-    // Let focus, appearance and split-view transitions settle before sampling.
-    await p.evaluate(async () => {
-      await new Promise(requestAnimationFrame)
-      await Promise.allSettled(
-        document
-          .getAnimations()
-          .filter(
-            (animation) =>
-              animation.timeline === document.timeline &&
-              animation.effect?.getComputedTiming().iterations !== Infinity
-          )
-          .map((animation) => animation.finished)
+    const alphas = await app.evaluate(async ({ BrowserWindow }) => {
+      const win = BrowserWindow.getAllWindows().find(
+        (w) => !w.webContents.isOffscreen()
       )
-      await new Promise(requestAnimationFrame)
+      const image = await win.webContents.capturePage()
+      const { width, height } = image.getSize()
+      const raw = image.toBitmap({ scaleFactor: 1 })
+      // The rail, the shelf, the canvas and the prompt or picture.
+      return [
+        [0.01, 0.75],
+        [0.12, 0.75],
+        [0.29, 0.7],
+        [0.58, 0.45],
+      ].map(
+        ([x, y]) =>
+          raw[4 * (Math.floor(height * y) * width + Math.floor(width * x)) + 3]
+      )
     })
-    if (review) await expect(p.locator(".preview")).toHaveCSS("opacity", "1")
-    const pixels = await app.evaluate(
-      async ({ BrowserWindow, nativeTheme }, review) => {
-        const win = BrowserWindow.getAllWindows().find(
-          (w) => !w.webContents.isOffscreen()
-        )
-        const image = await win.webContents.capturePage()
-        const { width, height } = image.getSize()
-        const raw = image.toBitmap({ scaleFactor: 1 })
-        const offset = (x, y) =>
-          4 * (Math.floor(height * y) * width + Math.floor(width * x))
-        const alpha = (x, y) => raw[offset(x, y) + 3]
-        // capturePage returns premultiplied BGRA. Approximate the native
-        // sidebar material behind the focused dark reference with #262626.
-        const overGray = (x, y) => {
-          const i = offset(x, y)
-          return [0, 1, 2].map((c) =>
-            Math.round(raw[i + c] + 38 * (1 - raw[i + 3] / 255))
-          )
-        }
-        return {
-          tones: [
-            overGray(0.055, 0.75), // sidebar
-            overGray(0.29, 0.7), // canvas
-            overGray(0.58, 0.45), // composer
-            overGray(0.1, 0.073), // selected row
-          ],
-          reduced: nativeTheme.prefersReducedTransparency,
-          rail: alpha(0.055, 0.75),
-          canvas: alpha(0.29, 0.7),
-          face: review ? alpha(0.75, 0.12) : alpha(0.58, 0.45),
-        }
-      },
-      review
-    )
-    console.log("Window alpha", pixels)
-    if (pixels.reduced) {
-      expect(pixels.rail).toBe(255)
-      expect(pixels.canvas).toBe(255)
-    } else {
-      if (state === "dark") {
-        const targets = [19, 19, 45, 64]
-        pixels.tones.forEach((channels, i) => {
-          for (const value of channels)
-            expect(Math.abs(value - targets[i])).toBeLessThanOrEqual(3)
-        })
-      }
-      expect(pixels.rail).toBeLessThan(130)
-      expect(pixels.canvas).toBeGreaterThan(pixels.rail)
-      expect(pixels.canvas).toBeLessThan(215)
-      expect(pixels.face).toBeGreaterThan(pixels.canvas)
-    }
-    if (review) expect(pixels.face).toBe(255)
+    expect(alphas, state).toEqual([255, 255, 255, 255])
   }
   await shot("retina")
   await checkMaterial("dark")
@@ -806,7 +755,7 @@ try {
   // The two book outlines in the Library glyph share a spine. At half
   // opacity the intersection must be just as faint as any other stroke.
   const maxAlpha = await p
-    .locator("aside > button")
+    .locator(".rail > button")
     .filter({ hasText: "Library" })
     .locator("svg")
     .evaluate(async (svg) => {
@@ -944,27 +893,14 @@ try {
   await preferences()
   await prefs("close")
   await checkMaterial("light")
-  // Include the shadow along the top edge. A deep inset used to take the
-  // light logo below 160 on a white backdrop.
-  const mark = await p.locator(".mark").boundingBox()
-  const darkest = await workspaceWindow.evaluate(
-    async (win, bounds) => {
-      const capture = await win.webContents.capturePage(bounds)
-      const pixels = capture.toBitmap()
-      let min = 255
-      for (let i = 0; i < pixels.length; i += 4)
-        min = Math.min(min, pixels[i] + 255 - pixels[i + 3])
-      return min
-    },
-    {
-      x: Math.round(mark.x),
-      y: Math.round(mark.y),
-      width: mark.width,
-      height: mark.height,
-    }
+  // The heading and its curve sit above the prompt without touching it.
+  const hero = p.locator(".hero")
+  await expect(hero).toBeInViewport({ ratio: 1 })
+  await expect(hero.locator(".hero-key")).toHaveCount(3)
+  const heroBox = await hero.boundingBox()
+  expect(heroBox.y + heroBox.height).toBeLessThan(
+    (await p.locator(".composer").boundingBox()).y
   )
-  expect(darkest).toBeGreaterThan(190)
-  expect(darkest).toBeLessThan(230)
   await mediaAdd.hover()
   await shot("media-light")
   await expect(mediaAdd).toHaveCSS("background-color", "rgba(0, 0, 0, 0)")
@@ -1070,10 +1006,7 @@ try {
   const firstFile = menu.getByRole("option").first()
   await expect(selectedFile).toHaveCSS("font-weight", "400")
   await expect(firstFile).toHaveCSS("font-weight", "400")
-  await expect(selectedFile).toHaveCSS(
-    "color",
-    await firstFile.evaluate((el) => getComputedStyle(el).color)
-  )
+  await expect(selectedFile).toHaveCSS("color", "rgb(255, 255, 255)")
   await expect(selectedFile).not.toHaveCSS(
     "background-color",
     "rgba(0, 0, 0, 0)"
@@ -1168,7 +1101,7 @@ try {
   await expect(p.locator(".refcard")).toHaveCount(0)
   await click("Use link as reference")
   await p.locator("textarea").fill("The way the captions move")
-  const libraryTab = p.locator("aside button").filter({ hasText: "Library" })
+  const libraryTab = p.locator(".rail button").filter({ hasText: "Library" })
   await libraryTab.click()
   // Sample immediately so a sliding highlight can't pass after settling.
   expect(
@@ -1311,7 +1244,7 @@ try {
   await shot("assembly")
   const bins = p.locator(".compact .bins")
   await expect(bins).toBeHidden()
-  await checkIcons(sidebarIcons, 3, 19)
+  await checkIcons(sidebarIcons, 2, 21)
   const composerIcons = ".mini :is(.toggle-targets, .media-pick) > svg"
   await checkIcons(composerIcons, 2, 17)
   const tones = await p
@@ -1722,12 +1655,12 @@ try {
     (await editor.locator(".inspector").boundingBox()).x -
       monitor.x -
       monitor.width
-  ).toBe(5)
+  ).toBe(1)
   expect(
     (await editor.locator(".timeline-panel").boundingBox()).y -
       monitor.y -
       monitor.height
-  ).toBe(5)
+  ).toBe(1)
   await field("Playhead").press("Home")
   await expect.poll(() => playerDuration(assembly)).toBe(3)
   await key("Space")
@@ -1929,7 +1862,7 @@ try {
   await expect.poll(() => player.evaluate((el) => el.paused)).toBe(false)
   await player.evaluate((el) => el.pause())
   await clear()
-  await p.getByRole("separator").press("ArrowRight")
+  await p.getByRole("separator").press("ArrowLeft")
   await expect(p.getByRole("separator")).toHaveAttribute("aria-valuenow", "45")
   await entry.click()
   await type("A shorter intro")
@@ -2081,7 +2014,7 @@ try {
   // menu and individual pickers. Exercise the minimum split with all tools.
   await expect(combined).toBeVisible()
   const split = p.getByRole("separator", { name: "Resize conversation" })
-  for (let i = 0; i < 3; i++) await split.press("ArrowLeft")
+  for (let i = 0; i < 3; i++) await split.press("ArrowRight")
   await expect(split).toHaveAttribute("aria-valuenow", "30")
   await checkToolbar()
   await expect(p.locator(".agent-trigger:visible")).toHaveCount(0)
@@ -2116,12 +2049,12 @@ try {
   await shot("combined-light")
   await size(1512, 948)
   await toggleTheme()
-  for (let i = 0; i < 5; i++) await split.press("ArrowRight")
+  for (let i = 0; i < 5; i++) await split.press("ArrowLeft")
   await expect(p.locator(".agent-trigger:visible")).toHaveCount(3)
   await expect(p.locator("[data-control=model]")).toHaveText("Sonnet 5.6")
   await checkToolbar()
   await agentChoice("agent:codex")
-  for (let i = 0; i < 2; i++) await split.press("ArrowLeft")
+  for (let i = 0; i < 2; i++) await split.press("ArrowRight")
   await size(940, 620)
   await expect(combined).toBeVisible()
   await expect(entry).toHaveText("Keep this draft")
@@ -2153,7 +2086,7 @@ try {
         .locator(".surface")
         .evaluate((el) => Math.round(el.getBoundingClientRect().left))
     )
-    .toBe(205)
+    .toBe(277)
   // Check intermediate frames as well as the final state. An instant jump
   // used to pass the visibility check while breaking the pane transition.
   await p.emulateMedia({ reducedMotion: "no-preference" })
@@ -2170,12 +2103,12 @@ try {
       return positions
     })
   const closing = await sampleSidebar()
-  expect(closing.at(-1)).toBe(5)
-  expect(closing.some((x) => x > 8 && x < 202)).toBe(true)
+  expect(closing.at(-1)).toBe(76)
+  expect(closing.some((x) => x > 79 && x < 274)).toBe(true)
   await expect(p.locator("aside")).toBeHidden()
   const opening = await sampleSidebar()
-  expect(opening.at(-1)).toBe(205)
-  expect(opening.some((x) => x > 8 && x < 202)).toBe(true)
+  expect(opening.at(-1)).toBe(277)
+  expect(opening.some((x) => x > 79 && x < 274)).toBe(true)
   await p.emulateMedia({ reducedMotion: "reduce" })
   await key("Meta+\\")
   await expect(p.locator("aside")).toBeHidden()
@@ -3627,7 +3560,11 @@ try {
             Math.abs(scroller.left - pane.left),
             Math.abs(scroller.right - pane.right),
             Math.abs(column.left - composer.left),
-            Math.abs(column.right - composer.right),
+            // A scrollbar that takes space narrows the docked column.
+            Math.abs(
+              Math.min(column.right, scroller.left + messages.clientWidth) -
+                Math.min(composer.right, scroller.left + messages.clientWidth)
+            ),
             messages.scrollWidth - messages.clientWidth
           )
         })
