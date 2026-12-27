@@ -28,7 +28,7 @@ const imageTypes = {
 const hyperframes = () =>
   join(__dirname, "node_modules/hyperframes/bin/hyperframes.mjs")
 
-const toolGuide = `You work through the tools provided. Paths may be relative to the default video. Read index.html before changing it, prefer edit_file for small changes, and write large files in parts if needed. After changing a composition, call check_composition and fix every error, then call look_at_frames at the moments that matter and fix what looks wrong before you finish. Never claim to have checked something you did not check. If a tool returns an error, read it and change your approach instead of repeating the same call. When the work is done, reply with a short plain summary.`
+const toolGuide = `You work through the tools provided. Paths may be relative to the default video. Read index.html before changing it, prefer edit_file for small changes, and write large files in parts if needed. After changing a composition, call check_composition and fix every error, then call look_at_frames without times to see the whole video, look closely at the moments that matter, and fix what looks wrong before you finish. Never claim to have checked something you did not check. If a tool returns an error, read it and change your approach instead of repeating the same call. When the work is done, reply with a short plain summary.`
 
 const text = (description) => ({ type: "string", description })
 const object = (properties, required = Object.keys(properties)) => ({
@@ -115,17 +115,20 @@ const definitions = {
   },
   look_at_frames: {
     description:
-      "Render frames from index.html and look at them. Use times in the middle of movements as well as finished states.",
-    input: object({
-      video: text("Video folder. Use . for the default video."),
-      times: {
-        type: "array",
-        description: "Seconds to capture.",
-        items: { type: "number", minimum: 0 },
-        minItems: 1,
-        maxItems: 9,
+      "Render frames from index.html and look at them. Leave out times to see the whole video as evenly spaced frames, which is the way to find empty or motionless moments. Give times to look closely, in the middle of movements as well as at finished states.",
+    input: object(
+      {
+        video: text("Video folder. Use . for the default video."),
+        times: {
+          type: "array",
+          description: "Seconds to capture. Leave out for the whole video.",
+          items: { type: "number", minimum: 0 },
+          minItems: 1,
+          maxItems: 9,
+        },
       },
-    }),
+      ["video"]
+    ),
     label: ["imageView", () => ({})],
   },
   run_command: {
@@ -538,9 +541,13 @@ function createTools({ files, sees, signal }) {
         [
           "snapshot",
           dir,
-          "--at",
-          times.map((t) => Math.round(t * 1000) / 1000).join(","),
-          "--no-end",
+          ...(times
+            ? [
+                "--at",
+                times.map((t) => Math.round(t * 1000) / 1000).join(","),
+                "--no-end",
+              ]
+            : ["--frames", "17"]),
           "--json",
           "-o",
           out,
@@ -549,7 +556,7 @@ function createTools({ files, sees, signal }) {
       )
       const data = report(result.stdout)
       const sheet =
-        times.length > 1 && data?.contactSheets?.[0]
+        times?.length !== 1 && data?.contactSheets?.[0]
           ? data.contactSheets
           : data?.frames?.map((frame) => frame.path)
       if (!sheet?.length)
@@ -565,8 +572,9 @@ function createTools({ files, sees, signal }) {
         })
       return {
         text:
-          "Rendered " +
-          times.map((t) => t + "s").join(", ") +
+          (times
+            ? "Rendered " + times.map((t) => t + "s").join(", ")
+            : "Rendered the whole video as evenly spaced frames") +
           ". The frames follow, labelled with their times.",
         images,
       }
@@ -633,6 +641,14 @@ function problem(input, schema) {
   for (const [name, value] of Object.entries(input)) {
     const rule = schema.properties[name]
     if (!rule) return "Unknown argument: " + name + "."
+    // Some models send null or an empty list for what they leave out.
+    if (
+      !schema.required.includes(name) &&
+      (value === null || (Array.isArray(value) && !value.length))
+    ) {
+      delete input[name]
+      continue
+    }
     const valid = {
       string: typeof value === "string",
       boolean: typeof value === "boolean",
@@ -949,6 +965,7 @@ function launchApi(
     try {
       let compacted = false,
         truncated = 0,
+        silences = 0,
         partial = ""
       const repeats = new Map()
       for (let step = 0; step < maxSteps; step++) {
@@ -988,7 +1005,9 @@ function launchApi(
         const { response, calls, reason, usage, text } = turn
         // The SDK answers a call it can't parse itself. Every call gets one
         // result, and it is written below.
-        messages.push(...response.messages.filter((m) => m.role !== "tool"))
+        const silent = !calls.length && !text.trim()
+        if (!silent)
+          messages.push(...response.messages.filter((m) => m.role !== "tool"))
         const tokens = usage?.totalTokens
         if (tokens) update({ tokens })
         if (!calls.length) {
@@ -1004,8 +1023,20 @@ function launchApi(
           if (takeSteers()) continue
           const reply = (partial + text).trim()
           if (!reply && step === 0) throw Error("The model sent no reply.")
+          // Small models sometimes think until they run out of room and then
+          // say nothing. That is not the same as being done.
+          if (!reply && silences++ < 2) {
+            messages.push({
+              role: "user",
+              content:
+                "Your last message was empty. If the work is not finished, think briefly and make the next tool call now. If it is finished, reply with a short summary.",
+            })
+            continue
+          }
           return finish({
-            text: reply || "Finished without a written summary.",
+            text:
+              reply ||
+              "The model stopped without saying whether it finished. Check the video, or ask it to continue.",
           })
         }
         // One at a time: later calls often depend on earlier ones.

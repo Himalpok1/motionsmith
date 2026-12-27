@@ -1,9 +1,9 @@
 title: Swiss grid
 summary: Strict columns, huge grotesque type, one red
 
-International typographic style. Build every frame on a visible 12 column grid with 80px margins.
+International typographic style. Build every frame on a visible 12 column grid with 120px margins.
 Colour: off-white #f3efe6, near-black #111, one signal red #e63322. Never add a second accent.
-Type: Inter 900 for display, tight tracking (-0.05em), 150px or larger. Inter 400 at 22 to 28px for support. Always flush left, never centred.
+Type: Inter 900 for display, tight tracking (-0.05em), 220px or larger. Inter 400 at 34 to 42px for support. Always flush left, never centred.
 Layout: one dominant element fills at least half of the frame. Leave a large empty area on purpose. Use thick rules and flat circles, no shadows, gradients or rounded cards.
 Motion: elements travel along one axis at a time and lock onto the grid. Mask text and slide it up from its baseline. Entrances 0.5 to 0.8s on outExpo, staggered 50 to 80ms. Hold finished layouts for at least 1.2s. Cut between layouts by moving the whole grid, not by fading.
 

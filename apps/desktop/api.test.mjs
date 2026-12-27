@@ -376,6 +376,36 @@ test("images reach the model as a user message, and only if it can see", async (
   assert.match(toolResults(blind.mock)[0], /can’t view images/)
 })
 
+test("a silent model is asked to go on, and never reported as done", async (t) => {
+  const start = [["list_files", { path: "." }]]
+  const { mock, result } = await run(t, [start, "", "All done"])
+  assert.equal(result.text, "All done")
+  const history = mock.chats().at(-1).body.messages
+  assert.match(JSON.stringify(history.at(-1)), /last message was empty/)
+  assert.notEqual(history.at(-2).role, "assistant")
+  const gone = await run(t, [start, "", "", ""])
+  assert.match(gone.result.text, /stopped without saying/)
+})
+
+test("frame times can be left out to see the whole video", async (t) => {
+  const { mock } = await run(
+    t,
+    [
+      [
+        ["look_at_frames", { video: "." }],
+        ["look_at_frames", { video: ".", times: null }],
+        ["look_at_frames", { video: ".", times: [] }],
+      ],
+      "Done",
+    ],
+    { details: { vision: false } }
+  )
+  // Reaching the vision check means the arguments were accepted.
+  for (const result of toolResults(mock))
+    assert.match(result, /can’t view images/)
+  assert.equal(toolResults(mock).length, 3)
+})
+
 test("mistakes are explained to the model, and repeating one stops the turn", async (t) => {
   const { mock } = await run(t, [
     [
