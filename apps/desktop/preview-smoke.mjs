@@ -10,6 +10,7 @@ import {
 } from "node:fs"
 import { dirname, join } from "node:path"
 import { tmpdir } from "node:os"
+import effects from "./effects.cjs"
 
 // Agents can split a cut into local styles, scripts and SVGs. Exports load
 // them, so the preview has to as well. CHOP_CUT checks a copy of a real cut.
@@ -36,6 +37,7 @@ try {
   )
   const dir = dirname(join(profile, page))
   const real = process.env.CHOP_CUT
+  const sample = readFileSync(join(dir, "index.html"))
   if (real) {
     cpSync(join(real, "edit"), join(dir, "edit"), { recursive: true })
     cpSync(join(real, "index.html"), join(dir, "index.html"))
@@ -109,7 +111,42 @@ try {
       scale: "css",
     })
   }
-  console.log("Passed previews with linked styles, scripts and SVGs")
+  if (!real) {
+    // An effect finds the subject, draws on seek and moves the footage.
+    writeFileSync(join(dir, "index.html"), sample)
+    await effects.add(dir, { name: "BehindWord", at: 0, text: "MOON" })
+    await effects.add(dir, { name: "PunchIn", at: 0, text: "Look" })
+    await p.reload()
+    await p.locator("aside").getByText("Orbit · Sample").first().click()
+    await expect.poll(() => Boolean(find())).toBe(true)
+    await expect
+      .poll(() =>
+        find().evaluate(() => ({
+          drawn: [...document.querySelectorAll("[data-effect]")].every(
+            (el) => el.shadowRoot?.childElementCount > 1
+          ),
+          cutouts: window.fxTracks?.length,
+          words: document.querySelector("[data-effect=BehindWord]")
+            ?.textContent,
+        }))
+      )
+      .toEqual({ drawn: true, cutouts: 1, words: "MOON" })
+    const box = await p.getByRole("slider").first().boundingBox()
+    await p.mouse.click(box.x + box.width * 0.12, box.y + box.height / 2)
+    await expect
+      .poll(() =>
+        find().evaluate(
+          () => document.querySelector("video").style.transform !== ""
+        )
+      )
+      .toBe(true)
+    if (process.env.CHOP_SHOTS)
+      await p.screenshot({
+        path: join(process.env.CHOP_SHOTS, "effects-preview.png"),
+        scale: "css",
+      })
+  }
+  console.log("Passed previews with linked styles, scripts, SVGs and effects")
 } finally {
   await app.close()
   rmSync(profile, { recursive: true, force: true })

@@ -116,6 +116,21 @@ if (process.platform === "darwin") {
       ],
       { stdio: "inherit" }
     )
+    // Finds people and faces for effects. It runs on its own, so agents can
+    // use it outside the app.
+    execFileSync(
+      "xcrun",
+      [
+        "swiftc",
+        "-O",
+        "-target",
+        target,
+        "native/Subject.swift",
+        "-o",
+        "dist/subject",
+      ],
+      { stdio: "inherit" }
+    )
   } finally {
     rmSync(tmp, { recursive: true, force: true })
   }

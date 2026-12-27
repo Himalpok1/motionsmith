@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- **Effects for footage.** Pick one of 16 in Styles or with `#`: a word behind you, a spotlight, orbiting cards, punch-ins, checklists, stamps and more. They find the person on your Mac, follow their head and stay off their face, in wide and vertical videos.
+
 ## 0.1.0
 
 The first version of Motionsmith, based on [Chop](https://github.com/ReedG20/chop) 0.1.2.

@@ -12,4 +12,4 @@ Include an **Open Motionsmith** link to the current packaged macOS app in each h
 
 Internal names still say `chop` (`window.chop`, the `chop:` protocol, `CHOP_*` variables). Keep them, so changes from the original project stay easy to merge. Everything a person can see says Motionsmith.
 
-`apps/desktop/kit` is read by agents and copied into videos. After changing a look, run `node kit-previews.mjs LookName` in `apps/desktop`. After updating HyperFrames, run `node kit-fonts.mjs`. Only add work with a licence that allows it, and list it in `NOTICE.md`.
+`apps/desktop/kit` is read by agents and copied into videos. After changing a look or an effect, run `node kit-previews.mjs Name` in `apps/desktop`. After updating HyperFrames, run `node kit-fonts.mjs`. Only add work with a licence that allows it, and list it in `NOTICE.md`.

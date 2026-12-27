@@ -1180,11 +1180,11 @@ try {
   await type("into a reel with #")
   // Saved styles come first. The built-in looks follow with their previews.
   await expect(menu.getByRole("option").first()).toContainText("Cuts")
-  await expect(menu.locator(".pick-art")).toHaveCount(11)
+  await expect(menu.locator(".pick-art")).toHaveCount(27)
   await shot("picker")
   await key("ArrowUp")
   await expect(menu.getByRole("option", { selected: true })).toContainText(
-    "Swiss"
+    "Countdown"
   )
   await type("warmfilm")
   await expect(menu.getByRole("option", { selected: true })).toContainText(
@@ -2740,7 +2740,7 @@ try {
   await expect(p.locator(".style-browser .catalog")).toContainText("AmberCaps")
   // Keep tab widths stable and use the Mac system font without faux bold.
   const styleTabs = p.getByRole("group", { name: "Style library views" })
-  for (const name of ["My styles", "Motion looks"]) {
+  for (const name of ["My styles", "Motion looks", "Effects"]) {
     const tab = styleTabs.getByRole("button", { name })
     await expect(tab).toHaveCSS("font-synthesis-weight", "none")
     await expect(tab).toHaveCSS("font-weight", "500")
@@ -2795,6 +2795,17 @@ try {
       )
       .toBe(640)
   await shot("looks")
+  // Effects sit beside the looks. They can't be edited, only used.
+  await styleTabs.getByRole("button", { name: "Effects" }).press("Enter")
+  await expect(p.locator(".catalog article")).toHaveCount(16)
+  await expect(p.locator(".catalog")).not.toContainText("Swiss")
+  await p.locator('[data-style="Orbit"]').scrollIntoViewIfNeeded()
+  await expect
+    .poll(() =>
+      p.locator('[data-style="Orbit"] img').evaluate((el) => el.naturalWidth)
+    )
+    .toBe(640)
+  await shot("effects")
   await styleTabs.getByRole("button", { name: "My styles" }).press("Space")
   await expect(p.locator(".style-scope")).toBeVisible()
   await chooseNative(p.locator(".style-scope"), "global")

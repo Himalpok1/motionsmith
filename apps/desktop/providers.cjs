@@ -49,6 +49,7 @@ function taskFor(tool, input, media) {
         "Transcribing speech",
       ],
       [/\bhyperframes\s+render\b/, "Rendering video"],
+      [/\beffects["']?\s+(?:add|remove|list)\b/, "Adding an effect"],
       [
         /\bhyperframes\s+(?:validate|lint|inspect|check)\b/,
         "Checking the edit",

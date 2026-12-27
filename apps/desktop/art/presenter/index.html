@@ -1,0 +1,62 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><style>body{margin:0}#root{position:relative;width:1920px;height:1080px;overflow:hidden}.clip{position:absolute;inset:0}canvas{display:block}</style>
+<script type="importmap">{"imports":{"three":"./edit/lib/three.module.js","three/addons/postprocessing/Pass.js":"./edit/lib/three.pass.js","spark":"./edit/lib/spark.module.min.js"}}</script></head>
+<body><div id="root" data-composition-id="root" data-width="1920" data-height="1080" data-start="0" data-duration="6">
+<section class="clip" id="scene" data-start="0" data-duration="6" data-track-index="0"><canvas id="stage" width="1920" height="1080"></canvas></section></div>
+<script type="module">
+import { scene3d } from "./edit/lib/scene3d.js"
+scene3d(document.querySelector("#stage"),({THREE,scene,camera,renderer})=>{
+  renderer.shadowMap.enabled=true; renderer.shadowMap.type=THREE.PCFSoftShadowMap
+  renderer.toneMapping=THREE.ACESFilmicToneMapping; renderer.toneMappingExposure=1.05
+  const mat=(c,r=.75)=>new THREE.MeshStandardMaterial({color:c,roughness:r})
+  const add=(geo,m,x=0,y=0,z=0,p=scene)=>{const o=new THREE.Mesh(geo,m);o.position.set(x,y,z);o.castShadow=o.receiveShadow=true;p.add(o);return o}
+  const S=(r,s=48)=>new THREE.SphereGeometry(r,s,s)
+  // Room
+  add(new THREE.PlaneGeometry(40,24),mat("#d9b48f",.95),0,0,-4.2)
+  const shelf=mat("#8a5a3a",.8)
+  for(const y of [1.75,.35]) add(new THREE.BoxGeometry(4.6,.12,.7),shelf,4.6,y,-3.8)
+  const books=["#c8553d","#2f5d62","#f2c14e","#f4ece0","#5b4b8a","#e08e45","#38618c","#d9a5a0"]
+  let bx=2.6; for(let i=0;i<11;i++){const w=.16+(i*7%5)*.035,h=.72+(i*5%4)*.1;add(new THREE.BoxGeometry(w,h,.5),mat(books[i%8]),bx+w/2,.41+h/2,-3.75);bx+=w+.025}
+  add(new THREE.CylinderGeometry(.3,.22,.42,40),mat("#f4ece0"),5.8,.62,-3.7)
+  for(let i=0;i<9;i++){const l=add(S(.2,20),mat("#4c7a4c"),5.8+Math.cos(i*.7)*.28,1.05+(i%3)*.17,-3.7+Math.sin(i*.7)*.2);l.scale.set(.55,1.5,.5);l.rotation.z=-Math.cos(i*.7)*.6}
+  add(S(.33),mat("#e8a33d",.4),3.4,2.14,-3.7); add(new THREE.TorusGeometry(.3,.1,24,48),mat("#f4ece0"),4.6,2.2,-3.7)
+  // Window
+  const win=new THREE.MeshStandardMaterial({color:"#fff3d6",emissive:"#ffe3a8",emissiveIntensity:.75})
+  add(new THREE.BoxGeometry(3.3,3.8,.08),mat("#f4ece0"),-4.7,1.2,-4.12); for(const x of[-5.48,-3.92])for(const y of[2.05,.35])add(new THREE.PlaneGeometry(1.4,1.6),win,x,y,-4.05)
+  // Person
+  const who=new THREE.Group(); scene.add(who)
+  const skin=mat("#b9744f",.62), hair=mat("#2a1a16",.7), knit=mat("#2f6f73",.95), dark=mat("#1a1210",.25), white=mat("#fff",.3)
+  const torso=add(new THREE.CapsuleGeometry(1.02,1.5,24,64),knit,0,-2.35,0,who); torso.scale.set(1.2,1,.72)
+  const collar=add(new THREE.TorusGeometry(.42,.13,24,64),knit,0,-.82,.03,who); collar.rotation.x=Math.PI/2.1
+  add(new THREE.CylinderGeometry(.31,.36,.8,40),skin,0,-.6,0,who)
+  const head=new THREE.Group(); head.position.y=.28; who.add(head)
+  const face=add(S(.86,64),skin,0,0,0,head); face.scale.set(.92,1.04,.92)
+  for(const s of[-1,1]){const e=add(S(.17,24),skin,s*.78,-.05,-.02,head);e.scale.set(.6,1,.7)}
+  const cap=add(new THREE.SphereGeometry(.93,64,48,0,Math.PI*2,0,Math.PI*.52),hair,0,.07,-.08,head); cap.rotation.x=-.42; cap.scale.set(.95,1.1,1)
+  add(S(.42),hair,0,1.12,-.28,head)
+  const fringe=add(S(.5),hair,-.3,.72,.42,head); fringe.scale.set(1.15,.5,.72); fringe.rotation.z=.4
+  const eyes=[],brows=[]
+  for(const s of[-1,1]){const w=add(S(.13,32),white,s*.3,.03,.7,head);w.scale.set(1,1.05,.5);const p=add(S(.078,24),dark,s*.29,.03,.765,head);p.scale.z=.45;const g=add(S(.02,12),white,s*.29+.025,.06,.8,head);eyes.push(w,p,g)
+    const b=add(new THREE.CapsuleGeometry(.033,.22,8,16),hair,s*.31,.33,.74,head);b.rotation.z=Math.PI/2+s*-.1;b.rotation.y=s*.25;brows.push(b)}
+  const nose=add(S(.1,24),skin,0,-.14,.86,head); nose.scale.set(.9,1.15,.9)
+  const lip=add(new THREE.TorusGeometry(.2,.03,16,40,Math.PI*.8),mat("#6b2a22",.5),0,-.27,.735,head); lip.rotation.z=Math.PI*1.1; lip.rotation.x=.16
+  const mouth=add(new THREE.SphereGeometry(.17,40,24,0,Math.PI*2,Math.PI/2,Math.PI/2),mat("#5b1f1d",.5),0,-.33,.665,head)
+  const arms=[]
+  for(const s of[-1,1]){const sh=new THREE.Group();sh.position.set(s*1.12,-1.5,.05);who.add(sh);add(new THREE.CapsuleGeometry(.31,1.05,16,40),knit,0,-.65,0,sh)
+    const el=new THREE.Group();el.position.y=-1.3;sh.add(el);add(new THREE.CapsuleGeometry(.26,.85,16,40),knit,0,-.55,0,el);const h=add(S(.25),skin,0,-1.22,.02,el);h.scale.set(.9,1.1,.6);arms.push({sh,el,s})}
+  // Light
+  scene.add(new THREE.HemisphereLight("#fff4e2","#7a5340",1.25))
+  const key=new THREE.DirectionalLight("#fff0d8",3.1);key.position.set(-5,5,6);key.castShadow=true;key.shadow.mapSize.set(2048,2048);key.shadow.radius=8;key.shadow.bias=-.0004;Object.assign(key.shadow.camera,{left:-8,right:8,top:6,bottom:-6});scene.add(key)
+  const rim=new THREE.DirectionalLight("#9fd0ff",1.5);rim.position.set(5,3,-3);scene.add(rim)
+  camera.position.set(0,-.2,9.6);camera.lookAt(0,-.3,0)
+  const T=Math.PI*2/6
+  return t=>{
+    who.position.x=.12*Math.sin(T*t); who.rotation.z=.02*Math.sin(T*t)
+    head.rotation.set(.05*Math.sin(T*3*t),.2*Math.sin(T*2*t+.6),.05*Math.sin(T*t+1))
+    const blink=[1.1,2.7,4.6].some(b=>Math.abs(t-b)<.07)?.12:1; eyes.forEach(e=>e.scale.y=blink*(e.material===white?1.05:1))
+    const talk=Math.abs(Math.sin(T*9*t)*Math.sin(T*4*t+.5)); mouth.scale.set(1.1-.15*talk,.55+.75*talk,.75); lip.visible=talk<.12; mouth.visible=!lip.visible
+    brows.forEach(b=>b.position.y=.33+.03*Math.sin(T*2*t))
+    for(const {sh,el,s} of arms){sh.rotation.set(-.28,0,s*(.2+.04*Math.sin(T*2*t+s)));el.rotation.set(-1.15-.22*Math.sin(T*3*t+s),0,-s*(.75+.18*Math.sin(T*2*t+s)))}
+  }
+},{start:0,fov:36,background:"#d9b48f"})
+</script></body></html>

@@ -33,6 +33,15 @@ import { CaptionPreview, illustrate, StylePreview } from "./StylePreview"
 import { names } from "./providers"
 import "./styles.css"
 
+type View = "mine" | "looks" | "effects"
+const views: { id: View; label: string; search: string }[] = [
+  { id: "mine", label: "My styles", search: "Search styles" },
+  { id: "looks", label: "Motion looks", search: "Search looks" },
+  { id: "effects", label: "Effects", search: "Search effects" },
+]
+const viewOf = (s: Style): View =>
+  s.effect ? "effects" : s.builtin ? "looks" : "mine"
+
 export type Seed = {
   create?: boolean
   suggestion?: StyleSuggestion
@@ -78,10 +87,12 @@ export function StyleBook({
   onUseStyle,
 }: Props) {
   // A search from elsewhere can name one of the built-in looks.
-  const [builtin, browse] = useState(
-    () =>
-      !!seed.filter && samples.some((s) => s.builtin && s.name === seed.filter)
-  )
+  const [view, browse] = useState<View>(() => {
+    const match =
+      seed.filter && samples.find((s) => s.builtin && s.name === seed.filter)
+    return match ? viewOf(match) : "mine"
+  })
+  const builtin = view !== "mine"
   const [filter, search] = useState(seed.filter || "")
   const [motionStyle, setMotionStyle] = useState<string>()
   const [scope, limit] = useState("")
@@ -135,7 +146,7 @@ export function StyleBook({
     ...pinNames.map((name) => ({ id: "p:" + name, label: name })),
   ]
   const query = filter.trim().replace(/^#/, "").toLowerCase()
-  const shelf = samples.filter((s) => !!s.builtin === builtin)
+  const shelf = samples.filter((s) => viewOf(s) === view)
   const matches = shelf
     .filter(
       (s) =>
@@ -193,17 +204,17 @@ export function StyleBook({
   }
   const tabs = (
     <div className="style-tabs" role="group" aria-label="Style library views">
-      {[false, true].map((next) => (
+      {views.map(({ id, label }) => (
         <button
-          key={String(next)}
-          aria-pressed={builtin === next}
+          key={id}
+          aria-pressed={view === id}
           onClick={() => {
             confirmTrash(undefined)
             limit("")
-            browse(next)
+            browse(id)
           }}
         >
-          {next ? "Motion looks" : "My styles"}
+          {label}
         </button>
       ))}
     </div>
@@ -234,7 +245,7 @@ export function StyleBook({
       >
         <SearchField
           autoFocus
-          placeholder={builtin ? "Search looks" : "Search styles"}
+          placeholder={views.find((v) => v.id === view)!.search}
           command="Search styles"
           value={filter}
           onChange={search}
@@ -268,16 +279,32 @@ export function StyleBook({
           {matches.map((s) => {
             const canUse = !!onUseStyle && (!s.project || s.project === project)
             const title = s.displayName || s.name
+            const usable = canUse && !!s.effect
             const open = () =>
-              edit((s.id && samples.find((item) => item.id === s.id)) || s)
+              usable
+                ? insertStyle(s)
+                : edit((s.id && samples.find((item) => item.id === s.id)) || s)
             async function menu() {
               if (busy) return
               const result = await window.chop.menu([
-                ...(canUse ? [{ id: "use", label: "Use Style" }] : []),
-                {
-                  id: "edit",
-                  label: s.builtin ? "Make My Own Version…" : "Edit Style…",
-                },
+                ...(canUse
+                  ? [
+                      {
+                        id: "use",
+                        label: s.effect ? "Use Effect" : "Use Style",
+                      },
+                    ]
+                  : []),
+                ...(s.effect
+                  ? []
+                  : [
+                      {
+                        id: "edit",
+                        label: s.builtin
+                          ? "Make My Own Version…"
+                          : "Edit Style…",
+                      },
+                    ]),
                 ...(!s.builtin && (projects.length || s.project)
                   ? [
                       {
@@ -332,7 +359,10 @@ export function StyleBook({
                       setMotionStyle(s.id || s.name)
                   }}
                   onBlur={() => setMotionStyle(undefined)}
-                  aria-label={(s.builtin ? "Customize " : "Edit ") + title}
+                  aria-label={
+                    (s.effect ? "Use " : s.builtin ? "Customize " : "Edit ") +
+                    title
+                  }
                   onClick={open}
                 >
                   <StylePreview
@@ -474,7 +504,7 @@ export function StyleBook({
             }
             reset()
             setSaved(s.id!)
-            browse(false)
+            browse("mine")
             requestAnimationFrame(() =>
               pane.current
                 ?.querySelector('[data-saved="true"]')

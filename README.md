@@ -7,6 +7,7 @@ An open source Mac app for making motion graphics and editing footage by describ
 - **Start from a prompt.** Ask for a title, an explainer, a chart or a 3D scene. No footage needed.
 - **Start from footage.** Cut, caption and add graphics to your own video, then adjust it in a timeline.
 - **Pick a look.** Type `#` to use one of 11 motion looks, or save your own.
+- **Add effects to footage.** 16 effects find you in the shot, put words behind you and keep graphics off your face.
 - **Keep your files.** Projects, footage and drafts are folders on your Mac.
 
 ## Choose a model
@@ -57,6 +58,7 @@ The app tests run hidden in a temporary profile. They never contact a model or r
 - Name, bundle ID and update feed: `apps/desktop/brand.cjs`
 - Icon: `apps/desktop/native/Motionsmith.icon`
 - What agents know about motion design: `apps/desktop/kit/PLAYBOOK.md` and `FOOTAGE.md`
+- Effects: draw it in `apps/desktop/kit/lib/effects.js`, describe it in `kit/effects/effects.json`, then run `node kit-previews.mjs YourEffect` in `apps/desktop`
 - Looks: add a folder to `apps/desktop/kit/looks`, then run `node kit-previews.mjs YourLook` in `apps/desktop`
 
 The [user guide](docs/guide.md) covers the rest of the app.

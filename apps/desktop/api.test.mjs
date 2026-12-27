@@ -8,6 +8,7 @@ import connectionsModule from "./connections.cjs"
 import providers from "./providers.cjs"
 import environment from "./cli-env.cjs"
 import looksModule from "./looks.cjs"
+import effectsModule from "./effects.cjs"
 
 const { createConnections, normalizeURL, isLocal } = connectionsModule
 const vault = {
@@ -493,4 +494,116 @@ test("every built-in look has direction, an example and a preview", async () => 
   }
   assert.equal(looksModule.lookFile("/SwissGrid/look.md"), undefined)
   assert.equal(looksModule.lookFile("/../preview.mp4"), undefined)
+})
+
+const stage = (body) => `<!doctype html>
+<html>
+  <body>
+    <div id="root" data-composition-id="root" data-width="1920" data-height="1080" data-duration="6">
+${body}
+    </div>
+  </body>
+</html>
+`
+const take = `      <video id="take" class="clip" src="assets/clip.mp4" data-start="0" data-duration="6" data-media-start="2" data-track-index="0"></video>`
+// A saved cutout stands in for the Vision helper, so these run anywhere.
+async function cutWithFootage(t, body = take) {
+  const dir = await fs.mkdtemp(join(tmpdir(), "effects-"))
+  t.after(() => fs.rm(dir, { recursive: true, force: true }))
+  await fs.mkdir(join(dir, "assets"))
+  await fs.mkdir(join(dir, "edit/fx"), { recursive: true })
+  await fs.writeFile(join(dir, "assets/clip.mp4"), "")
+  await fs.writeFile(join(dir, "edit/fx/clip-d05695_0_9.js"), "")
+  await fs.writeFile(join(dir, "index.html"), stage(body))
+  return { dir, read: () => fs.readFile(join(dir, "index.html"), "utf8") }
+}
+
+test("every effect is described, drawn and has a preview", async () => {
+  const engine = await fs.readFile(
+    join(import.meta.dirname, "kit/lib/effects.js"),
+    "utf8"
+  )
+  assert.doesNotMatch(
+    engine,
+    /Math\.random|Date\.now|setTimeout|https?:\/\/(?!www\.w3)/
+  )
+  const looks = (await looksModule.looks()).map((look) => look.name)
+  for (const item of effectsModule.catalogue) {
+    assert.ok(item.title && item.summary && item.words && item.example.length)
+    assert.ok(engine.includes(`define("${item.name}"`), item.name)
+    assert.ok(!looks.includes(item.name))
+    if (item.sound)
+      await fs.access(join(import.meta.dirname, "kit/sfx", item.sound))
+    for (const file of ["preview.mp4", "preview.webp"])
+      await fs.access(effectsModule.effectFile(`/${item.name}/${file}`))
+  }
+  assert.equal(effectsModule.effectFile("/Orbit/effects.json"), undefined)
+  assert.equal(effectsModule.effectFile("/../preview.mp4"), undefined)
+})
+
+test("effects are added above footage and under captions, then removed", async (t) => {
+  const caption = `      <div id="caption" class="clip" data-start="0" data-duration="2" data-track-index="1">Hello</div>`
+  const { dir, read } = await cutWithFootage(t, take + "\n" + caption)
+  const before = await read()
+  const made = await effectsModule.add(dir, {
+    name: "behindword",
+    at: 4.5,
+    text: ["A < B"],
+  })
+  const html = await read()
+  assert.equal(made.id, "behind-word-1")
+  assert.match(html, /data-start="4\.5"\s+data-duration="1\.5"/)
+  assert.match(html, />A &lt; B</)
+  assert.ok(html.indexOf('id="take"') < html.indexOf('id="behind-word-1"'))
+  assert.ok(html.indexOf('id="behind-word-1"') < html.indexOf('id="caption"'))
+  assert.ok(
+    html.indexOf("edit/fx/clip-d05695_0_9.js") <
+      html.indexOf("edit/lib/effects.js")
+  )
+  for (const file of ["edit/lib/effects.js", "edit/sfx/impact.ogg"])
+    await fs.access(join(dir, file))
+  // Adding again with the same id replaces it, and scripts load only once.
+  await effectsModule.add(dir, {
+    name: "Stamp",
+    at: 1,
+    text: "NO",
+    id: "behind-word-1",
+    sound: false,
+  })
+  const next = await read()
+  assert.equal(next.match(/id="behind-word-1/g).length, 1)
+  assert.equal(next.match(/lib\/effects\.js/g).length, 1)
+  assert.match(next, /data-effect="Stamp"/)
+  const crowded = await effectsModule.add(dir, {
+    name: "Stamp",
+    at: 2,
+    text: "YES",
+    id: "second",
+  })
+  assert.match(crowded.text, /overlaps behind-word-1 \(1s to/)
+  await effectsModule.remove(dir, "second")
+  await effectsModule.remove(dir, "behind-word-1")
+  assert.ok(
+    (await read()).startsWith(before.slice(0, before.indexOf("  </body>")))
+  )
+})
+
+test("effects explain what is wrong and leave the cut alone", async (t) => {
+  const { dir, read } = await cutWithFootage(t)
+  const before = await read()
+  for (const [options, message] of [
+    [{ name: "Explode", at: 1 }, /no effect called Explode.*BehindWord/],
+    [{ name: "Stamp", at: 1 }, /needs words/],
+    [{ name: "Stamp", at: 9, text: "NO" }, /between 0 and 6/],
+    [{ name: "Stamp", at: 1, text: "NO", accent: "red" }, /six hex digits/],
+    [{ name: "Stamp", at: 1, text: "NO", id: "take" }, /already used/],
+    [{ name: "Stamp", at: 1, text: "NO", duration: 60 }, /between 0\.5 and 20/],
+  ])
+    await assert.rejects(effectsModule.add(dir, options), message)
+  assert.equal(await read(), before)
+  const empty = await cutWithFootage(t, "")
+  await assert.rejects(
+    effectsModule.add(empty.dir, { name: "PunchIn", at: 1 }),
+    /no footage at that time/
+  )
 })

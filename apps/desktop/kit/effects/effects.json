@@ -1,0 +1,183 @@
+[
+  {
+    "name": "BehindWord",
+    "title": "Word behind you",
+    "summary": "A giant word drops in behind you",
+    "words": "One to three short words, one per line. Best on a strong word the speaker says.",
+    "duration": 3,
+    "example": ["FOCUS"],
+    "accent": "#ffd400",
+    "sound": "kit/impact.ogg",
+    "cutout": true,
+    "soundLength": 0.27
+  },
+  {
+    "name": "Spotlight",
+    "title": "Lights down",
+    "summary": "The room goes dark and you stay lit",
+    "words": "Optional: one short word that glows behind the person.",
+    "duration": 3,
+    "example": ["SECRET"],
+    "accent": "#ff4d8d",
+    "sound": "kit/click.ogg",
+    "cutout": true,
+    "soundLength": 0.09
+  },
+  {
+    "name": "Orbit",
+    "title": "Orbiting cards",
+    "summary": "Cards circle your head, passing behind you",
+    "words": "2 to 8 cards, one per line. Each is 1 to 3 words, or the path of a picture such as assets/photo.jpg.",
+    "duration": 4,
+    "example": ["Plan", "Film", "Edit", "Post", "Repeat"],
+    "accent": "#5b8cff",
+    "sound": "kit/whoosh.ogg",
+    "cutout": true,
+    "soundLength": 0.42
+  },
+  {
+    "name": "PunchIn",
+    "title": "Punch-in",
+    "summary": "A fast zoom onto your face for one key word",
+    "words": "Optional: a short word or phrase under the chin.",
+    "duration": 1.5,
+    "example": ["Wait."],
+    "accent": "#ffd400",
+    "sound": "kit/whoosh.ogg",
+    "soundLength": 0.42
+  },
+  {
+    "name": "SlowPush",
+    "title": "Slow push",
+    "summary": "The camera creeps in as the room melts out of focus",
+    "words": "Optional: one quiet sentence.",
+    "duration": 4,
+    "example": ["This is where it changed."],
+    "accent": "#ffffff",
+    "cutout": true
+  },
+  {
+    "name": "LockOn",
+    "title": "Lock-on",
+    "summary": "Brackets snap onto your face and the camera follows",
+    "words": "A short label, up to 20 characters.",
+    "duration": 3,
+    "example": ["TARGET FOUND"],
+    "accent": "#7dff6b",
+    "sound": "ui-blip/kenney-digital-twotone1.ogg",
+    "soundLength": 0.36
+  },
+  {
+    "name": "TickList",
+    "title": "Checklist",
+    "summary": "A list beside you ticks itself off as you talk",
+    "words": "2 to 6 items, one per line, 1 to 4 words each. Use --title for a heading. Items tick at even intervals.",
+    "duration": 4,
+    "example": ["Write the hook", "Film one take", "Cut the pauses"],
+    "accent": "#22c55e",
+    "sound": "kit/pop.ogg",
+    "soundLength": 0.11
+  },
+  {
+    "name": "BigNumber",
+    "title": "Big number",
+    "summary": "A number counts up on a glass card",
+    "words": "First line: the number as said, such as 84% or $1,200. Second line: what it measures. Never invent a number.",
+    "duration": 3.5,
+    "example": ["84%", "of viewers watch on mute"],
+    "accent": "#5ce1e6"
+  },
+  {
+    "name": "Stamp",
+    "title": "Stamp",
+    "summary": "A stamp slams down and shakes the frame",
+    "words": "1 or 2 words, up to 12 characters.",
+    "duration": 2,
+    "example": ["REJECTED"],
+    "accent": "#ff3b30",
+    "sound": "kit/impact.ogg",
+    "soundLength": 0.27
+  },
+  {
+    "name": "NameTag",
+    "title": "Name tag",
+    "summary": "Your name and role wipe in at the lower left",
+    "words": "First line: name. Second line: role.",
+    "duration": 4,
+    "example": ["Maya Clay", "Runs the studio"],
+    "accent": "#ff8a3d",
+    "sound": "kit/whoosh.ogg",
+    "soundLength": 0.42
+  },
+  {
+    "name": "ChatPop",
+    "title": "Chat messages",
+    "summary": "Messages type and pop in beside you",
+    "words": "2 to 5 messages, one per line. Start a line with > for a reply from the other side.",
+    "duration": 4.5,
+    "example": [
+      "Is the video ready?",
+      "> Give me five minutes",
+      "You said that yesterday"
+    ],
+    "accent": "#3b82f6",
+    "sound": "kit/pop.ogg",
+    "soundLength": 0.11
+  },
+  {
+    "name": "SplitHeadline",
+    "title": "Split headline",
+    "summary": "A headline panel slides in and moves you aside",
+    "words": "2 to 5 short lines, one per line, up to 12 characters each.",
+    "duration": 3,
+    "example": ["STOP", "SCROLLING", "LISTEN"],
+    "accent": "#ff5a36",
+    "sound": "kit/whoosh.ogg",
+    "soundLength": 0.42
+  },
+  {
+    "name": "PaperCard",
+    "title": "Paper card",
+    "summary": "Your video shrinks into a card on paper",
+    "words": "First line: a title of up to 25 characters. Second line, optional: a small label.",
+    "duration": 3.5,
+    "example": ["Day one of filming", "Take 12"],
+    "accent": "#c4f042",
+    "sound": "kit/whoosh.ogg",
+    "soundLength": 0.42
+  },
+  {
+    "name": "MarkerLoop",
+    "title": "Marker loop",
+    "summary": "A marker circles your head and adds a note",
+    "words": "Optional: a note of 1 to 4 words with an arrow.",
+    "duration": 3,
+    "example": ["That’s me"],
+    "accent": "#ff4b3e",
+    "sound": "transition/fs-850347-swipe-various.ogg",
+    "soundLength": 3.66
+  },
+  {
+    "name": "PosterPop",
+    "title": "Poster",
+    "summary": "You turn black and white in front of a bold poster",
+    "words": "One short word, up to 8 characters.",
+    "duration": 2.5,
+    "example": ["LOUD"],
+    "accent": "#ff5fa2",
+    "sound": "kit/impact.ogg",
+    "cutout": true,
+    "soundLength": 0.27
+  },
+  {
+    "name": "Countdown",
+    "title": "Countdown",
+    "summary": "Three, two, one, in a ring beside you",
+    "words": "The counts, one per line. Leave out for 3, 2, 1.",
+    "duration": 3,
+    "example": ["3", "2", "1"],
+    "accent": "#ffd400",
+    "sound": "kit/tick.ogg",
+    "soundLength": 0.02
+  }
+]

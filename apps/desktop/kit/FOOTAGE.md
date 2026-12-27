@@ -21,8 +21,25 @@ Never change the original files in `assets/`.
 A cut clip:
 
 ```html
-<video id="take-2" class="clip" src="assets/clip.mp4" data-start="4.2" data-duration="6.1" data-media-start="12.35" data-track-index="0" muted playsinline></video>
-<audio id="take-2-sound" src="assets/clip.mp4" data-start="4.2" data-duration="6.1" data-media-start="12.35" data-track-index="10"></audio>
+<video
+  id="take-2"
+  class="clip"
+  src="assets/clip.mp4"
+  data-start="4.2"
+  data-duration="6.1"
+  data-media-start="12.35"
+  data-track-index="0"
+  muted
+  playsinline
+></video>
+<audio
+  id="take-2-sound"
+  src="assets/clip.mp4"
+  data-start="4.2"
+  data-duration="6.1"
+  data-media-start="12.35"
+  data-track-index="10"
+></audio>
 ```
 
 `data-media-start` is where to begin inside the source file. Follow the way existing clips in the composition are written.
@@ -43,7 +60,27 @@ A cut clip:
 - Place it in the empty side of the frame. If there isn't one, move the footage: scale it to 60% and slide it aside, then put it back.
 - Lower thirds: name large, role smaller, near the lower left, for 3 to 4 seconds.
 - Put graphics on a higher track index than the footage. Keep one set of colours and fonts across the whole video.
-- For a graphic behind the speaker, `hyperframes remove-background` can make a cutout. It is slow and downloads a model, so ask first.
+- For anything that sits behind the speaker, circles them or follows their face, use a ready-made effect.
+
+## Ready-made effects
+
+Sixteen effects find the person, keep graphics off their face and match the export. Use one instead of building the same thing by hand. If you have an add_effect tool, use that. Otherwise run this in the video's folder. The program is on your PATH, or at `KIT/bin/effects`:
+
+```sh
+effects list
+effects add BehindWord --at 4.2 --for 2.5 --text "FOCUS"
+effects add TickList --at 9 --text "Write the hook|Film one take" --title "Before you post"
+effects remove behind-word-1
+```
+
+- It uses the Mac's own person detection, which a sandbox blocks. In a sandbox, ask to run `effects add` outside it from the start. It only writes to the video's `edit/` folder and `index.html`.
+- Finish cutting first. Then add effects, because each one is placed at a time in the video.
+- Start on the word it belongs to, from the transcript. Use the speaker's own words and numbers.
+- One effect at a time, and about one every 5 to 10 seconds. Mix quiet ones (NameTag, SlowPush, TickList) with loud ones (BehindWord, PosterPop, Stamp). Don't use the same one twice in a row.
+- Pass `--accent "#rrggbb"` so effects share the video's colours.
+- To change the words or length, edit the element's text or `data-duration`. Adding again with `--id` replaces an effect, which you also need to do if it now covers footage it didn't cover before.
+- Don't animate the footage's own `transform` or `filter` while an effect is on it.
+- It works on people, and on a product or drawn character when there is no person. Look at frames in the middle of each effect. If the cutout is poor, choose one that doesn't need it, such as TickList, ChatPop, Stamp or NameTag.
 
 ## Sound
 

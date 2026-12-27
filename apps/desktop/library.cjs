@@ -499,7 +499,10 @@ function register(testing) {
   })
   const resources = require("./resources.cjs")
   handle("styles", () => resources.styles(library.root))
-  handle("looks", () => require("./looks.cjs").looks())
+  handle("looks", async () => [
+    ...(await require("./looks.cjs").looks()),
+    ...require("./effects.cjs").effects(),
+  ])
   handle("styleImage", async (id, media) => {
     const { localFile } = require("./style-media.cjs")
     if (
@@ -787,8 +790,11 @@ function register(testing) {
         },
       })
     }
-    if (hostname === "looks") {
-      const file = require("./looks.cjs").lookFile(pathname)
+    if (hostname === "looks" || hostname === "effects") {
+      const file =
+        hostname === "looks"
+          ? require("./looks.cjs").lookFile(pathname)
+          : require("./effects.cjs").effectFile(pathname)
       if (!file || !(await fs.lstat(file).catch(() => null))?.isFile())
         return new Response(null, { status: 404 })
       return file.endsWith(".mp4")

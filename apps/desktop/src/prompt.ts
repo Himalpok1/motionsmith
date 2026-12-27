@@ -80,6 +80,8 @@ export type Message = {
 export type Style = {
   // Part of the app rather than the user's library.
   builtin?: boolean
+  // A ready-made effect for footage, not a look for the whole video.
+  effect?: boolean
   community?: { id: string; author: string }
   links?: string[]
   summary?: string

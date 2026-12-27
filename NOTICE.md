@@ -10,6 +10,7 @@ Motionsmith is not affiliated with or endorsed by Chop or its author. The Chop n
 
 - New name, icon, bundle ID and library folder.
 - Added local and custom API providers, with their own agent loop and tools.
+- Added 16 effects for footage in `apps/desktop/kit/lib/effects.js` and a person finder in `apps/desktop/native/Subject.swift`. Both are original work.
 - Added the studio kit in `apps/desktop/kit`: a playbook, a footage guide, 11 looks with examples, animation and 3D helpers, sound effects and fonts.
 - Agents ask before risky commands by default. Chop gives them full access.
 - API keys in the environment no longer replace a signed-in Claude plan.

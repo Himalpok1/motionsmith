@@ -128,6 +128,43 @@ const definitions = {
     }),
     label: ["imageView", () => ({})],
   },
+  add_effect: {
+    description:
+      "Put a ready-made effect over the user's footage, such as a word behind the speaker, orbiting cards, a checklist or a punch-in. It finds the person, keeps graphics off their face and updates index.html. Effects:\n" +
+      require("./effects.cjs").describe(),
+    input: object(
+      {
+        name: text("Name of the effect, for example BehindWord."),
+        at: {
+          type: "number",
+          minimum: 0,
+          description: "Start, in seconds of the video.",
+        },
+        duration: {
+          type: "number",
+          minimum: 0.5,
+          description: "Length in seconds. Leave out for the usual length.",
+        },
+        text: {
+          type: "array",
+          items: { type: "string" },
+          maxItems: 8,
+          description: "The words, one item per line.",
+        },
+        title: text("Heading. Only TickList uses it."),
+        accent: text("Main colour as six hex digits, such as #ffd400."),
+        id: text("Give the id of an earlier effect to replace it."),
+        sound: {
+          type: "boolean",
+          description: "False to leave out the sound effect.",
+        },
+        video: text("Video folder. Leave out for the default video."),
+      },
+      ["name", "at"]
+    ),
+    label: ["Bash", () => ({ command: "effects add" })],
+    writes: true,
+  },
   run_command: {
     description:
       "Run one program, such as ffmpeg or hyperframes, in the default video. There is no shell, so pass each argument separately and do not use pipes or redirects. The user may be asked to allow it.",
@@ -571,6 +608,11 @@ function createTools({ files, sees, signal }) {
         images,
       }
     },
+    async add_effect({ video = ".", ...options }) {
+      const dir = await files.video(video)
+      const { text } = await require("./effects.cjs").add(dir, options, signal)
+      return text
+    },
     async run_command({ program, arguments: args = [] }, { full }) {
       const name = basename(program)
       const own = name === "hyperframes"
@@ -776,7 +818,8 @@ function launchApi(
           write_file: "Write file\n",
           edit_file: "Edit file\n",
           copy_file: "Copy file\n",
-        }[name] + (input.path ?? input.to)
+          add_effect: "Add effect\n",
+        }[name] + (input.path ?? input.to ?? input.name)
     return new Promise((done) => {
       approvals.push({
         id: randomUUID(),
