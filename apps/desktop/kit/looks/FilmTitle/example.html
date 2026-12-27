@@ -1,0 +1,57 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8" />
+<style>
+  body { margin: 0; }
+  #root { position: relative; width: 1280px; height: 720px; overflow: hidden; background: #05080b; }
+  .clip { position: absolute; inset: 0; }
+  #shot { position: absolute; inset: 0; background: linear-gradient(#0a1a24 12%, #1d4350 40%, #a7644a 62%, #f2a765 74%); }
+  #sun { position: absolute; left: 560px; top: 352px; width: 160px; height: 160px; border-radius: 50%; background: #fffaf0; box-shadow: 0 0 40px 22px #ffe9c4, 0 0 120px 70px #ffbf7acc, 0 0 300px 190px #ff8a4a59; }
+  #shot svg { position: absolute; inset: 0; width: 1280px; height: 720px; overflow: visible; }
+  .haze { position: absolute; left: -100px; width: 1480px; height: 190px; filter: blur(26px); background: linear-gradient(90deg, #f7b98200, #f7b982aa 45%, #f7b98200); }
+  #flare { position: absolute; left: 20px; top: 428px; width: 1240px; height: 5px; border-radius: 50%; background: linear-gradient(90deg, #8fd6ff00, #cfeeff, #8fd6ff00); filter: blur(1.5px); box-shadow: 0 0 34px 5px #7fcfff55; }
+  #title { position: absolute; left: 0; right: 0; top: 196px; text-align: center; white-space: pre; font: 400 76px/1 Outfit; color: #fff7ea; text-shadow: 0 0 34px #ffce9a80; }
+  #title span { display: inline-block; margin: 0 15px; }
+  .bar { position: absolute; left: 0; right: 0; height: 92px; background: #000; }
+  #grain { position: absolute; inset: 0; width: 1280px; height: 720px; mix-blend-mode: overlay; opacity: 0.5; }
+</style>
+</head>
+<body>
+<div id="root" data-composition-id="root" data-width="1280" data-height="720" data-start="0" data-duration="4">
+<section class="clip" id="scene" data-start="0" data-duration="4" data-track-index="0">
+<div id="shot"><div id="sun"></div>
+<svg id="r1" viewBox="0 0 1280 720"><path d="M-60 720L-60 434L-46 441L-32 440L-18 436L-4 438L10 440L24 435L38 433L52 440L66 447L80 449L94 454L108 464L122 468L136 463L150 461L164 462L178 459L192 451L206 451L220 458L234 459L248 457L262 461L276 466L290 462L304 454L318 454L332 456L346 451L360 451L374 460L388 470L402 474L416 479L430 490L444 494L458 491L472 491L486 498L500 500L514 499L528 505L542 517L556 521L570 520L584 522L598 525L612 517L626 506L640 502L654 500L668 493L682 487L696 490L710 492L724 485L738 479L752 478L766 472L780 459L794 452L808 454L822 453L836 449L850 453L864 462L878 464L892 460L906 461L920 464L934 458L948 451L962 453L976 458L990 457L1004 457L1018 464L1032 468L1046 462L1060 456L1074 454L1088 449L1102 438L1116 432L1130 436L1144 436L1158 433L1172 436L1186 442L1200 441L1214 434L1228 434L1242 436L1256 433L1270 431L1284 439L1298 451L1312 457L1326 462L1340 475V720Z" fill="#7a4440"/></svg><div class="haze" style="top:400px"></div>
+<svg id="r2" viewBox="0 0 1280 720"><path d="M-60 720L-60 536L-46 531L-32 531L-18 539L-4 543L10 544L24 554L38 571L52 578L66 579L80 584L94 589L108 582L122 570L136 569L150 569L164 562L178 557L192 562L206 564L220 555L234 546L248 544L262 534L276 517L290 506L304 507L318 504L332 498L346 501L360 510L374 510L388 504L402 504L416 506L430 498L444 490L458 494L472 502L486 502L500 504L514 514L528 520L542 514L556 507L570 506L584 501L598 488L612 482L626 487L640 488L654 483L668 485L682 491L696 487L710 476L724 472L738 473L752 467L766 462L780 471L794 484L808 490L822 495L836 509L850 519L864 518L878 517L892 526L906 532L920 531L934 538L948 554L962 565L976 566L990 572L1004 580L1018 576L1032 564L1046 561L1060 561L1074 555L1088 548L1102 553L1116 560L1130 556L1144 550L1158 551L1172 548L1186 535L1200 525L1214 526L1228 526L1242 522L1256 525L1270 537L1284 543L1298 540L1312 540L1326 545L1340 540V720Z" fill="#262a35"/></svg><div class="haze" style="top:500px;opacity:.28"></div>
+<svg id="r3" viewBox="0 0 1280 720"><path d="M-60 720L-60 583L-46 584L-32 588L-18 583L-4 573L10 570L24 572L38 569L52 567L66 573L80 582L94 581L108 579L122 583L136 586L150 580L164 578L178 585L192 592L206 594L220 602L234 616L248 624L262 624L276 626L290 631L304 630L318 624L332 625L346 631L360 632L374 630L388 635L402 639L416 632L430 623L444 618L458 613L472 600L486 591L500 592L514 592L528 587L542 585L556 589L570 587L584 578L598 573L612 573L626 569L640 562L654 565L668 574L682 577L696 577L710 583L724 588L738 583L752 576L766 576L780 575L794 569L808 566L822 572L836 576L850 572L864 570L878 572L892 568L906 556L920 549L934 550L948 547L962 542L976 546L990 555L1004 559L1018 558L1032 563L1046 569L1060 566L1074 563L1088 569L1102 577L1116 580L1130 586L1144 601L1158 612L1172 614L1186 617L1200 623L1214 624L1228 617L1242 616L1256 621L1270 622L1284 620L1298 624L1312 630L1326 628L1340 620V720Z" fill="#070d13"/></svg>
+<div id="flare"></div></div>
+<div id="title"></div>
+<svg id="grain" viewBox="0 0 1280 720"><filter id="noise"><feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="2" seed="3"/><feColorMatrix type="saturate" values="0"/></filter><rect x="-60" y="-60" width="1400" height="840" filter="url(#noise)"/></svg>
+<div class="bar" style="top:0"></div><div class="bar" style="bottom:0"></div>
+</section>
+</div>
+<script src="edit/lib/anime.umd.min.js"></script>
+<script src="edit/lib/motion.js"></script>
+<script>
+const { createTimeline, stagger, steps, svg } = anime
+const tl = createTimeline({ autoplay: false, defaults: { ease: "outExpo", duration: 800 } })
+const words = "NORTH OF HERE"
+document.querySelector("#title").innerHTML = [...words].map((c) => c === " " ? "&ensp;" : `<span>${c}</span>`).join("")
+// Letters surface in a loose order, never one by one from the left.
+const random = seeded(8)
+const when = [...words].map(() => 200 + random() * 900)
+tl.add("#title span", { opacity: [0.3, 1], filter: ["blur(9px)", "blur(0px)"], duration: 1300, ease: "outSine", delay: (_, i) => when[i] }, 0)
+  .add("#title", { scale: [0.94, 1.03], duration: 4000, ease: "linear" }, 0)
+  // One slow push: near layers move more than far ones.
+  .add("#sun, #flare", { translateY: [40, 0], duration: 4000, ease: "linear" }, 0)
+  .add("#r1", { scale: [1, 1.03], duration: 4000, ease: "linear" }, 0)
+  .add("#r2", { scale: [1, 1.08], translateY: [0, 8], duration: 4000, ease: "linear" }, 0)
+  .add("#r3", { scale: [1, 1.18], translateY: [0, 6], duration: 4000, ease: "linear" }, 0)
+  .add(".haze", { translateX: [-60, 70], duration: 4000, ease: "linear" }, 0)
+  .add("#flare", { scaleX: [0.2, 1], opacity: [0, 0.9], duration: 1600, ease: "outQuad" }, 700)
+  .add("#flare", { opacity: 0.35, scaleX: 0.8, duration: 1500, ease: "inOutSine" }, 2400)
+  .add("#grain rect", { translateX: [0, 40, -30, 20, -45, 10], translateY: [0, -30, 25, 40, -20, 0], duration: 500, loop: 7, ease: steps(1) }, 0)
+window.__timelines = { root: motion(tl) }
+</script>
+</body>
+</html>

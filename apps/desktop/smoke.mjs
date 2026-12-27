@@ -1233,7 +1233,7 @@ try {
   await type("into a reel with #")
   // Saved styles come first. The built-in looks follow with their previews.
   await expect(menu.getByRole("option").first()).toContainText("Cuts")
-  await expect(menu.locator(".pick-art")).toHaveCount(61)
+  await expect(menu.locator(".pick-art")).toHaveCount(70)
   await shot("picker")
   // Descriptions match too, and each item says what it is.
   await type("chart")
@@ -1242,7 +1242,7 @@ try {
   ).toContainText("Shot")
   await shot("picker-shots")
   for (const _ of "chart") await key("Backspace")
-  await expect(menu.locator(".pick-art")).toHaveCount(61)
+  await expect(menu.locator(".pick-art")).toHaveCount(70)
   await key("ArrowUp")
   await expect(menu.getByRole("option", { selected: true })).toContainText(
     "Countdown"
@@ -2837,7 +2837,7 @@ try {
   await looksTab.press("Enter")
   await expect(looksTab).toHaveAttribute("aria-pressed", "true")
   expect(await styleTabs.boundingBox()).toEqual(tabPosition)
-  await expect(p.locator(".catalog article")).toHaveCount(11)
+  await expect(p.locator(".catalog article")).toHaveCount(20)
   await expect(p.locator(".style-scope")).toHaveCount(0)
   await expect(p.locator(".catalog")).not.toContainText("AmberCaps")
   await p.locator('[data-style="SwissGrid"]').scrollIntoViewIfNeeded()

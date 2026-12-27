@@ -25,16 +25,16 @@
 <script src="edit/lib/anime.umd.min.js"></script>
 <script src="edit/lib/motion.js"></script>
 <script>
-const { createTimeline, stagger, svg } = anime
+const { createTimeline, stagger, steps, svg } = anime
 const tl = createTimeline({ autoplay: false, defaults: { ease: "outExpo", duration: 800 } })
-const onTwos = (from, to) => ({ from, to, ease: "steps(9)" })
+const onTwos = (from, to) => ({ from, to, ease: steps(9) })
 tl.add("#sun", { y: onTwos(260, 0), rotate: onTwos(-14, 0), duration: 750 }, 0)
   .add("#back", { y: onTwos(330, 0), duration: 750 }, 100)
   .add("#mid", { y: onTwos(300, 0), duration: 750 }, 300)
   .add("#front", { y: onTwos(220, 0), duration: 750 }, 500)
   .add("#tag", { y: onTwos(-560, 0), rotate: onTwos(9, -2), duration: 750 }, 900)
-  .add("#tag", { rotate: { to: 1, ease: "steps(3)" }, duration: 400 }, 1900)
-  .add("#sun", { rotate: { to: 16, ease: "steps(24)" }, duration: 2000 }, 1900)
+  .add("#tag", { rotate: { to: 1, ease: steps(3) }, duration: 400 }, 1900)
+  .add("#sun", { rotate: { to: 16, ease: steps(24) }, duration: 2000 }, 1900)
 window.__timelines = { root: motion(tl) }
 </script>
 

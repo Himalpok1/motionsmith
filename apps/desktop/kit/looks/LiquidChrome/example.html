@@ -1,0 +1,107 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8" />
+<style>
+  body { margin: 0; }
+  #root { position: relative; width: 1280px; height: 720px; overflow: hidden; background: #ff4fa3; }
+  .clip { position: absolute; inset: 0; }
+  .big { position: absolute; left: -20px; right: -20px; text-align: center; white-space: nowrap; font: 400 356px/1 "Archivo Black"; letter-spacing: -0.075em; color: #16040f; }
+  canvas { position: absolute; inset: 0; }
+</style>
+</head>
+<body>
+<div id="root" data-composition-id="root" data-width="1280" data-height="720" data-start="0" data-duration="4">
+<section class="clip" id="scene" data-start="0" data-duration="4" data-track-index="0">
+<div class="big" style="top:14px"><div id="w1" data-layout-allow-occlusion>MELT</div></div>
+<div class="big" style="top:332px"><div id="w2" data-layout-allow-occlusion>DOWN</div></div>
+<canvas id="chrome" width="1280" height="720"></canvas>
+</section>
+</div>
+<script src="edit/lib/anime.umd.min.js"></script>
+<script src="edit/lib/motion.js"></script>
+<script>
+const { createTimeline, stagger, svg } = anime
+const tl = createTimeline({ autoplay: false, defaults: { ease: "outExpo", duration: 800 } })
+tl.add("#w1", { x: [-420, 0], duration: 1100, ease: "outExpo" }, 0)
+  .add("#w2", { x: [420, 0], duration: 1100, ease: "outExpo" }, 0)
+  .add("#w1", { x: 60, duration: 2800, ease: "inOutSine" }, 1200)
+  .add("#w2", { x: -60, duration: 2800, ease: "inOutSine" }, 1200)
+window.__timelines = { root: motion(tl) }
+</script>
+<script type="importmap">
+{"imports":{"three":"./edit/lib/three.module.js","three/addons/postprocessing/Pass.js":"./edit/lib/three.pass.js","spark":"./edit/lib/spark.module.min.js"}}
+</script>
+<script type="module">
+import { scene3d } from "./edit/lib/scene3d.js"
+scene3d(document.querySelector("#chrome"), ({ THREE, scene, camera, renderer }) => {
+  renderer.toneMapping = THREE.ACESFilmicToneMapping
+  camera.position.set(0, 0, 8.4)
+  // Metal only shows what surrounds it, so build a studio for it to reflect:
+  // a bright sky, a hard dark horizon, the pink of the page below, and lamps.
+  const studio = new THREE.Scene()
+  const sky = document.createElement("canvas")
+  sky.width = 8
+  sky.height = 512
+  const paint = sky.getContext("2d")
+  const shade = paint.createLinearGradient(0, 0, 0, 512)
+  for (const [at, color] of [[0, "#ffffff"], [0.2, "#86a9e8"], [0.42, "#eef4ff"], [0.5, "#ffffff"], [0.51, "#140618"], [0.62, "#4d1238"], [0.8, "#ff4fa3"], [1, "#ffd3e8"]]) shade.addColorStop(at, color)
+  paint.fillStyle = shade
+  paint.fillRect(0, 0, 8, 512)
+  const map = new THREE.CanvasTexture(sky)
+  map.colorSpace = THREE.SRGBColorSpace
+  studio.add(new THREE.Mesh(new THREE.SphereGeometry(40, 32, 64), new THREE.MeshBasicMaterial({ map, side: THREE.BackSide })))
+  const card = (color, power, w, h, x, y, z) => {
+    const mesh = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: new THREE.Color(color).multiplyScalar(power), side: THREE.DoubleSide }))
+    mesh.position.set(x, y, z)
+    mesh.lookAt(0, 0, 0)
+    studio.add(mesh)
+  }
+  card("#ffffff", 6, 7, 1.6, -2, 6, 4)
+  card("#ffffff", 5, 0.9, 7, -6, 1, 3)
+  card("#10041a", 1, 1.6, 9, 4.5, 2, 5)
+  scene.environment = new THREE.PMREMGenerator(renderer).fromScene(studio, 0.006).texture
+  const geometry = new THREE.SphereGeometry(1, 180, 120)
+  const rest = geometry.attributes.position.array.slice()
+  const blob = new THREE.Mesh(geometry, new THREE.MeshStandardMaterial({ color: "#f4f2f6", metalness: 1, roughness: 0.04 }))
+  scene.add(blob)
+  // Loose drops circle the big one.
+  const drops = [[0.34, 3.5, 0], [0.2, 3.1, 2.4], [0.26, 3.9, 4.2]].map(([size, far, turn]) => {
+    const mesh = new THREE.Mesh(new THREE.SphereGeometry(size, 48, 32), blob.material)
+    scene.add(mesh)
+    return { mesh, far, turn }
+  })
+  // The surface is one smooth function of direction and time. Its slope gives
+  // the normals, so reflections flow without seams.
+  let t = 0
+  const swell = (x, y, z) =>
+    1.5 + 0.38 * Math.sin(1.9 * x + 1.3 * t) * Math.cos(1.6 * y - 0.9 * t) + 0.28 * Math.sin(2.7 * y + 1.7 * z + 1.6 * t) + 0.16 * Math.sin(4.1 * z - 2.2 * x + 2 * t)
+  return (time) => {
+    t = time + 2
+    const at = geometry.attributes.position.array
+    const normal = geometry.attributes.normal.array
+    const e = 0.004
+    for (let i = 0; i < rest.length; i += 3) {
+      const x = rest[i], y = rest[i + 1], z = rest[i + 2]
+      const r = swell(x, y, z)
+      const gx = (swell(x + e, y, z) - r) / e, gy = (swell(x, y + e, z) - r) / e, gz = (swell(x, y, z + e) - r) / e
+      const along = gx * x + gy * y + gz * z
+      const nx = x - (gx - along * x) / r, ny = y - (gy - along * y) / r, nz = z - (gz - along * z) / r
+      const n = Math.hypot(nx, ny, nz)
+      at.set([x * r, y * r, z * r], i)
+      normal.set([nx / n, ny / n, nz / n], i)
+    }
+    geometry.attributes.position.needsUpdate = geometry.attributes.normal.needsUpdate = true
+    const grow = 1 - Math.exp(-3.2 * (time + 0.25)) * Math.cos(time * 5)
+    blob.scale.setScalar(Math.max(0.01, grow))
+    blob.rotation.set(time * 0.16, time * 0.34, -0.3 + time * 0.12)
+    for (const { mesh, far, turn } of drops) {
+      const a = turn + time * 0.55
+      mesh.position.set(Math.cos(a) * far * grow, Math.sin(a) * far * 0.5 * grow, 1)
+      mesh.scale.set(1 + 0.12 * Math.sin(time * 5 + turn), 1 - 0.12 * Math.sin(time * 5 + turn), 1)
+    }
+  }
+}, { fov: 38 })
+</script>
+</body>
+</html>

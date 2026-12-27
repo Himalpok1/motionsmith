@@ -1,0 +1,83 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8" />
+<style>
+  body { margin: 0; }
+  #root { position: relative; width: 1280px; height: 720px; overflow: hidden; background: #cdeee0; }
+  .clip { position: absolute; inset: 0; }
+  svg { position: absolute; inset: 0; width: 1280px; height: 720px; }
+  .wall { transform-box: fill-box; transform-origin: 50% 100%; }
+  h1 { position: absolute; left: 80px; top: 64px; margin: 0; font: 900 88px/0.98 Outfit; letter-spacing: -0.035em; color: #1f2352; }
+</style>
+</head>
+<body>
+<div id="root" data-composition-id="root" data-width="1280" data-height="720" data-start="0" data-duration="4">
+<section class="clip" id="scene" data-start="0" data-duration="4" data-track-index="0">
+<svg viewBox="0 0 1280 720"><g id="world" transform="translate(850 172)"></g></svg>
+<h1>From shelf<br />to door</h1>
+</section>
+</div>
+<script src="edit/lib/anime.umd.min.js"></script>
+<script src="edit/lib/motion.js"></script>
+<script>
+const { createTimeline, stagger, svg } = anime
+const tl = createTimeline({ autoplay: false, defaults: { ease: "outExpo", duration: 800 } })
+// One projection for everything: x runs down-right, y runs down-left, z is up.
+const U = 54, C = 0.866
+const at = (x, y, z = 0) => [(x - y) * C * U, (x + y) * 0.5 * U - z * U]
+const world = document.querySelector("#world")
+// The same three tones of a colour on every object: top, left and right.
+const paint = {
+  ground: ["#f4fbf6", "#a9d3c2", "#93c2b0"],
+  coral: ["#ff9a7f", "#f26d50", "#cf5038"],
+  blue: ["#7d86ff", "#4b52e0", "#363cb4"],
+  yellow: ["#ffdc7a", "#f5b93a", "#d39721"],
+  white: ["#ffffff", "#e3e7f5", "#c3c9e2"],
+}
+function box(id, x, y, w, d, h, color, windows = 0) {
+  const [top, left, right] = paint[color]
+  const [W, D, H] = [w * U, d * U, h * U]
+  const face = (corner, slope, width, fill) => {
+    let panes = ""
+    for (let i = 0; i < windows; i++)
+      for (let j = 0; j < 2; j++)
+        panes += `<rect class="pane" x="${width * (0.18 + j * 0.37)}" y="${-H + 24 + i * 37}" width="${width * 0.27}" height="20" fill="${color === "white" ? "#4b52e0" : "#fff6cf"}"/>`
+    return `<g transform="matrix(${C} ${slope} 0 1 ${corner})"><rect class="wall" y="${-H}" width="${width}" height="${H}" fill="${fill}"/>${panes}</g>`
+  }
+  world.insertAdjacentHTML("beforeend", `<g id="${id}">${face(at(x, y + d), 0.5, W, left)}${face(at(x + w, y + d), -0.5, D, right)}
+<g class="roof" data-h="${H}"><rect transform="matrix(${C} 0.5 ${-C} 0.5 ${at(x, y, h)})" width="${W}" height="${D}" fill="${top}"/></g></g>`)
+}
+const road = (x, y, w, d) => world.insertAdjacentHTML("beforeend",
+  `<rect transform="matrix(${C} 0.5 ${-C} 0.5 ${at(x, y)})" width="${w * U}" height="${d * U}" fill="#b9dccd"/>`)
+box("plate", 0, 0, 9, 9, 0, "ground")
+world.insertAdjacentHTML("beforeend", `<path d="M${at(0, 9)}L${at(9, 9)}l0 26L${at(0, 9)[0]} ${at(0, 9)[1] + 26}Z" fill="#a9d3c2"/><path d="M${at(9, 9)}L${at(9, 0)}l0 26L${at(9, 9)[0]} ${at(9, 9)[1] + 26}Z" fill="#93c2b0"/>`)
+road(0, 6.7, 8.2, 1.4)
+road(6.8, 0, 1.4, 8.1)
+// Back to front, so nearer blocks cover the ones behind them.
+box("tower", 0.7, 0.7, 2.3, 2.3, 3.2, "blue", 4)
+box("shop", 3.8, 0.7, 2.3, 2.3, 2, "yellow", 1)
+box("depot", 0.7, 3.8, 2.3, 2.3, 1.5, "coral", 1)
+box("home", 3.8, 3.8, 2.3, 2.3, 1.1, "white", 1)
+world.insertAdjacentHTML("beforeend", '<g id="van"></g>')
+box("load", 0.1, 6.9, 1.5, 1, 1, "coral")
+box("cab", 1.6, 6.9, 0.65, 1, 0.7, "blue")
+document.querySelector("#van").innerHTML = `<rect transform="matrix(${C} 0.5 ${-C} 0.5 ${at(0.1, 7.05)})" width="${2.3 * U}" height="${1.05 * U}" fill="#86b3a2"/>`
+document.querySelector("#van").append(document.querySelector("#load"), document.querySelector("#cab"))
+// A block grows out of the ground: its walls stretch while the roof rides up.
+const grow = (id, start) => {
+  const roof = document.querySelector(id + " .roof")
+  tl.add(id + " .wall", { scaleY: [0.02, 1], duration: 700, ease: "outQuart" }, start)
+    .add(roof, { translateY: [roof.dataset.h * 0.98, 0], duration: 700, ease: "outQuart" }, start)
+  if (document.querySelector(id + " .pane"))
+    tl.add(id + " .pane", { opacity: [0, 1], duration: 120, ease: "linear", delay: stagger(45) }, start + 600)
+}
+tl.add("h1", { y: [46, 0], opacity: [0.7, 1] }, 0)
+grow("#tower", 100); grow("#depot", 250); grow("#shop", 400); grow("#home", 550)
+// Movement only ever follows an axis.
+const [dx, dy] = at(4.7, 0)
+tl.add("#van", { translateX: [0, dx], translateY: [0, dy], duration: 1900, ease: "inOutQuad" }, 1300)
+window.__timelines = { root: motion(tl) }
+</script>
+</body>
+</html>

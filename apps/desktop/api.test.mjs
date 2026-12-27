@@ -538,7 +538,8 @@ test("a signed-in plan is never replaced by an API key in the environment", () =
 
 test("every built-in look has direction, an example and a preview", async () => {
   const all = await looksModule.looks()
-  assert.ok(all.length >= 10)
+  assert.equal(all.length, 20)
+  assert.equal(new Set(all.map((look) => look.displayName)).size, 20)
   for (const look of all) {
     assert.ok(look.summary && look.displayName && look.detail.length > 400)
     for (const file of ["preview.mp4", "preview.webp"])
@@ -548,6 +549,9 @@ test("every built-in look has direction, an example and a preview", async () => 
       "utf8"
     )
     assert.match(example, /motion\(tl\)/)
+    // anime.js ignores easing written as text, such as "steps(8)".
+    assert.doesNotMatch(example, /["'`](steps|cubicBezier|irregular|linear)\(/)
+    assert.ok(look.detail.includes(`looks/${look.name}/example.html`))
     assert.doesNotMatch(
       example,
       /Math\.random|Date\.now|https?:\/\/(?!www\.w3)/

@@ -247,6 +247,8 @@ tl.add(
 ) // travel along a path
 ```
 
+For hard steps, take `steps` from `anime` and pass the function: `ease: steps(8)`. The same goes for `cubicBezier`. Written as text, `"steps(8)"` is ignored and the move turns smooth.
+
 Give a text mask `padding: 0.08em 0.12em; margin: -0.08em -0.12em`. Tight letter spacing makes the box narrower than the letters, so without it the last letter loses its right edge.
 
 ### 3D and point clouds

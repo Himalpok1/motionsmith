@@ -1,0 +1,76 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8" />
+<style>
+  body { margin: 0; }
+  #root { position: relative; width: 1280px; height: 720px; overflow: hidden; background: #fffdf5; }
+  .clip { position: absolute; inset: 0; }
+  .panel { position: absolute; inset: 0; }
+  .panel svg { width: 1280px; height: 720px; display: block; }
+  .ink { fill: none; stroke: #111; stroke-width: 9; stroke-linejoin: miter; }
+  .word { font: 400 178px "Archivo Black"; letter-spacing: -0.05em; text-anchor: middle; paint-order: stroke; stroke: #111; stroke-width: 26; stroke-linejoin: round; filter: drop-shadow(12px 13px 0 #111); }
+  .say { font: 400 54px "Archivo Black"; letter-spacing: -0.03em; text-anchor: middle; fill: #111; }
+  .pop { transform-box: fill-box; transform-origin: 50% 50%; }
+</style>
+</head>
+<body>
+<div id="root" data-composition-id="root" data-width="1280" data-height="720" data-start="0" data-duration="4">
+<section class="clip" id="scene" data-start="0" data-duration="4" data-track-index="0">
+<svg width="0" height="0" style="position:absolute"><defs>
+<pattern id="dots" width="22" height="22" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><circle cx="11" cy="11" r="6.5" fill="#ff8a00"/></pattern>
+<pattern id="blue" width="20" height="20" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><circle cx="10" cy="10" r="6" fill="#0b7fd6"/></pattern>
+<pattern id="pink" width="20" height="20" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><circle cx="10" cy="10" r="5.5" fill="#ff5c8a"/></pattern>
+<linearGradient id="fade" x1="0" y1="0" x2="0" y2="1"><stop offset="0.2" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#fff"/></linearGradient>
+<mask id="low"><rect width="1280" height="720" fill="url(#fade)"/></mask>
+<clipPath id="c1"><path d="M28 28H812L716 692H28Z"/></clipPath>
+<clipPath id="c2"><path d="M844 28H1252V330L802 300Z"/></clipPath>
+<clipPath id="c3"><path d="M797 334L1252 364V692H748Z"/></clipPath>
+</defs></svg>
+<div class="panel" id="p1"><svg viewBox="0 0 1280 720"><g clip-path="url(#c1)">
+<rect width="1280" height="720" fill="#ffe14a"/><rect width="1280" height="720" fill="url(#dots)" mask="url(#low)"/>
+<g id="rays"></g>
+<g class="pop" id="burst"><path d="M793 360L662 415L706 496L612 521L594 602L488 572L439 692L361 557L230 706L260 514L59 601L167 456L10 437L104 360L48 291L129 248L116 161L237 178L241 39L362 168L445 -10L472 183L637 67L584 219L727 215L672 303Z" fill="#111" transform="translate(12 14)"/><path d="M793 360L662 415L706 496L612 521L594 602L488 572L439 692L361 557L230 706L260 514L59 601L167 456L10 437L104 360L48 291L129 248L116 161L237 178L241 39L362 168L445 -10L472 183L637 67L584 219L727 215L672 303Z" fill="#ff3324" stroke="#111" stroke-width="9"/><path d="M710 360L607 404L641 468L567 489L552 552L468 530L429 624L367 517L263 635L286 483L127 551L212 437L88 421L161 360L119 305L181 270L172 202L267 214L272 105L367 206L433 67L455 219L586 127L545 248L658 245L616 314Z" fill="#fffdf5"/></g>
+<g class="pop" id="word"><g transform="rotate(-9 390 360) skewX(-8)"><text class="word" x="452" y="432" fill="#ffe14a">POW!</text></g></g>
+</g><path class="ink" d="M28 28H812L716 692H28Z"/></svg></div>
+<div class="panel" id="p2"><svg viewBox="0 0 1280 720"><g clip-path="url(#c2)">
+<rect width="1280" height="720" fill="#4cc3ff"/><rect width="1280" height="720" fill="url(#blue)" mask="url(#low)"/>
+<g class="pop" id="bolt"><path d="M1072 34L930 196H1010L968 316L1142 138H1058L1120 34Z" fill="#111" transform="translate(11 12)"/><path d="M1072 34L930 196H1010L968 316L1142 138H1058L1120 34Z" fill="#ffe14a" stroke="#111" stroke-width="9"/></g>
+</g><path class="ink" d="M844 28H1252V330L802 300Z"/></svg></div>
+<div class="panel" id="p3"><svg viewBox="0 0 1280 720"><g clip-path="url(#c3)">
+<rect width="1280" height="720" fill="#ffc2d4"/><rect width="1280" height="720" fill="url(#pink)" mask="url(#low)"/>
+<g class="pop" id="bubble"><path d="M1012 402C1140 402 1214 446 1214 506S1140 610 1012 610C986 610 962 608 940 604L858 656L878 582C834 566 810 540 810 506C810 446 884 402 1012 402Z" fill="#fffdf5" stroke="#111" stroke-width="8"/><text class="say" x="1012" y="496">Do that</text><text class="say" x="1012" y="556">again!</text></g>
+</g><path class="ink" d="M797 334L1252 364V692H748Z"/></svg></div>
+</section>
+</div>
+<script src="edit/lib/anime.umd.min.js"></script>
+<script src="edit/lib/motion.js"></script>
+<script>
+const { createTimeline, stagger, steps, svg } = anime
+const tl = createTimeline({ autoplay: false, defaults: { ease: "outExpo", duration: 800 } })
+let rays = ""
+for (let i = 0; i < 22; i++) {
+  const a = (i * Math.PI) / 11
+  const to = (b) => (390 + Math.cos(b) * 900) + " " + (360 + Math.sin(b) * 900)
+  rays += `M390 360L${to(a)}L${to(a + 0.1)}Z`
+}
+document.querySelector("#rays").innerHTML = `<path d="${rays}" fill="#fffdf5"/>`
+// Every hit overshoots once, then holds still like a printed page.
+const pop = (id, start, from = 0.2) =>
+  tl.add(id, { scale: [{ from, to: 1.16, duration: 130, ease: "outQuad" }, { to: 1, duration: 110, ease: "inOutQuad" }] }, start)
+const shake = (id, start) =>
+  tl.add(id, { x: [0, 14, -11, 7, -4, 0], y: [0, -9, 8, -5, 3, 0], duration: 300, ease: steps(1) }, start)
+pop("#burst", 0, 0.75)
+pop("#word", 60, 0.7)
+shake("#p1", 190)
+tl.add("#p2", { x: [520, 0], duration: 200, ease: "outQuart" }, 650)
+pop("#bolt", 820, 0.4)
+shake("#p2", 940)
+tl.add("#p3", { y: [420, 0], duration: 200, ease: "outQuart" }, 1300)
+pop("#bubble", 1500, 0.4)
+pop("#word", 2900, 0.85)
+shake("#p1", 2980)
+window.__timelines = { root: motion(tl) }
+</script>
+</body>
+</html>

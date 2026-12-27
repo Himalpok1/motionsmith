@@ -1,0 +1,70 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8" />
+<style>
+  body { margin: 0; }
+  #root { position: relative; width: 1280px; height: 720px; overflow: hidden; background: #c4573a; }
+  .clip { position: absolute; inset: 0; }
+  #cloth { position: absolute; inset: 0; background: repeating-linear-gradient(0deg, #00000024 0 1.5px, #fff0 1.5px 6px), repeating-linear-gradient(90deg, #ffffff1f 0 2px, #00000014 2px 6px); }
+  #fold { position: absolute; inset: 0; background: linear-gradient(115deg, #ffffff1c, #fff0 30%, #0000001c 52%, #fff0 68%, #ffffff12); }
+  svg { position: absolute; inset: 0; width: 1280px; height: 720px; }
+  .thread { stroke-linecap: round; fill: none; filter: drop-shadow(0 2.5px 1.5px #4a150a99); }
+  #name { font: 900 208px Nunito; letter-spacing: -0.02em; }
+</style>
+</head>
+<body>
+<div id="root" data-composition-id="root" data-width="1280" data-height="720" data-start="0" data-duration="4">
+<section class="clip" id="scene" data-start="0" data-duration="4" data-track-index="0">
+<div id="cloth"></div><div id="fold"></div>
+<svg viewBox="0 0 1280 720"><defs>
+<pattern id="satin" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(24)"><rect width="7" height="7" fill="#f3dfb8"/><rect width="7" height="2.2" fill="#fff8e4"/><rect y="5" width="7" height="2" fill="#caa877"/></pattern>
+<mask id="sewn"><path id="lead" d="M46 46H1234V674H46Z" fill="none" stroke="#fff" stroke-width="30"/></mask>
+</defs>
+<g mask="url(#sewn)"><path class="thread" d="M46 46H1234V674H46Z" stroke="#f3dfb8" stroke-width="6" stroke-dasharray="21 15"/></g>
+<g id="flower" class="thread"></g>
+<g id="word" style="filter:drop-shadow(0 3px 2px #4a150a99)"><text id="name" x="92" y="358" fill="url(#satin)">Slow</text><text id="name2" x="92" y="544" fill="url(#satin)" style="font:900 208px Nunito;letter-spacing:-.02em">days</text></g>
+</svg>
+</section>
+</div>
+<script src="edit/lib/anime.umd.min.js"></script>
+<script src="edit/lib/motion.js"></script>
+<script>
+const { createTimeline, stagger, steps, svg } = anime
+const tl = createTimeline({ autoplay: false, defaults: { ease: "outExpo", duration: 800 } })
+// Satin stitch: a shape is filled with short threads laid side by side.
+const random = seeded(3)
+let threads = ""
+const thread = (x1, y1, x2, y2, color) => {
+  const loose = () => (random() - 0.5) * 3
+  threads += `<line class="s" x1="${x1 + loose()}" y1="${y1 + loose()}" x2="${x2 + loose()}" y2="${y2 + loose()}" stroke="${color}" stroke-width="5.4"/>`
+}
+function leaf(cx, cy, angle, length, width, tones) {
+  const [c, s] = [Math.cos(angle), Math.sin(angle)]
+  for (let i = 0; i <= length; i += 5) {
+    const w = width * Math.sin((Math.PI * (i + 4)) / (length + 8)) ** 0.7
+    // Slanted threads from the vein to each edge.
+    for (const side of [-1, 1]) {
+      const [a, b] = [i + w * 0.45, side * w]
+      thread(cx + c * i, cy + s * i, cx + c * a - s * b, cy + s * a + c * b, tones[(side + 1) / 2])
+    }
+  }
+}
+const [X, Y] = [930, 300]
+for (let y = Y + 90; y < 640; y += 13) thread(X + Math.sin(y / 60) * 9, y, X + Math.sin((y + 13) / 60) * 9, y + 13, "#1f4d45")
+leaf(X + 4, 560, -0.5, 170, 40, ["#2f6e5f", "#1f4d45"])
+leaf(X - 4, 600, Math.PI + 0.42, 160, 38, ["#1f4d45", "#2f6e5f"])
+for (let i = 0; i < 8; i++) leaf(X + Math.cos(i * 0.785) * 46, Y + Math.sin(i * 0.785) * 46, i * 0.785, 158, 48, i % 2 ? ["#f7b733", "#ffd36b"] : ["#f3dfb8", "#fff3d6"])
+// French knots in the middle.
+for (let i = 0; i < 60; i++) { const r = 5.6 * Math.sqrt(i), a = i * 2.4; thread(X + Math.cos(a) * r, Y + Math.sin(a) * r, X + Math.cos(a) * r + 3, Y + Math.sin(a) * r, i % 3 ? "#22304f" : "#3c5185") }
+document.querySelector("#flower").innerHTML = threads
+// Stitches land one after the other. Nothing slides, because it is sewn down.
+const count = document.querySelectorAll(".s").length
+tl.add(".s", { opacity: [0, 1], duration: 1, delay: (_, i) => (i / count) * 2300 }, 0)
+  .add(svg.createDrawable("#lead"), { draw: ["0 0.2", "0 1"], duration: 3000, ease: "linear" }, 0)
+  .add("#name", { clipPath: ["inset(0% 70% 0% 0%)", "inset(0% 0% 0% 0%)"], duration: 900, ease: steps(26) }, 0)
+  .add("#name2", { clipPath: ["inset(0% 100% 0% 0%)", "inset(0% 0% 0% 0%)"], duration: 1100, ease: steps(32) }, 900)
+window.__timelines = { root: motion(tl) }
+</script>
+</body>
+</html>

@@ -14,7 +14,7 @@ Motionsmith is not affiliated with or endorsed by Chop or its author. The Chop n
 - Added four video formats in `apps/desktop/kit/formats`, with website capture in `site.cjs` and cutting to music in `beats.cjs`. They are original work on top of HyperFrames.
 - Added 30 ready-made shots in `apps/desktop/kit/lib/shots.js`. They are original work.
 - Added 16 effects for footage in `apps/desktop/kit/lib/effects.js` and a person finder in `apps/desktop/native/Subject.swift`. Both are original work.
-- Added the studio kit in `apps/desktop/kit`: a playbook, a footage guide, 11 looks with examples, animation and 3D helpers, sound effects and fonts.
+- Added the studio kit in `apps/desktop/kit`: a playbook, a footage guide, 20 looks with examples, animation and 3D helpers, sound effects and fonts.
 - Agents ask before risky commands by default. Chop gives them full access.
 - API keys in the environment no longer replace a signed-in Claude plan.
 - Removed the Community service, accounts, export counting and Chop’s update feed.

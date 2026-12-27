@@ -1,0 +1,55 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8" />
+<style>
+  body { margin: 0; }
+  #root { position: relative; width: 1280px; height: 720px; overflow: hidden; background: #3c0f1c; }
+  .clip { position: absolute; inset: 0; }
+  h1 { position: absolute; left: 84px; top: 84px; margin: 0; font: 400 164px/0.94 "EB Garamond"; letter-spacing: -0.045em; color: #f3ddd0; }
+  h1 span { display: block; overflow: hidden; padding: 0 20px 34px 6px; margin: 0 0 -34px -6px; }
+  h1 i { display: block; font-style: normal; }
+  #line { position: absolute; left: 90px; top: 602px; width: 440px; height: 1.5px; background: #f3ddd0; transform-origin: left; }
+  #note { position: absolute; left: 90px; top: 618px; font: 400 32px/1.3 "EB Garamond"; color: #dcb3a4; }
+  #arch { position: absolute; left: 748px; top: 64px; width: 448px; height: 592px; border-radius: 224px 224px 0 0; overflow: hidden; }
+  #arch svg { position: absolute; inset: 0; width: 448px; height: 592px; transform-origin: 50% 70%; }
+</style>
+</head>
+<body>
+<div id="root" data-composition-id="root" data-width="1280" data-height="720" data-start="0" data-duration="4">
+<section class="clip" id="scene" data-start="0" data-duration="4" data-track-index="0">
+<h1><span><i>Leave</i></span><span><i>room for</i></span><span><i>quiet</i></span></h1>
+<div id="line"></div><div id="note">Notes on an empty table</div>
+<div id="arch"><svg viewBox="0 0 448 592"><defs>
+<linearGradient id="wall" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#f0c9ae"/><stop offset="1" stop-color="#c98468"/></linearGradient>
+<linearGradient id="table" x1="0" y1="0" x2="1" y2="0"><stop stop-color="#f6ddc8"/><stop offset="1" stop-color="#d49a7c"/></linearGradient>
+<linearGradient id="clay" x1="0" y1="0" x2="1" y2="0"><stop stop-color="#fdf1e2"/><stop offset="0.4" stop-color="#e6bfa2"/><stop offset="1" stop-color="#7c3a2c"/></linearGradient>
+<filter id="soft"><feGaussianBlur stdDeviation="9"/></filter><filter id="softer"><feGaussianBlur stdDeviation="16"/></filter>
+</defs>
+<rect width="448" height="592" fill="url(#wall)"/>
+<g id="sun" filter="url(#softer)"><path d="M-60 60L150 -60 420 420 190 560Z" fill="#fff0da" opacity="0.75"/><path d="M38 0L58 -10 330 480 306 490Z" fill="#c98468" opacity="0.6"/></g>
+<rect y="452" width="448" height="140" fill="url(#table)"/>
+<path id="shade" d="M196 512C300 500 420 440 470 400L480 470C420 510 320 540 210 536Z" fill="#6d2a22" opacity="0.5" filter="url(#soft)"/>
+<g id="stem" fill="none" stroke="#5b2a20" stroke-width="3.5" stroke-linecap="round"><path d="M202 330C200 250 214 170 262 96"/><path d="M205 270C186 232 168 214 142 200"/><path d="M212 214C240 200 262 194 292 196"/></g>
+<g id="buds" fill="#a3293a"><ellipse cx="264" cy="90" rx="17" ry="25" transform="rotate(28 264 90)"/><ellipse cx="136" cy="196" rx="15" ry="22" transform="rotate(-58 136 196)"/><ellipse cx="300" cy="196" rx="14" ry="21" transform="rotate(84 300 196)"/></g>
+<path d="M180 322H224C222 352 224 366 250 392C290 430 286 500 244 528H160C118 500 114 430 154 392C180 366 182 352 180 322Z" fill="url(#clay)"/><ellipse cx="202" cy="322" rx="22" ry="5" fill="#6d3427"/>
+</svg></div>
+</section>
+</div>
+<script src="edit/lib/anime.umd.min.js"></script>
+<script src="edit/lib/motion.js"></script>
+<script>
+const { createTimeline, stagger, svg } = anime
+const tl = createTimeline({ autoplay: false, defaults: { ease: "outExpo", duration: 800 } })
+// Long, slow moves with no overshoot. Two at most happen at the same time.
+tl.add("#arch", { clipPath: ["inset(38% 0% 0% 0% round 224px 224px 0px 0px)", "inset(0% 0% 0% 0% round 224px 224px 0px 0px)"], duration: 1900, ease: "inOutQuart" }, 0)
+  .add("#arch svg", { scale: [1.18, 1], duration: 4000, ease: "outCubic" }, 0)
+  .add("#sun", { translateX: [-70, 40], duration: 4000, ease: "linear" }, 0)
+  .add("#shade", { translateX: [-14, 8], duration: 4000, ease: "linear" }, 0)
+  .add("h1 i", { y: ["62%", "0%"], duration: 1500, ease: "outQuart", delay: stagger(220) }, 0)
+  .add("#line", { scaleX: [0, 1], duration: 1400, ease: "inOutQuart" }, 1300)
+  .add("#note", { opacity: [0, 1], duration: 1000, ease: "linear" }, 2000)
+window.__timelines = { root: motion(tl) }
+</script>
+</body>
+</html>

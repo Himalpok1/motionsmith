@@ -1,0 +1,12 @@
+title: Comic pop
+summary: Panels, dots and words that go bang
+
+A page from a loud printed comic. Every beat is a new panel.
+Colour: flat #ffe14a, #ff3324, #4cc3ff and #ff5c8a on white paper #fffdf5, with black #111 for every outline. No gradients.
+Dots: shade with a rotated pattern of printed dots that thins out towards the light. Keep dots 10px or larger at 1080p, or they shimmer in the export.
+Line: outlines of 12 to 14px around panels and main shapes. Slanted panel edges with a white gutter of 40 to 50px. Shapes may burst out of their panel.
+Type: Archivo Black, sheared by 8 degrees, tilted, with a thick black outline (paint-order: stroke) and a solid black shadow to the lower right. Sound words fill half of their panel. Balloons hold at most six words.
+Words: make your own sound words that fit the action. Never use characters, logos or lettering from real comics.
+Motion: panels slam in from their own edge in 0.2s. Words and bursts scale to 116 percent and back within 0.25s, then stand still as if printed. Shake the panel for 0.3s in hard steps on the biggest hits only. Speed lines point at the action.
+
+A working example of this look is in the studio kit at looks/ComicPop/example.html. Read it for the technique, then design a new composition for the actual subject instead of reusing its layout or words.

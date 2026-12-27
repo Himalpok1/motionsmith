@@ -1,0 +1,63 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8" />
+<style>
+  body { margin: 0; }
+  #root { position: relative; width: 1280px; height: 720px; overflow: hidden; background: #241b4b; }
+  .clip { position: absolute; inset: 0; }
+  /* Every shape sits on one 160 x 90 grid, shown 8 times larger. */
+  svg { position: absolute; inset: 0; width: 1280px; height: 720px; shape-rendering: crispEdges; }
+</style>
+</head>
+<body>
+<div id="root" data-composition-id="root" data-width="1280" data-height="720" data-start="0" data-duration="4">
+<section class="clip" id="scene" data-start="0" data-duration="4" data-track-index="0">
+<svg viewBox="0 0 160 90"><g id="stars"></g><g id="far"></g><g id="near"></g><g id="ground"></g><g id="things"></g><g id="title"></g></svg>
+</section>
+</div>
+<script src="edit/lib/anime.umd.min.js"></script>
+<script src="edit/lib/motion.js"></script>
+<script>
+const { createTimeline, stagger, steps, svg } = anime
+const tl = createTimeline({ autoplay: false, defaults: { ease: "outExpo", duration: 800 } })
+const colors = { k: "#120e2b", w: "#fff6e0", b: "#3fb6ff", d: "#1f7fd1", o: "#ff7a4d", y: "#ffd23f", g: "#45d19a", t: "#1f8f7d", p: "#4a2f8a", u: "#6a45b5" }
+const $ = (id) => document.querySelector(id)
+const dot = (x, y, c, w = 1, h = 1) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${colors[c]}"/>`
+// A sprite is rows of letters, one letter for each pixel.
+const sprite = (rows) => rows.flatMap((row, y) => [...row].map((c, x) => (colors[c] ? dot(x, y, c) : ""))).join("")
+const body = ["..kkkkkkk..", ".kwwwwwwwk.", "kwwwwwwwwwk", "kwwkkkkkkkk", "kwkbbbbwbbk", "kwkbbbbbwbk", "kwkddbbbbbk", "kwwkkkkkkkk", ".kwwwwwwwk.", "kwkwoowwkwk", "kwkwwwwwkwk", ".kkwwwwwkk."]
+const hero = (feet) => sprite([...body, ...feet])
+const gem = sprite(["..kkk..", ".kyyyk.", "kywyyok", "kywyyok", "kyyyyok", ".kyook.", "..kkk.."])
+const random = seeded(5)
+$("#stars").innerHTML = Array.from({ length: 46 }, () => dot(Math.floor(random() * 160), Math.floor(random() * 56), random() > 0.7 ? "y" : "w")).join("")
+const hills = (c, base, size) => { let s = ""; for (let x = 0; x < 200; x++) { const h = Math.round(base + Math.sin(x / size) * 6 + Math.sin(x / (size * 0.37)) * 3); s += dot(x, 74 - h, c, 1, h) } return s }
+$("#far").innerHTML = hills("p", 24, 17)
+$("#near").innerHTML = hills("u", 12, 11)
+let ground = dot(0, 74, "g", 160, 3) + dot(0, 77, "t", 160, 13)
+for (let x = 0; x < 160; x += 8) ground += dot(x + 1, 77, "g", 3, 1) + dot(x + 4, 81 + ((x / 8) % 3) * 2, "k", 2, 1)
+for (const [x, y] of [[62, 58], [104, 46]]) ground += dot(x, y, "k", 26, 7) + dot(x + 1, y + 1, "g", 24, 2) + dot(x + 1, y + 3, "t", 24, 3)
+$("#ground").innerHTML = ground
+const poses = [[".kwk...kwk.", "kkk...kkk.."], ["..kwkkwk...", "..kkkkkk..."]]
+$("#things").innerHTML = [[36, 58], [71, 44], [113, 32]].map(([x, y], i) => `<g transform="translate(${x} ${y})"><g class="gem" id="gem${i}">${gem}</g></g>`).join("") +
+  `<g id="hero"><g class="pose">${hero(poses[0])}</g><g class="pose">${hero(poses[1])}</g></g>`
+const font = { L: "100100100100111", E: "111100110100111", V: "101101101101010", U: "101101101101111", P: "111101111100100" }
+$("#title").innerHTML = [..."LEVEL UP"].map((c, i) => c === " " ? "" : `<g class="letter">${["k", "y"].map((color, layer) => [...font[c]].map((on, j) => +on ? dot(33 + i * 12 + (j % 3) * 3 + (layer ? 0 : 1), 5 + Math.floor(j / 3) * 3 + (layer ? 0 : 1), color, 3, 3) : "").join("")).join("")}</g>`).join("")
+// Whole pixels only: each move takes as many steps as it has pixels.
+const go = (id, prop, from, to, duration, start) =>
+  tl.add(id, { [prop]: { from, to, ease: steps(Math.max(1, Math.abs(to - from))) }, duration }, start)
+const jump = (top, land, start) => { go("#hero", "translateY", land[0], top, 260, start); go("#hero", "translateY", top, land[1], 240, start + 260) }
+go("#hero", "translateX", 4, 126, 3000, 0)
+go("#hero", "translateY", 60, 60, 1, 0)
+jump(46, [60, 60], 620); jump(32, [60, 44], 1220); jump(25, [44, 32], 2160)
+for (let t = 0; t < 3000; t += 120)
+  tl.set(".pose", { opacity: (_, i) => ((t / 120) % 2 === i ? 1 : 0) }, t)
+go("#far", "translateX", 0, -8, 3000, 0)
+go("#near", "translateX", 0, -20, 3000, 0)
+;[740, 1560, 2520].forEach((t, i) => { go("#gem" + i, "translateY", 0, -7, 160, t); tl.set("#gem" + i, { opacity: 0 }, t + 200) })
+document.querySelectorAll(".letter").forEach((el, i) => go(el, "translateY", -34, 0, 340, 800 + i * 60))
+for (let i = 0; i < 4; i++) tl.set("#title", { opacity: i % 2 ? 1 : 0 }, 3100 + i * 100)
+window.__timelines = { root: motion(tl) }
+</script>
+</body>
+</html>
