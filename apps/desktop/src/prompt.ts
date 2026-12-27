@@ -5,7 +5,12 @@ import { webLinks } from "./links"
 import { keymap } from "prosemirror-keymap"
 import { baseKeymap } from "prosemirror-commands"
 import { history, undo, redo, closeHistory } from "prosemirror-history"
-import { ChatIcon, Film01Icon, Folder01Icon } from "@hugeicons/core-free-icons"
+import {
+  ChatIcon,
+  CubeIcon,
+  Film01Icon,
+  Folder01Icon,
+} from "@hugeicons/core-free-icons"
 import type { MenuItem, Progress } from "./library"
 import { matchesStyle } from "./style-kinds"
 
@@ -13,12 +18,19 @@ export const scopeIcons = {
   video: Film01Icon,
   project: Folder01Icon,
   thread: ChatIcon,
+  asset: CubeIcon,
 }
-const scopeLabels = { video: "Video", project: "Project", thread: "Thread" }
+const scopeLabels = {
+  video: "Video",
+  project: "Project",
+  thread: "Thread",
+  asset: "Asset",
+}
 const scopeHints = {
   video: "The agent can edit this video.",
   project: "Edit unarchived videos and use shared project media.",
   thread: "Share this conversation as context only.",
+  asset: "Put this saved picture in the video.",
 }
 export type LocalFolder = { name: string; folder: string }
 export type LocalInput = File | LocalFolder
@@ -64,6 +76,8 @@ export type Asset = {
   reference: boolean
 }
 export type Message = {
+  // Assets that the agent kept for later while it made this reply.
+  saved?: { id: string; name: string }[]
   workers?: Progress["workers"]
   targets?: string[]
   mentions?: { id: string; start: number; end: number }[]
@@ -403,8 +417,8 @@ function queryAt(
               Number(!!a.project && a.project === project)
           )
       : mentionChoices(state.doc, known)
-  const groups = ["Videos", "Threads", "Projects", "Media"].filter((group) =>
-    choices.some((s) => s.group === group)
+  const groups = ["Videos", "Assets", "Threads", "Projects", "Media"].filter(
+    (group) => choices.some((s) => s.group === group)
   )
   if (!groups.includes(filter)) filter = "All"
   const terms = query.trim().split(/ +/)
@@ -772,6 +786,12 @@ export function createPrompt(
     }
     insert([item], from)
   }
+  // The same for an asset, where an @ was typed.
+  function pickAsset(item: Asset) {
+    const typed = queryAt(view.state, events.known(), events.project())
+    close()
+    insert([item], typed?.trigger === "@" ? typed.from : undefined)
+  }
   // What has been typed after #, to go on searching for it in the picker.
   function typedStyle() {
     const typed = queryAt(view.state, events.known(), events.project())
@@ -1008,6 +1028,7 @@ export function createPrompt(
     },
     browse,
     pick,
+    pickAsset,
     typedStyle,
     filter,
     choose,

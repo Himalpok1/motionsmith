@@ -177,8 +177,16 @@ function validScope({ kind, id, videoId }) {
   if (!uuid.test(id)) return false
   return (
     kind === "video" ||
+    kind === "asset" ||
     (kind === "thread" && typeof videoId === "string" && uuid.test(videoId))
   )
+}
+// Assets the agent saved for later videos during a reply.
+function savedAssets(value) {
+  if (!Array.isArray(value)) return
+  return value
+    .filter((a) => uuid.test(a?.id) && typeof a.name === "string")
+    .map(({ id, name }) => ({ id, name }))
 }
 async function readConversation(path) {
   if (!(await fs.lstat(path)).isFile()) throw Error("Invalid conversation")
@@ -193,6 +201,7 @@ async function readConversation(path) {
       throw Error("Invalid message")
     if (m.workers != null) m.workers = workers(m.workers)
     if (m.targets != null) m.targets = targets(m.targets)
+    if (m.saved != null) m.saved = savedAssets(m.saved)
     for (const a of m.assets) {
       delete a.file
       delete a.folder
@@ -344,6 +353,7 @@ class Projects {
       join(this.root, "Global Media"),
       hash("")
     )
+    this.styleAssets = await require("./style-assets.cjs").loadAssets(this.root)
     this.base = await directory(join(this.root, "Projects"))
     for (const project of await folders(this.base)) {
       try {
@@ -825,6 +835,7 @@ class Projects {
         provider: m.provider,
         workers: workers(m.workers),
         targets: targets(m.targets),
+        saved: savedAssets(m.saved),
         tokens:
           Number.isSafeInteger(m.tokens) && m.tokens > 0 ? m.tokens : undefined,
         contextSize:

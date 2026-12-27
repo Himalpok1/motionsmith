@@ -185,6 +185,20 @@ contextBridge.exposeInMainWorld("chop", {
     ipcRenderer.invoke("chop:illustrate", id, version, agent),
   saveArtwork: (id, version, png) =>
     ipcRenderer.invoke("chop:saveArtwork", id, version, png),
+  styleAssets: () => ipcRenderer.invoke("chop:styleAssets"),
+  onStyleAssets: (callback) => {
+    const change = () => callback()
+    ipcRenderer.on("chop:styleAssetsChanged", change)
+    return () => ipcRenderer.removeListener("chop:styleAssetsChanged", change)
+  },
+  saveStyleAsset: (asset, files) =>
+    transfer("chop:saveStyleAsset", asset, files),
+  removeStyleAsset: (id) => ipcRenderer.invoke("chop:removeStyleAsset", id),
+  restoreStyleAsset: (id) => ipcRenderer.invoke("chop:restoreStyleAsset", id),
+  showStyleAsset: (id) => ipcRenderer.invoke("chop:showStyleAsset", id),
+  drawStyleAsset: (input, agent) =>
+    ipcRenderer.invoke("chop:drawStyleAsset", input, agent),
+  stopDrawing: (id) => ipcRenderer.invoke("chop:stopDrawing", id),
   pools: () => ipcRenderer.invoke("chop:pools"),
   changeProject: (name, next) =>
     ipcRenderer.invoke("chop:changeProject", name, next),

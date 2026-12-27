@@ -160,6 +160,29 @@ function workspaceTest(text) {
     worker("end_card", "completed")
   }
 }
+// Two versions of a simple character, or a changed one, for the Assets page.
+function drawnAsset(text) {
+  const { request, currentVersions } = JSON.parse(text.split("\n")[1])
+  if (/without a drawing/.test(request)) return "Sorry, I can't draw that."
+  const color = /blue/.test(request) ? "#3a6ea5" : "#e8793a"
+  const svg = (arm) =>
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 300"><g id="mia-body"><path d="M60 280 Q50 150 100 140 Q150 150 140 280Z" fill="' +
+    color +
+    '"/></g><g id="mia-head"><path d="M50 40 L75 70 L125 70 L150 40 L148 110 Q100 170 52 110Z" fill="' +
+    color +
+    '"/><circle cx="82" cy="98" r="6"/><circle cx="118" cy="98" r="6"/></g><path id="mia-arm" d="M138 180 L' +
+    arm +
+    '" stroke="' +
+    color +
+    '" stroke-width="16" stroke-linecap="round"/></svg>'
+  const names = currentVersions ?? ["Standing", "Waving"]
+  return (
+    "SUMMARY: A small fox with pointed ears\nNOTES: Parts: #mia-head, #mia-arm (turns at 138 180). Faces forward.\n" +
+    names
+      .map((name, i) => `=== ${name} ===\n${svg(i ? "180 110" : "165 250")}`)
+      .join("\n")
+  )
+}
 let afterPermission
 function respond(text) {
   const naming = text.startsWith("Name this conversation.")
@@ -226,6 +249,31 @@ function respond(text) {
       fs.writeFileSync(folder + "/styles.json", proposed)
     }
   }
+  if (/Save a fox$/.test(text)) {
+    const fs = require("node:fs")
+    const folder = text.match(
+      /Temporary analysis directory: (\.chop-analysis-\w+)\//
+    )[1]
+    fs.mkdirSync("edit", { recursive: true })
+    fs.writeFileSync(
+      "edit/rex.svg",
+      drawnAsset('\n{"request":""}').match(/<svg[\s\S]*?<\/svg>/)[0]
+    )
+    fs.writeFileSync(
+      folder + "/assets.json",
+      JSON.stringify({
+        assets: [
+          {
+            name: "Rex the fox",
+            type: "character",
+            style: "PaperCut",
+            summary: "A paper fox",
+            files: [{ name: "Standing", file: "edit/rex.svg" }],
+          },
+        ],
+      })
+    )
+  }
   const manual = text.includes(
     "The user manually edited this video in Motionsmith"
   )
@@ -280,15 +328,17 @@ function respond(text) {
                 : "without changes")
           : refresh
             ? proposed
-            : text.startsWith("Style preview request")
-              ? '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360"><rect width="640" height="360" fill="#222"/><text x="320" y="200" text-anchor="middle" font-size="72" fill="#f4b84d">Amber</text></svg>'
-              : (resumed ? "Resumed" : "Connected") +
-                " with **" +
-                provider +
-                "**. No footage required. " +
-                model +
-                " " +
-                effort
+            : text.startsWith("Asset drawing request")
+              ? drawnAsset(text)
+              : text.startsWith("Style preview request")
+                ? '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360"><rect width="640" height="360" fill="#222"/><text x="320" y="200" text-anchor="middle" font-size="72" fill="#f4b84d">Amber</text></svg>'
+                : (resumed ? "Resumed" : "Connected") +
+                  " with **" +
+                  provider +
+                  "**. No footage required. " +
+                  model +
+                  " " +
+                  effort
   if (text.endsWith("Steering test")) {
     send({
       method: "item/agentMessage/delta",

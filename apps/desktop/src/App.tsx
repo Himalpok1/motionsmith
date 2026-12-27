@@ -48,6 +48,7 @@ import {
   MoreHorizontalIcon,
   Archive02Icon,
   ArchiveRestoreIcon,
+  CubeIcon,
   PaintbrushIcon,
   Folder02Icon,
   LayoutLeftIcon,
@@ -83,7 +84,11 @@ import { ProviderPicker, Reply, Turn } from "./Agent"
 import { names, providers } from "./providers"
 import { Source } from "./Source"
 import { Review, type PlaybackRequest } from "./Review"
-import { ManageStyles, StyleBook, type Seed } from "./Styles"
+import { Managers } from "./Managers"
+import { StyleBook, type Seed } from "./Styles"
+import { AssetLibrary } from "./AssetLibrary"
+import { SavedAssets } from "./AssetArt"
+import { useStyleAssets, type AssetSeed } from "./assets"
 import { GettingStarted, type GuidePage } from "./GettingStarted"
 import { TaskBack } from "./WorkspacePage"
 import { ProjectMedia, ProjectName } from "./ProjectMedia"
@@ -462,6 +467,11 @@ function Workspace({
   )
   const queued = useRef<Asset[] | Message>([])
   const [styles, editStyle] = useState<Seed | null>(null)
+  // A new key opens the page afresh, on what the link asked for.
+  const [assetSeed, setAssetSeed] = useState<AssetSeed & { key: number }>({
+    key: 0,
+  })
+  const { assets: styleAssets } = useStyleAssets()
 
   // Exports can finish while another video is open.
   const [exported, setExported] = useState<Record<string, boolean>>({})
@@ -907,7 +917,10 @@ function Workspace({
   }
   function openMention({ scope }: Asset) {
     if (!scope) return
-    if (scope.kind === "project") {
+    if (scope.kind === "asset") {
+      if (styleAssets.some((a) => a.id === scope.id))
+        return manageAssets({ asset: scope.id })
+    } else if (scope.kind === "project") {
       const pool = pools.find((p) => p.key === scope.id)
       if (pool) return library(pool.project)
     } else {
@@ -939,6 +952,25 @@ function Workspace({
     }
     setGallery({ project: poolName, filter: seed.filter })
     open("styles")
+  }
+  function manageAssets(seed: AssetSeed = {}) {
+    setGallery({ project: poolName })
+    setAssetSeed((old) => ({ ...seed, key: old.key + 1 }))
+    open("assets")
+  }
+  // Put something from the Styles or Assets page in the message it was opened
+  // from, or in a new one.
+  function useInPrompt(a: Asset) {
+    queued.current = [a]
+    const prev = stack[index - 1]
+    if (
+      prev === "new" ||
+      prev?.startsWith("new/") ||
+      prev?.startsWith("thread/") ||
+      videos.some((v) => v.id === prev)
+    )
+      travel(-1)
+    else startVideo(gallery.project)
   }
   function setArchived(id: string, value: boolean) {
     const ids = archived.filter((n) => n !== id)
@@ -1124,7 +1156,7 @@ function Workspace({
   }
   const poolName = inLibrary
     ? project
-    : page === "styles"
+    : page === "styles" || page === "assets"
       ? gallery.project
       : target
   const projectPools = new Map(pools.map((pool) => [pool.project, pool]))
@@ -1765,6 +1797,7 @@ function Workspace({
     }
     destination("library", "Library", LibraryBigIcon)
     destination("styles", "Styles", PaintbrushIcon)
+    destination("assets", "Assets", CubeIcon)
     destination("archive", "Archive", Archive02Icon)
     for (const name of activeProjects)
       destination("folder/" + name, name, Folder01Icon, "Project")
@@ -1832,6 +1865,21 @@ function Workspace({
       undefined,
       "styles browse"
     )
+    add(
+      "Asset library",
+      CubeIcon,
+      () => manageAssets(),
+      undefined,
+      "assets characters browse"
+    )
+    if (!task)
+      add(
+        "New asset",
+        CubeIcon,
+        () => manageAssets({ create: true }),
+        undefined,
+        "create character object background icon"
+      )
     add(
       "New project",
       FolderAddIcon,
@@ -2047,6 +2095,15 @@ function Workspace({
         })
       }
     }
+    if (!task)
+      for (const a of styleAssets)
+        items.push({
+          label: a.name,
+          icon: CubeIcon,
+          detail: "Asset",
+          keywords: "@" + a.name + " " + a.kind,
+          run: () => manageAssets({ asset: a.id }),
+        })
     return items
   }
   const [menu, setMenu] = useState<{ direction: number; items: Command[] }>()
@@ -2297,7 +2354,7 @@ function Workspace({
   )
   const workspace = (
     <TaskBack.Provider value={registerTask}>
-      <ManageStyles.Provider value={manage}>
+      <Managers styles={manage} assets={manageAssets}>
         <main className={sidebar ? "" : "closed"}>
           <header>
             <button
@@ -2488,6 +2545,14 @@ function Workspace({
               {page === "styles" && selection}
               <Icon icon={PaintbrushIcon} size={21} /> Styles
             </button>
+            <button
+              aria-label="Asset library"
+              className={page === "assets" ? "current" : ""}
+              onClick={() => manageAssets()}
+            >
+              {page === "assets" && selection}
+              <Icon icon={CubeIcon} size={21} /> Assets
+            </button>
             <div className="foot">
               <button
                 title="Settings"
@@ -2671,18 +2736,19 @@ function Workspace({
                   queued.current = message
                   startVideo(gallery.project)
                 }}
-                onUseStyle={(a) => {
-                  queued.current = [a]
-                  const prev = stack[index - 1]
-                  if (
-                    prev === "new" ||
-                    prev?.startsWith("new/") ||
-                    prev?.startsWith("thread/") ||
-                    videos.some((v) => v.id === prev)
-                  )
-                    travel(-1)
-                  else startVideo(gallery.project)
+                onUseStyle={useInPrompt}
+              />
+            ) : page === "assets" ? (
+              <AssetLibrary
+                key={assetSeed.key}
+                agent={{ provider, model, effort }}
+                seed={assetSeed}
+                onUse={useInPrompt}
+                openVideo={(id) => {
+                  const v = videos.find((v) => v.id === id)
+                  return v && (() => openVideo(v))
                 }}
+                close={() => travel(-1)}
               />
             ) : inLibrary ? (
               <div
@@ -3063,6 +3129,7 @@ function Workspace({
                               }
                               saveStyle={() => manage({ detail: m.text })}
                             />
+                            {m.saved && <SavedAssets saved={m.saved} />}
                             {m.targets?.some((id) => id !== page) && (
                               <VideoLinks
                                 videos={videos.filter(
@@ -3424,7 +3491,7 @@ function Workspace({
           )}
         </main>
         {menu && <CommandMenu {...menu} close={() => setMenu(undefined)} />}
-      </ManageStyles.Provider>
+      </Managers>
     </TaskBack.Provider>
   )
   return (

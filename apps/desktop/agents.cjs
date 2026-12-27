@@ -14,6 +14,7 @@ const { agentNames, validModel } = require("./agent-names.cjs")
 const { kit } = require("./studio.cjs")
 const { steps } = require("./storyboard.cjs")
 const { prepareStyles } = require("./suggestions.cjs")
+const { prepareAssets } = require("./style-assets.cjs")
 const {
   atomic,
   inspectComposition,
@@ -315,7 +316,8 @@ function agents(handle, getLibrary, testing) {
       const monitors = []
       const manual = new Map()
       const changed = []
-      let result, styles, proposal
+      let result, styles, assets, proposal
+      let saved = []
       try {
         for (const [key, target] of scope.targets) {
           if (job.cancelled) throw Error("Stopped")
@@ -332,6 +334,11 @@ function agents(handle, getLibrary, testing) {
         }
         const activeVideo = { ...video, messages: sent }
         styles = await prepareStyles(library, { ...record, video: activeVideo })
+        assets = await prepareAssets(
+          library,
+          { ...record, video: activeVideo },
+          styles.folder
+        ).catch(() => null)
         if (job.cancelled) throw Error("Stopped")
         const workspace = await workspacePrompt(
           library,
@@ -358,7 +365,11 @@ function agents(handle, getLibrary, testing) {
           model: job.model,
           effort: job.effort,
           cwd: record.dir,
-          prompt: styles.prompt + workspace + context(activeVideo, resume),
+          prompt:
+            styles.prompt +
+            (assets?.prompt ?? "") +
+            workspace +
+            context(activeVideo, resume),
           media: new Map(
             sent
               .flatMap((m) => m.assets)
@@ -371,6 +382,11 @@ function agents(handle, getLibrary, testing) {
             provider === "claude"
               ? [
                   "Read(/" + kit + "/**)",
+                  // Saved assets are there to be used, so reading them never
+                  // needs a question.
+                  ...[library.root + "/Style Assets"]
+                    .filter((path) => !/[()*?[\]{}!\\]/.test(path))
+                    .map((path) => "Read(/" + path + "/**)"),
                   ...(allowed.get(thread.id) ?? []),
                   // Attaching a folder grants reading it. A saved library
                   // can’t grant itself access, so after a restart, and for
@@ -412,6 +428,12 @@ function agents(handle, getLibrary, testing) {
             activity: "Saving the response…",
           })
         await job.delivery?.catch(() => {})
+        // The files are in the folder that finishing the styles removes.
+        if (result && !result.error && !job.cancelled)
+          saved = (await assets?.publish().catch(() => [])) ?? []
+        if (saved.length)
+          for (const w of BrowserWindow.getAllWindows())
+            if (!w.isDestroyed()) w.webContents.send("chop:styleAssetsChanged")
         await styles
           ?.finish(
             !!result && !result.error,
@@ -520,6 +542,7 @@ function agents(handle, getLibrary, testing) {
         text: result.text,
         workers: job.state.workers,
         targets: changed.length ? changed : undefined,
+        saved: saved.length ? saved : undefined,
         assets: [],
       }
       const count = thread.messages.length - job.state.queued

@@ -14,6 +14,9 @@ import { motion } from "motion/react"
 
 import { ManageStyles } from "./Styles"
 import { StylePicker } from "./StylePicker"
+import { AssetPicker } from "./AssetPicker"
+import { AssetArtFor } from "./AssetArt"
+import { ManageAssets, mentionOf } from "./assets"
 import { StyleStage, StyleTile } from "./StyleTile"
 import { stylesFor, token } from "./style-kinds"
 import { Artwork } from "./Shortcuts"
@@ -21,6 +24,7 @@ import { StylePreview } from "./StylePreview"
 import { ComposerChevron, Icon } from "./Icon"
 import {
   Add01Icon,
+  CubeIcon,
   FileAddIcon,
   File01Icon,
   FileZipIcon,
@@ -76,6 +80,7 @@ function MentionArt({ asset }: { asset: Asset }) {
     observer.observe(tile.current!)
     return () => observer.disconnect()
   }, [asset.scope])
+  if (asset.scope?.kind === "asset") return <AssetArtFor id={asset.scope.id} />
   if (asset.scope)
     return (
       <span className="pick-scope">
@@ -868,6 +873,8 @@ export function Composer({
     mode === "steer" ? "Steer" : mode === "queue" ? "Queue" : "Send"
   const [planning, plan] = useState(() => planned.has(draftId))
   const [picker, setPicker] = useState<{ query: string }>()
+  const [pickingAsset, pickAsset] = useState(false)
+  const manageAssets = useContext(ManageAssets)
   const planFirst = !!storyboard && planning
   function togglePlan() {
     if (planning) planned.delete(draftId)
@@ -1319,6 +1326,17 @@ export function Composer({
             <Icon icon={HashtagIcon} size={16} />
             <span>Style</span>
           </button>
+          <button
+            className="style-button asset-button"
+            title="Use a saved asset (@)"
+            aria-label="Assets"
+            data-command="Use an asset"
+            aria-haspopup="dialog"
+            onClick={() => pickAsset(true)}
+          >
+            <Icon icon={CubeIcon} size={16} />
+            <span>Asset</span>
+          </button>
           {storyboard && (
             <button
               className="style-button storyboard-toggle"
@@ -1391,6 +1409,20 @@ export function Composer({
           onManage={() => manage()}
           close={() => {
             setPicker(undefined)
+            editor.current?.view.focus()
+          }}
+        />
+      )}
+      {pickingAsset && (
+        <AssetPicker
+          preferred={assets.flatMap((a) =>
+            a.style ? [{ id: a.styleId, name: a.name }] : []
+          )}
+          onPick={(a) => editor.current!.pickAsset(mentionOf(a))}
+          onCreate={() => manageAssets({ create: true })}
+          onManage={() => manageAssets()}
+          close={() => {
+            pickAsset(false)
             editor.current?.view.focus()
           }}
         />

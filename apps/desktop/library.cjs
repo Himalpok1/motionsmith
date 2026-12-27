@@ -238,7 +238,8 @@ function register(testing) {
           speech.size ||
           artwork.size ||
           downloads.size ||
-          reviews.size
+          reviews.size ||
+          drawings.busy()
         )
       )
         return
@@ -249,7 +250,7 @@ function register(testing) {
         cancelId: 0,
         message: "Work is still running",
         detail:
-          "Quitting stops active agents, transcriptions and exports. Your saved cuts are kept.",
+          "Quitting stops active agents, drawings, transcriptions and exports. Your saved cuts are kept.",
       })
       if (result === 0) event.preventDefault()
       else stopping = true
@@ -670,6 +671,14 @@ function register(testing) {
           join(app.getPath("userData"), "trashed-" + randomUUID())
         )
     : (file) => shell.trashItem(file)
+  const drawings = require("./style-assets.cjs").registerAssets({
+    handle,
+    enqueue,
+    getLibrary: () => library,
+    testing,
+    trash,
+    resolveSources,
+  })
   const checkIdle = (id) => {
     if (jobs.has(id) || speech.has(id) || reviews.has(id))
       throw Error("Wait for this video to finish.")
@@ -846,7 +855,8 @@ function register(testing) {
       speech.size ||
       artwork.size ||
       downloads.size ||
-      reviews.size
+      reviews.size ||
+      drawings.busy()
     )
       throw Error("Agents are still working.")
     if (testing) return false
@@ -908,6 +918,25 @@ function register(testing) {
       return file.endsWith(".mp4")
         ? streamMedia(file, request)
         : net.fetch(pathToFileURL(file).href)
+    }
+    if (hostname === "style-assets" && library) {
+      const file = await require("./style-assets.cjs").assetFile(
+        library,
+        pathname
+      )
+      if (!file) return new Response(null, { status: 404 })
+      return new Response(await fs.readFile(file), {
+        headers: {
+          "Content-Type": file.endsWith(".svg")
+            ? "image/svg+xml"
+            : file.endsWith(".jpg")
+              ? "image/jpeg"
+              : "image/" + file.split(".").at(-1),
+          // It is a picture. Opened as a page, it can't do anything.
+          "Content-Security-Policy":
+            "default-src 'none'; style-src 'unsafe-inline'; img-src data:; sandbox",
+        },
+      })
     }
     if (hostname === "styles" && library) {
       const [, id, media] = pathname.split("/")

@@ -7,6 +7,13 @@ import {
   type LocalFolder,
 } from "./prompt"
 
+import type {
+  AssetDrawing,
+  AssetInput,
+  DrawingInput,
+  StyleAsset,
+} from "./assets"
+
 export type DownloadItem = {
   id: string
   name: string
@@ -294,6 +301,21 @@ declare global {
       showProject(name: string): Promise<string>
       trashVideo(id: string): Promise<void>
       changeStyle(id: string, next: string | null): Promise<void>
+      styleAssets(): Promise<{
+        assets: StyleAsset[]
+        drawings: AssetDrawing[]
+      }>
+      onStyleAssets(callback: () => void): () => void
+      saveStyleAsset(
+        asset: AssetInput,
+        files: Record<string, File>
+      ): Promise<StyleAsset>
+      removeStyleAsset(id: string): Promise<void>
+      restoreStyleAsset(id: string): Promise<StyleAsset>
+      showStyleAsset(id: string): Promise<void>
+      // Resolves when the drawing has started, with its id.
+      drawStyleAsset(input: DrawingInput, agent: PreviewAgent): Promise<string>
+      stopDrawing(id: string): Promise<void>
       trashMedia(name: string, media: string): Promise<Pool[]>
       changeMedia(
         name: string,

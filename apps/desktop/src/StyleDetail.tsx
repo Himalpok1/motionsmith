@@ -1,5 +1,7 @@
 import { ArrowLeft02Icon } from "@hugeicons/core-free-icons"
-import { useLayoutEffect, useRef } from "react"
+import { useContext, useLayoutEffect, useRef } from "react"
+import { AssetTile } from "./AssetArt"
+import { ManageAssets, styleKeyOf, useStyleAssets } from "./assets"
 import { Icon } from "./Icon"
 import { samples, type Style } from "./prompt"
 import { kindInfo, kindOf, styleKey } from "./style-kinds"
@@ -30,6 +32,9 @@ export function StyleDetail({
     ...shelf.filter((s) => s.group !== style.group),
   ].slice(0, 4)
   const title = style.displayName || style.name
+  const manageAssets = useContext(ManageAssets)
+  const { assets } = useStyleAssets()
+  const own = assets.filter((a) => styleKeyOf(a.style) === styleKeyOf(style))
   const heading = useRef<HTMLHeadingElement>(null)
   useLayoutEffect(() => {
     heading.current?.focus({ preventScroll: true })
@@ -83,9 +88,31 @@ export function StyleDetail({
                 Make my own version
               </button>
             )}
+            {kind.id === "looks" && (
+              <button
+                className="pill"
+                onClick={() => manageAssets({ create: true, style })}
+              >
+                Create an asset
+              </button>
+            )}
           </div>
         </div>
       </div>
+      {own.length > 0 && (
+        <section aria-label="Assets for this style">
+          <h3>Your assets for this style</h3>
+          <div className="tile-grid">
+            {own.slice(0, 8).map((a) => (
+              <AssetTile
+                key={a.id}
+                asset={a}
+                onClick={() => manageAssets({ asset: a.id })}
+              />
+            ))}
+          </div>
+        </section>
+      )}
       {related.length > 0 && (
         <section aria-label="Similar styles">
           <h3>

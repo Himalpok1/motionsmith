@@ -188,9 +188,24 @@ Hover over or focus a style card in My styles to play its first local video refe
 
 Motionsmith asks agents to keep disposable analysis downloads in a temporary folder for each turn. Motionsmith removes that folder after the turn and checks for abandoned folders when the library reopens. This cleanup leaves your originals, explicit downloads and saved style files alone.
 
+## Assets
+
+An asset is a picture you use again: a character, an object, a background or an icon. Each one belongs to one style, so it fits every video in that style. It can have several poses or versions.
+
+Open **Assets** in the rail at the left and choose **New asset**. Pick a motion look or one of your own styles, give the asset a name, then make it in one of two ways:
+
+- **Describe it.** The agent chosen in your message box draws it in the background, on your plan or with your model. Name poses such as “standing, waving” to get more than one. You can leave the page while it draws.
+- **Use my pictures.** Add up to 12 SVG, PNG, JPEG or WebP files. The first one is the main picture. Pictures that contain scripts, animation or links to other files are refused.
+
+To use an asset, press the cube button in the message box or type `@` and its name. If you haven’t chosen a style, the video takes the style of the asset. Agents also see your assets without a mention, and use one that fits instead of drawing it again.
+
+Agents save assets themselves. When a video leaves them with a character, prop or background that other videos in the style can use, they keep up to four, and the reply shows **Saved to Assets**. You can also ask: “save the robot as an asset”. An agent never replaces an asset you made or edited.
+
+Open an asset to see its versions and the notes your agent gets. **Change it** has it drawn again from your request, and **Go back a version** undoes that. **Delete** moves it to the Trash. Videos keep their own copies, so changing or deleting an asset doesn’t affect them. The library stores each asset in its own folder under Style Assets.
+
 ## Shortcuts
 
-The dark rail at the left opens a new video, Library, Styles and Settings. The sidebar beside it shows live activity and requests for approval. Completed rows show the project or agent, available duration and time since the last message.
+The dark rail at the left opens a new video, Library, Styles, Assets and Settings. The sidebar beside it shows live activity and requests for approval. Completed rows show the project or agent, available duration and time since the last message.
 
 Press ⌘K to search commands, videos, drafts and projects. Use the arrow keys and Return to choose a result, or Escape to cancel. ⇧⌘K goes straight to Library search.
 

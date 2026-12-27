@@ -7,6 +7,7 @@ import {
   type Video,
 } from "./library"
 import type { Asset, Message } from "./prompt"
+import { styleTitleOf, useStyleAssets, type StyleAsset } from "./assets"
 
 export function route(video: string, thread = video) {
   return thread === video ? video : "thread/" + video + "/" + thread
@@ -48,6 +49,7 @@ function libraryChoices(
   pools: Pool[],
   archived: string[],
   project: string,
+  styleAssets: StyleAsset[],
   current?: Video,
   threadId?: string
 ) {
@@ -93,6 +95,8 @@ function libraryChoices(
   for (const a of shared?.items ?? []) addMedia(a)
   for (const a of pools.find((p) => !p.project)?.items ?? [])
     addMedia(a, "Global media")
+  for (const a of styleAssets)
+    addScope(a.name, styleTitleOf(a.style), { kind: "asset", id: a.id })
   for (const v of videos) {
     const origin = [
       v.project,
@@ -153,7 +157,8 @@ export function resolveTargets(
   const ids = new Set<string>()
   let explicit = false
   for (const { scope } of message.assets) {
-    if (!scope) continue
+    // An asset is something to use, not a video to work on.
+    if (!scope || scope.kind === "asset") continue
     if (scope.kind === "project") {
       const pool = pools.find((p) => p.key === scope.id)
       if (!pool?.project) return null
@@ -183,6 +188,7 @@ export function useLibraryChoices(
   threadId: string,
   archivedProjects: string[]
 ) {
+  const { assets } = useStyleAssets()
   return useMemo(() => {
     const hidden = new Set(
       pools
@@ -199,8 +205,18 @@ export function useLibraryChoices(
       pools.filter((p) => !hidden.has(p.project)),
       archived,
       project,
+      assets,
       current,
       threadId
     )
-  }, [videos, pools, archived, project, current, threadId, archivedProjects])
+  }, [
+    videos,
+    pools,
+    archived,
+    project,
+    assets,
+    current,
+    threadId,
+    archivedProjects,
+  ])
 }

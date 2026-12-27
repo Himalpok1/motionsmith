@@ -45,6 +45,14 @@ function resolveScope(library, home, message) {
       if (!project) missing()
       mention.project = project[0]
     } else if (kind === "video") add(id)
+    else if (kind === "asset") {
+      const asset = library.styleAssets?.get(id)
+      if (!asset) missing()
+      Object.assign(
+        mention,
+        require("./style-assets.cjs").describe(library, asset)
+      )
+    }
     else if (kind === "thread") {
       const owner = library.records.get(videoId)
       const thread = owner && threadFor(owner.video, id)

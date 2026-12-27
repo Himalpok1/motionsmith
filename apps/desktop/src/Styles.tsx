@@ -1,7 +1,13 @@
 import { styleTitle, styleHandle } from "../style-name.mjs"
 import { StyleHeader } from "./StyleHeader"
 import { WorkspacePage } from "./WorkspacePage"
-import { createContext, useLayoutEffect, useRef, useState } from "react"
+import {
+  createContext,
+  useContext,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react"
 import { Icon } from "./Icon"
 import { SearchField } from "./SearchField"
 import {
@@ -47,6 +53,7 @@ import {
   type Kind,
 } from "./style-kinds"
 import { names } from "./providers"
+import { ManageAssets } from "./assets"
 import "./styles.css"
 
 type View = Kind | "overview"
@@ -98,6 +105,7 @@ export function StyleBook({
     detail ? kindOf(detail) : seed.filter ? "mine" : "overview"
   )
   const [group, setGroup] = useState("")
+  const manageAssets = useContext(ManageAssets)
   const [filter, search] = useState(detail ? "" : seed.filter || "")
   // Where the list was before a style was opened over it.
   const place = useRef(0)
@@ -406,6 +414,9 @@ export function StyleBook({
                                   : "Edit Style…",
                               },
                             ]),
+                        ...(readyMade(s)
+                          ? []
+                          : [{ id: "asset", label: "Create an Asset…" }]),
                         ...(!s.builtin && (projects.length || s.project)
                           ? [
                               {
@@ -433,6 +444,8 @@ export function StyleBook({
                       if (result === "use") insertStyle(s)
                       if (result === "open") open()
                       if (result === "edit") edit(s)
+                      if (result === "asset")
+                        manageAssets({ create: true, style: s })
                       if (result === "trash") confirmTrash(s)
                       if (
                         result?.startsWith("move:") &&
