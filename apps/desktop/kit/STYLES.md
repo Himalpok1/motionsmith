@@ -4,7 +4,7 @@ Written by `kit-styles.mjs`. Use the names exactly as they are here.
 
 ## Looks
 
-How a part is drawn, lit and moves. Read `KIT/looks/NAME/look.md` and `example.html` before you use one.
+How a part is drawn, lit and moves. Run `looks show NAME` before you use one.
 
 ### Screen
 
@@ -92,7 +92,7 @@ Finished scenes that take your words. Add them with `shots add NAME`.
 
 ### Numbers
 
-- BigCount: One huge number counts up.
+- BigCount: One huge number counts up, with a line above and what it means below.
 - BarRise: Bars grow and the largest one stands out.
 - LineClimb: A line draws itself while its value counts along.
 - DonutShare: Shares of a whole fill a ring.

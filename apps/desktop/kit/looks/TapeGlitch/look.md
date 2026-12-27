@@ -11,4 +11,4 @@ Screen text: Space Mono 700 in capitals: PLAY with a triangle, a counter that ru
 Type: one large title in Archivo Black, white, with the colour split. Nothing else competes with it.
 Motion: the picture starts with a jump of 2 or 3 frames, then holds steady with a tiny horizontal tremble. Strong glitches are rare, 3 to 6 frames long, and land on a cut or a beat: slices of the picture slip sideways and snap back. Rolling bars cover scene changes.
 
-A working example of this look is in the studio kit at looks/TapeGlitch/example.html. Read it for the technique, then design a new composition for the actual subject instead of reusing its layout or words.
+Run `looks show TapeGlitch` first: it prints how this look moves, with code. A working example is in the studio kit at looks/TapeGlitch/example.html. Take the technique from them, then design a new composition for the actual subject instead of reusing its layout or words.

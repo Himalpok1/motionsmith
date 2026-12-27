@@ -10,4 +10,4 @@ Edges: bend every shape with an SVG turbulence filter (displacement 30 to 60px a
 Type: EB Garamond 700, large and quiet, in dark blue-grey, on clean paper or a very pale wash.
 Motion: a wash grows from a drop at its centre to its full shape in 1 to 1.6s on outQuart. Light washes first, dark ones last. Fine details are drawn with a thin brush line at the end. Nothing slides, spins or bounces. To change scene, let clean water flood the paper from one side.
 
-A working example of this look is in the studio kit at looks/Watercolour/example.html. Read it for the technique, then design a new composition for the actual subject instead of reusing its layout or words.
+Run `looks show Watercolour` first: it prints how this look moves, with code. A working example is in the studio kit at looks/Watercolour/example.html. Take the technique from them, then design a new composition for the actual subject instead of reusing its layout or words.

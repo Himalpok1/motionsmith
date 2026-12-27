@@ -96,39 +96,63 @@ function Field({
   name,
   value,
   step,
+  multiline,
   change,
 }: {
   name: string
   value: string | number
   step?: number
+  multiline?: boolean
   change: (value: string) => void
 }) {
+  const shared = {
+    defaultValue: value,
+    onFocus: (e: React.FocusEvent<HTMLInputElement | HTMLTextAreaElement>) =>
+      e.currentTarget.select(),
+    onBlur: (e: React.FocusEvent<HTMLInputElement | HTMLTextAreaElement>) => {
+      const next = e.currentTarget.value
+      if (step && !next) e.currentTarget.value = String(value)
+      else if (next !== String(value)) {
+        change(next)
+        e.currentTarget.value = String(value)
+      }
+    },
+  }
+  const onKeyDown = (
+    e: React.KeyboardEvent<HTMLInputElement | HTMLTextAreaElement>
+  ) => {
+    if (e.nativeEvent.isComposing) return
+    // Lines matter to a shot, so there Shift and Return starts a new one.
+    if (
+      e.key === "Escape" ||
+      (e.key === "Enter" && !(multiline && e.shiftKey))
+    ) {
+      e.preventDefault()
+      if (e.key === "Escape") e.currentTarget.value = String(value)
+      e.currentTarget.blur()
+    }
+  }
   return (
     <label>
       {name}
-      <input
-        key={value}
-        type={step ? "number" : "text"}
-        step={step}
-        defaultValue={value}
-        onFocus={(e) => e.currentTarget.select()}
-        onKeyDown={(e) => {
-          if (e.nativeEvent.isComposing) return
-          if (e.key === "Escape" || e.key === "Enter") {
-            e.preventDefault()
-            if (e.key === "Escape") e.currentTarget.value = String(value)
-            e.currentTarget.blur()
-          }
-        }}
-        onBlur={(e) => {
-          const next = e.currentTarget.value
-          if (step && !next) e.currentTarget.value = String(value)
-          else if (next !== String(value)) {
-            change(next)
-            e.currentTarget.value = String(value)
-          }
-        }}
-      />
+      {/* A one-line box would join the lines, even without an edit. */}
+      {multiline ? (
+        <textarea
+          key={value}
+          aria-label={name}
+          rows={Math.min(String(value).split("\n").length + 1, 6)}
+          onKeyDown={onKeyDown}
+          {...shared}
+        />
+      ) : (
+        <input
+          key={value}
+          type={step ? "number" : "text"}
+          step={step}
+          onKeyDown={onKeyDown}
+          {...shared}
+        />
+      )}
     </label>
   )
 }
@@ -170,6 +194,7 @@ function Inspector({
         <Field
           name="Text"
           value={clip.text}
+          multiline={!!clip.shot}
           change={(text) => adjust({ text })}
         />
       )}

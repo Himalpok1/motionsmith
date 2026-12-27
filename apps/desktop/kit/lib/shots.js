@@ -118,7 +118,10 @@
     // caption. What the viewer sees is drawn beside them.
     const shadow = host.attachShadow({ mode: "open" })
     const style = document.createElement("style")
-    style.textContent = `:host{position:absolute;left:0;top:0;width:${W}px;height:${H}px;margin:0;pointer-events:none}*{box-sizing:border-box;margin:0}div,svg,img{position:absolute;display:block}span{display:inline-block}.flow,.flow div{position:relative}svg{overflow:visible}`
+    // The page's own text settings would move or restyle the shot's words.
+    const plain = `text-align:left;text-transform:none;letter-spacing:normal;word-spacing:normal;line-height:normal;font-style:normal;font-weight:400;white-space:normal;text-indent:0;text-shadow:none`
+      .replace(/(;|$)/g, "!important$1")
+    style.textContent = `:host{position:absolute;left:0;top:0;width:${W}px;height:${H}px;margin:0;pointer-events:none;${plain}}*{box-sizing:border-box;margin:0}div,svg,img{position:absolute;display:block}span{display:inline-block}.flow,.flow div{position:relative}svg{overflow:visible}`
     shadow.append(style)
     const frame = document.createElement("div")
     frame.style.cssText = "inset:0;overflow:hidden"
@@ -130,11 +133,14 @@
     const bg = color("bg", "#f3efe6")
     const ink = color("ink", inkOn(bg))
     const accent = color("accent", "#e63322")
+    // Checks read the colour of the words in the page, which nobody sees.
+    host.style.color = ink
     const font = host.getAttribute("data-font") || "Inter"
     const real = number(host, "data-duration", shot.usual)
     const pace = Math.min(1, real / shot.usual)
     const refit = []
     const c = {
+      host,
       lines: host.textContent
         .split("\n")
         .map((line) => line.trim())
@@ -711,37 +717,68 @@
   define("BigCount", 3, (c) => {
     const stage = c.stage()
     const value = figure(c.lines[0])
-    const middle = H * (tall ? 0.46 : 0.44)
+    // The count can start from a number that means something.
+    const from = number(c.host, "data-from", value.value * 0.08)
+    const words = c.lines.slice(1).join(" ")
+    // The line above, the number and the words below share the height.
+    const story = H / W > 1.5
+    const first = tall ? H * 0.155 : 84 * u
+    const lead = c.title
+      ? c.type(
+          stage,
+          c.title,
+          `left:${px(M)};top:${px(first)};white-space:normal;line-height:1.05;`
+        )
+      : null
+    if (lead) c.wrap(lead, W - 2 * M, 116 * u, 88 * u)
+    const line = H * (words ? (story ? 0.5 : tall ? 0.62 : 0.74) : story ? 0.56 : 0.82)
+    const top = lead ? first + 146 * u : tall ? H * 0.155 : 90 * u
+    const room = line - 50 * u - top
     const el = c.type(
       stage,
       value.show(value.value),
-      `left:${px(M * 0.9)};top:${px(middle)};line-height:.86;letter-spacing:.01em;font-variant-numeric:tabular-nums;color:${c.pop}`
+      `left:${px(M * 0.9)};top:${px(top + room / 2)};line-height:.86;letter-spacing:.01em;font-variant-numeric:tabular-nums;color:${c.pop}`
     )
-    c.fit(el, W - 1.9 * M, (tall ? 520 : 640) * u)
+    // Text is measured as it is now, so leave room for a longer first number.
+    const longest = [value.value, from]
+      .map((v) => value.show(v))
+      .sort((a, b) => b.length - a.length)[0]
+    el.textContent = longest
+    c.fit(el, W - 1.9 * M, Math.min((tall ? 520 : 640) * u, room / 0.86))
     const track = c.add(
       stage,
       "div",
-      `left:${px(M)};right:${px(M)};top:${px(tall ? H * 0.62 : H * 0.79)};height:${px(12 * u)};background:${c.rule}`
+      `left:${px(M)};right:${px(M)};top:${px(line)};height:${px(12 * u)};background:${c.rule}`
     )
     const bar = c.add(
       track,
       "div",
       `inset:0;background:${c.ink};transform-origin:left`
     )
-    const note = c.add(
+    const note = c.type(
       stage,
-      "div",
-      `left:${px(M)};top:${px((tall ? H * 0.62 : H * 0.79) + 44 * u)};width:${px(W - 2 * M)};font-size:${px(54 * u)};line-height:1.2;font-weight:700;color:${c.ink};${c.body}`,
-      c.lines.slice(1).join(" ")
+      words,
+      `left:${px(M)};top:${px(line + 44 * u)};white-space:normal;line-height:1.08;`
     )
+    // Under a story, apps draw their own buttons and captions.
+    const floor = story ? 1248 * u : H - 70 * u
+    c.wrap(note, W - 2 * M, floor - line - 44 * u, 104 * u)
     // A percentage fills that much of the line.
     const full = /%/.test(value.text) ? clamp(value.value / 100) : 1
+    const begin = /%/.test(value.text)
+      ? clamp(from / 100)
+      : Math.min(1, Math.abs(from / value.value) || 0)
     return (t) => {
       const p = out(part(t, 0, c.duration * 0.55))
-      el.textContent = value.show(value.value * mix(0.08, 1, p))
+      el.textContent = value.show(mix(from, value.value, p))
       el.style.transform = `translateY(-50%) scale(${mix(0.9, 1, p)})`
       el.style.transformOrigin = "left"
-      bar.style.transform = `scaleX(${p * full})`
+      bar.style.transform = `scaleX(${mix(begin, full, p)})`
+      if (lead) {
+        const q = out(part(t, -0.25, 0.7))
+        lead.style.transform = move((q - 1) * 80 * u, 0)
+        lead.style.opacity = mix(0.2, 1, q)
+      }
       const k = out(part(t, 0.35, 0.6))
       note.style.transform = move(0, (1 - k) * 40 * u)
       note.style.opacity = k

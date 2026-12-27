@@ -33,7 +33,7 @@ Written by \`kit-styles.mjs\`. Use the names exactly as they are here.
 
 ## Looks
 
-How a part is drawn, lit and moves. Read \`KIT/looks/NAME/look.md\` and \`example.html\` before you use one.
+How a part is drawn, lit and moves. Run \`looks show NAME\` before you use one.
 
 ${grouped(await looks())}
 

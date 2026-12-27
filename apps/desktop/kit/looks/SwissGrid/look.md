@@ -10,4 +10,4 @@ Type: Inter 900 for display, tight tracking (-0.05em), 220px or larger. Inter 40
 Layout: one dominant element fills at least half of the frame. Leave a large empty area on purpose. Use thick rules and flat circles, no shadows, gradients or rounded cards.
 Motion: elements travel along one axis at a time and lock onto the grid. Mask text and slide it up from its baseline. Entrances 0.5 to 0.8s on outExpo, staggered 50 to 80ms. Hold finished layouts for at least 1.2s. Cut between layouts by moving the whole grid, not by fading.
 
-A working example of this look is in the studio kit at looks/SwissGrid/example.html. Read it for the technique, then design a new composition for the actual subject instead of reusing its layout or words.
+Run `looks show SwissGrid` first: it prints how this look moves, with code. A working example is in the studio kit at looks/SwissGrid/example.html. Take the technique from them, then design a new composition for the actual subject instead of reusing its layout or words.

@@ -11,4 +11,4 @@ Thread: fill shapes with short lines side by side, 8px thick with round ends, sl
 Type: Nunito 900 at 280px and up, filled with a striped thread pattern. Keep words short. Smaller text sits on a sewn-on label.
 Motion: stitches appear one by one in sewing order, stems before leaves, leaves before petals. Letters are sewn from left to right in steps. A border of running stitch goes round the frame for the whole shot. A finished stitch never moves. To change scene, slide the whole cloth on to a fresh part.
 
-A working example of this look is in the studio kit at looks/Stitch/example.html. Read it for the technique, then design a new composition for the actual subject instead of reusing its layout or words.
+Run `looks show Stitch` first: it prints how this look moves, with code. A working example is in the studio kit at looks/Stitch/example.html. Take the technique from them, then design a new composition for the actual subject instead of reusing its layout or words.

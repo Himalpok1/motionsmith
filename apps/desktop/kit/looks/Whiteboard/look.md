@@ -11,4 +11,4 @@ Type: Nunito 700 through the same filter. Big words, few of them. Boxes, arrows,
 Layout: read from left to right, one idea at a time. Leave a third of the board free for the next thought.
 Motion: strokes are drawn in a natural order at the speed of a hand, 0.25 to 0.5s each. Words are wiped on from left to right. Something important gets circled in red after it is said, never before. To clear, an eraser block sweeps across. Nothing pops, fades or slides.
 
-A working example of this look is in the studio kit at looks/Whiteboard/example.html. Read it for the technique, then design a new composition for the actual subject instead of reusing its layout or words.
+Run `looks show Whiteboard` first: it prints how this look moves, with code. A working example is in the studio kit at looks/Whiteboard/example.html. Take the technique from them, then design a new composition for the actual subject instead of reusing its layout or words.

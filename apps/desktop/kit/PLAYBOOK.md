@@ -7,13 +7,13 @@ How to make a motion graphics video that looks designed. Read it once before you
 Write `edit/plan.md` with:
 
 - **Point:** the one thing the viewer should remember, in one sentence.
-- **Look:** a named look in `KIT/looks/` or the user's style. Read its `look.md` and `example.html`. If nobody chose one, pick the look that suits the subject and say which one you picked. This is the main look. Write down 3 to 5 colours, 1 or 2 fonts, and the kind of movement.
+- **Look:** a named look in `KIT/looks/` or the user's style. Run `looks show NAME` for it, or use the show_look tool. If nobody chose one, pick the look that suits the subject and say which one you picked. This is the main look. Write down 3 to 5 colours, 1 or 2 fonts, and the kind of movement.
 - **Parts:** the two to five parts of the video. Fill in this form for each one, with every line. See "Mix styles by part".
 
   ```
   Part, and what it does:
   Looks compared, and the one that fits best because:
-  How things appear and move in that look, from its look.md:
+  How things appear and move in that look, from `looks show NAME`:
   Closest ready-made shots, and which scene uses one, or why none fits:
   What carries over into the next part:
   ```
@@ -34,7 +34,7 @@ Rules for the plan:
 
 ### Mix styles by part
 
-A video doesn't have to stay in one style. Plan it part by part, and give each part the style that says it best. `KIT/STYLES.md` lists every look, shot, effect and format with what it is good for. Read the whole file while you plan, then read the `look.md` and `example.html` of each look you choose.
+A video doesn't have to stay in one style. Plan it part by part, and give each part the style that says it best. `KIT/STYLES.md` lists every look, shot, effect and format with what it is good for. Read the whole file while you plan, then run `looks show NAME` for each look you choose (or use the show_look tool). It prints how the look moves, its colours and code that does it. Read all of it, without cutting lines. The program is on your PATH, or at `KIT/bin/looks`. For more, read `KIT/looks/NAME/look.md` and `example.html`.
 
 - **Ask what each part does.** It may tell what happened, explain how something works, prove a point, give a feeling or ask for something. Compare at least three looks for each part, from different groups, and take the one that belongs to this subject, not the first one that would do.
 - **Look for a ready-made shot as well.** A number, a comparison, steps, dates, a quote, a list, a screen or a last line often has one. Give it to the scenes where its form says more than a drawing would. A video of 15 seconds or more made from graphics has at least one, unless the user wants everything drawn. The way a format handles a job can serve one part too, such as DataStory for the numbers. Effects need footage of a person.
@@ -43,7 +43,7 @@ A video doesn't have to stay in one style. Plan it part by part, and give each p
 - **Give a look time to be seen.** Stay in it for at least 3 seconds, and change only where the subject changes. A new look on every shot is a showreel of styles, not a video.
 - **Something stays the same everywhere:** one accent colour, one headline font, the same margins, and the subject with the same shape and colour. Take the drawing, material, light and movement from the other look, and put the video's accent and headline font into it. If its own type is what makes the look, use that for small words and keep the headline font for the large ones.
 - **Join the parts.** Carry a shape, a colour or a direction from the last frame of one look into the first frame of the next, or cover the change with a transition shot.
-- **Move the way each look moves.** Its `look.md` says how. If things draw, print or build themselves there, the first frame of a scene already shows a large part of that under way, and the rest follows. It is never empty, and never finished. Read the script in `example.html`, not only the picture.
+- **Move the way each look moves.** `looks show NAME` says how, and its code is there to use with your own subject. If things draw, print or build themselves there, the first frame of a scene already shows a large part of that under way, and the rest follows. It is never empty, and never finished.
 - **Vary more than the look.** Change the size, camera, density and the way things enter from part to part, also inside one look.
 
 Keep one look for the whole video when the user asks for that or names exactly one look, and in a video under 8 seconds. Then vary the shots, effects and movement instead. If the user names several, use each where it fits best. If a brand or a website sets the colours and the font, keep them in every look. A rule about colours, fonts or layout in the format you follow comes before this section. Over the user's own footage, titles and labels share one look, and full-screen cutaways can be drawn in their own, with the same colours and fonts.
@@ -89,7 +89,7 @@ Write a storyboard instead of `edit/plan.md` when the user asks for one, wants a
 - `say` is read aloud exactly as written. Write for the ear: short sentences, one idea each, 5 to 20 words a scene. Speech runs at about 2.5 words a second, so 30 seconds is about 70 words. The first line earns attention and the last one lands the point.
 - Spell things the way they should sound. Leave out stage directions, emoji, headings and symbols such as →.
 - `show` says what is on screen, what moves and the few words that appear. Don't put the whole sentence on screen: show what the voice can't.
-- `look` at the top is the main look: the exact name of a folder in `KIT/looks/` or of the user's style. Read its `look.md` before you write `show`, so the scenes suit it.
+- `look` at the top is the main look: the exact name of a folder in `KIT/looks/` or of the user's style. Run `looks show NAME` before you write `show`, so the scenes suit it.
 - `look` in a scene is for a scene in another look. Leave it out where the main look goes on. Scenes next to each other in the same part share one.
 - Before you write the scenes, think through the form for **Parts** above. Its answers become `look`, `use` and the end of `show`, which says what carries over into the next part.
 - `use` in a scene names the ready-made shots, effects or formats it is made with, by their exact names in `KIT/STYLES.md`, four at most. Leave it out for a scene you draw yourself. The user sees both as pictures and can change them.
@@ -127,17 +127,18 @@ Forty-two finished scenes are ready to use: titles, words, numbers, ideas, scree
 shots list
 shots add TitleSlam --text "MAKE|IT|MOVE" --bg "#101418" --ink "#ffffff" --accent "#38e08b" --font Outfit
 shots add BarRise --title "Visits this week" --text "Mon: 12|Tue: 19|Wed: 31"
+shots add BigCount --title "Riders in the city" --text "84%|ride at least once a week" --from 40 --look Blueprint
 shots add ShapeWipe --at 2
 shots add TitleSlam --id title-slam-1 --text "NEW|WORDS"
 shots remove bar-rise-1
 ```
 
 - Use one when its form fits what the scene has to say, such as numbers, steps, a quote, a comparison or a screen. Build the scene yourself when the subject needs its own picture. The strongest videos mix both: two or three ready-made shots around scenes made only for this subject. Don't make a whole video of ready-made shots unless the user asked for that or wants a fast draft.
-- Set the colours and font of the look on the first shot. The next ones take them over. For a font from section 2, give its exact name. In a video with several looks, a shot takes over the colours of the shot before it, even from another look, so give `--bg`, `--ink`, `--accent` and `--font` on the first shot after every change.
+- Set the colours and font of the look on the first shot. The next ones take them over. For a font from section 2, give its exact name. In a video with several looks, a shot takes over the colours of the shot before it, even from another look, so say which look it is in on the first shot after every change: `--look Blueprint` takes that look's colours and font. Add `--accent` and `--font` to keep those of the video, or give all four with `--bg` and `--ink`.
 - Without `--at`, a shot follows the last scene and the video grows to fit. With a storyboard, use each scene's `start` and `duration` from `edit/voiceover.json` as `--at` and `--for`, and add `--no-sound` if the sound hides a word.
 - A transition covers a cut. Its middle hides the frame, so start a 1 second one 0.5s before the cut. Add it last, and use one or two in a video.
 - Don't use the same shot twice in one video, or two charts in a row.
-- To change words or length, edit the element's text or `data-duration`. One line of text is one item. Don't put other elements inside it.
+- To change words or length, edit the element's text or `data-duration`. One line of text is one item. Don't change the video's copy of `edit/lib/shots.js`: adding a shot replaces it. Don't put other elements inside it.
 - For pictures, copy the file into the video's folder and give its path as a line. Without one, PhoneTilt and BrowserScroll show a plain drawing. Tell the user that they can send a screenshot.
 - They work beside your own scenes and timeline in the same `index.html`.
 
@@ -368,10 +369,10 @@ Sound effects make motion feel solid. They are in `KIT/sfx/`: whoosh, transition
 
 ## 5. Check, look, fix
 
-1. Check the composition: use the check_composition tool, or run `hyperframes check . --json`. Fix every error. You can ignore `nested_structure_needs_subcomposition`. Checks and snapshots open Chrome, which a sandbox blocks. In a sandbox, ask to run `hyperframes check` and `hyperframes snapshot` outside it from the start, both in one command. Errors that say local media was "blocked by CORS policy" come from checking inside a sandbox. The video is fine, so ignore them and don't report them.
+1. Check the composition: use the check_composition tool, or run `hyperframes check . --json`. Fix every error. You can ignore `nested_structure_needs_subcomposition`. A warning that something isn't spinning about its own centre is fine where the look turns things on a corner or a hinge, such as Bauhaus. Checks and snapshots open Chrome, which a sandbox blocks. In a sandbox, ask to run `hyperframes check` and `hyperframes snapshot` outside it from the start, both in one command. Errors that say local media was "blocked by CORS policy" come from checking inside a sandbox. The video is fine, so ignore them and don't report them.
 2. Look at the whole video: use the look_at_frames tool without times, or run `hyperframes snapshot . --frames 17 -o edit/frames` and open every `contact-sheet` image. Go through it frame by frame. Is the title already showing in the first frame? Is any frame empty? Do three frames in a row look the same before the final hold? Is the headline in the same place in every scene? Did what you planned to carry over between parts really do so?
 3. Look closely at the moments that matter: use look_at_frames with times, or `--at 0,1.2,2.8 --no-end`. Include a moment inside each transition.
-4. Judge them like a demanding art director. Is anything cut off, overlapping, too small, low in contrast, empty or misaligned? Do two shots look the same? Hold each part against the `look.md` of its look: are its material, its movement and its small details there, or only its colours? If there are several, do the accent colour, the headline font and the subject still make it one video?
+4. Judge them like a demanding art director. Is anything cut off, overlapping, too small, low in contrast, empty or misaligned? Do two shots look the same? Run `looks show NAME` again for each look and hold its part against the rules and the line "Check in your frames": are its material, its movement and its small details there, or only its colours? If there are several, do the accent colour, the headline font and the subject still make it one video?
 5. Name the three weakest things and fix them. Then look at the whole video again. Stop when what is left is a matter of taste. After the last change, check the composition once more.
 
 If you can't view images, say so in your reply and rely on the check.

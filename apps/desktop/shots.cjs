@@ -101,11 +101,23 @@ async function add(
     background,
     ink,
     font,
+    from,
+    look,
     id,
     sound = true,
   }
 ) {
   const shot = find(name)
+  // A look brings its colours and font. Values given beside it win.
+  if (look) {
+    const { bg, ...rest } = await require("./looks.cjs").palette(look)
+    background ??= bg
+    ink ??= background === bg ? rest.ink : undefined
+    accent ??= rest.accent
+    font ??= rest.font
+  }
+  if (from !== undefined && !Number.isFinite(from))
+    throw Error("Give from as a plain number, such as 40.")
   const cutFile = await open(dir)
   const { stage, all, clips } = cutFile
   const old =
@@ -213,6 +225,7 @@ async function add(
     return track
   }
   const heading = title ?? replaced?.attrs["data-title"]
+  const first = from ?? replaced?.attrs["data-from"]
   const pad = "\n      "
   const track = row(0)
   const attributes = [
@@ -227,6 +240,7 @@ async function add(
     `data-accent="${colors.accent}"`,
     `data-font="${face}"`,
     ...(heading ? [`data-title="${escape(heading)}"`] : []),
+    ...(first !== undefined ? [`data-from="${escape(String(first))}"`] : []),
   ]
   let block = `${pad}<div ${attributes.join(" ")}>${lines.map(escape).join("\n")}</div>`
   if (sound && shot.sound) {
@@ -336,10 +350,10 @@ async function remove(dir, id) {
 }
 
 const usage = `shots list
-shots add NAME [--text "ONE|TWO"] [--at SECONDS] [--for SECONDS] [--title "…"] [--bg "#f3efe6"] [--ink "#111114"] [--accent "#e63322"] [--font "Inter"] [--id ID] [--no-sound] [--video FOLDER]
+shots add NAME [--text "ONE|TWO"] [--at SECONDS] [--for SECONDS] [--title "…"] [--from NUMBER] [--look NAME] [--bg "#f3efe6"] [--ink "#111114"] [--accent "#e63322"] [--font "Inter"] [--id ID] [--no-sound] [--video FOLDER]
 shots remove ID [--video FOLDER]
 
-Separate lines of text with |. Without --at, a shot follows the last one. Colours and font carry over from the shot before. Adding with an existing --id replaces that shot.`
+Separate lines of text with |. Without --at, a shot follows the last one. --look takes the colours and font of a motion look. Without it, they carry over from the shot before. Adding with an existing --id replaces that shot.`
 
 const describe = () =>
   catalogue
@@ -359,6 +373,8 @@ async function command(args) {
     ink: "ink",
     accent: "accent",
     font: "font",
+    from: "from",
+    look: "look",
     id: "id",
     video: "video",
   }
@@ -370,7 +386,7 @@ async function command(args) {
       options[names[flag]] = rest[++i]
     else throw Error(`Unknown option ${rest[i]}.\n${usage}`)
   }
-  for (const key of ["at", "duration"])
+  for (const key of ["at", "duration", "from"])
     if (options[key] !== undefined) options[key] = Number(options[key])
   const dir = resolve(options.video || ".")
   return action === "remove"

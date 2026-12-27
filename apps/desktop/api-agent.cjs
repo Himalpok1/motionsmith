@@ -205,6 +205,14 @@ const definitions = {
     label: ["Bash", () => ({ command: "beats cut" })],
     writes: true,
   },
+  show_look: {
+    description:
+      "Show how a motion look moves: its rules, colours, font and code that does it. Use it for every look before you plan or build a part in that look, and follow it.",
+    input: object({ name: text("Name of the look, for example Blueprint.") }, [
+      "name",
+    ]),
+    label: ["Bash", () => ({ command: "looks show" })],
+  },
   add_shot: {
     description:
       "Add a ready-made scene to a motion graphics video: titles, charts, steps, screens, transitions and an end card. It draws the scene, updates index.html and makes the video longer. Without a start it follows the last scene. Colours and font carry over from the scene before. Shots:\n" +
@@ -228,7 +236,14 @@ const definitions = {
           minimum: 0.5,
           description: "Length in seconds. Leave out for the usual length.",
         },
-        title: text("Heading above charts, steps and lists."),
+        title: text("Heading above charts, steps, lists and a big number."),
+        from: {
+          type: "number",
+          description: "BigCount only: the number its count starts from.",
+        },
+        look: text(
+          "Name of a motion look, for its colours and font. Values given beside it win."
+        ),
         background: text("Background as six hex digits, such as #f3efe6."),
         ink: text("Text colour as six hex digits."),
         accent: text("Main colour as six hex digits."),
@@ -768,6 +783,7 @@ function createTools({ files, sees, signal }) {
       const dir = await files.video(video)
       return report(await cut(dir, { ...options, signal }))
     },
+    show_look: ({ name }) => require("./looks.cjs").show(name),
     async add_shot({ video = ".", ...options }) {
       const dir = await files.video(video)
       const { text } = await require("./shots.cjs").add(dir, options)

@@ -11,4 +11,4 @@ Type: Nunito 700 through the same filter, at least 100px for headings and 48px f
 Layout: words on one side, one large drawing on the other. A wooden ledge at the bottom edge is enough of a room.
 Motion: words are wiped on from left to right at the speed of a hand, about 0.4s a word. Draw lines in the order a person would, at 0.6 to 0.9s for each part. Underline or circle the answer last. To clear the board, wipe a soft smudge across it. Nothing fades, bounces or floats.
 
-A working example of this look is in the studio kit at looks/Chalkboard/example.html. Read it for the technique, then design a new composition for the actual subject instead of reusing its layout or words.
+Run `looks show Chalkboard` first: it prints how this look moves, with code. A working example is in the studio kit at looks/Chalkboard/example.html. Take the technique from them, then design a new composition for the actual subject instead of reusing its layout or words.

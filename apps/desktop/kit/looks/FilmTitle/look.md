@@ -11,4 +11,4 @@ Texture: moving film grain at low strength, changing 12 times a second from a fi
 Type: Outfit 400 or EB Garamond 400 capitals, 90 to 120px, with very wide spacing between the letters. One line at a time, centred. Keep it clear of the bright part of the picture.
 Motion: one slow camera push for the whole shot. Near layers grow more than far ones. Letters surface from a slight blur in a loose order over 1.5 to 2s, and the line grows by a few percent while it stands. Hold it for at least 1.5s. Cut to black between titles. Nothing bounces and nothing moves fast.
 
-A working example of this look is in the studio kit at looks/FilmTitle/example.html. Read it for the technique, then design a new composition for the actual subject instead of reusing its layout or words.
+Run `looks show FilmTitle` first: it prints how this look moves, with code. A working example is in the studio kit at looks/FilmTitle/example.html. Take the technique from them, then design a new composition for the actual subject instead of reusing its layout or words.

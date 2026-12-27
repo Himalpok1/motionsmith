@@ -11,4 +11,4 @@ Layout: weight in one corner, space in the opposite one. Never centre and never 
 Type: EB Garamond 400, few words, well spaced. A vertical line of two to four Chinese or Japanese characters is welcome only if you are sure of their meaning.
 Motion: slow. A stroke is painted in one breath, 0.8 to 1.4s, fast at the start and slower at the end. Hills bleed upward out of the mist. The seal is pressed last. After that hold still for at least 1.5 seconds. No cuts faster than 3 seconds.
 
-A working example of this look is in the studio kit at looks/InkWash/example.html. Read it for the technique, then design a new composition for the actual subject instead of reusing its layout or words.
+Run `looks show InkWash` first: it prints how this look moves, with code. A working example is in the studio kit at looks/InkWash/example.html. Take the technique from them, then design a new composition for the actual subject instead of reusing its layout or words.

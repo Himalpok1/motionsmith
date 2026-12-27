@@ -11,4 +11,4 @@ Depth: pieces close to the cloth are sharp. Those further back are larger, paler
 Type: Playfair Display 700, cut out of a dark banner so it shines, or set in black on the glow.
 Motion: a hand is moving them. Puppets enter from the sides, walk with a small rocking step, tilt from their stick and turn by flipping flat. Scenery slides in on rails. The lamp swings a little. Scenes change when the lamp dims and comes back.
 
-A working example of this look is in the studio kit at looks/ShadowTheatre/example.html. Read it for the technique, then design a new composition for the actual subject instead of reusing its layout or words.
+Run `looks show ShadowTheatre` first: it prints how this look moves, with code. A working example is in the studio kit at looks/ShadowTheatre/example.html. Take the technique from them, then design a new composition for the actual subject instead of reusing its layout or words.

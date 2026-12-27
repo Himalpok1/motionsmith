@@ -11,4 +11,4 @@ Truth: for a real place, draw the shapes the user gives you, or say clearly that
 Type: Inter 700. The title sits on a solid block at the edge, at least 100px. Place names are 44 to 50px with a pale outline so they stay readable over lines.
 Motion: the camera starts close to the first stop and pulls out as the journey goes on. The line, the traveller at its tip and the camera share one time and one easing, so they never come apart. A stop pops up when the traveller reaches it. Move at one steady walking pace with a pause at each stop. End with the whole route in view.
 
-A working example of this look is in the studio kit at looks/TrailMap/example.html. Read it for the technique, then design a new composition for the actual subject instead of reusing its layout or words.
+Run `looks show TrailMap` first: it prints how this look moves, with code. A working example is in the studio kit at looks/TrailMap/example.html. Take the technique from them, then design a new composition for the actual subject instead of reusing its layout or words.

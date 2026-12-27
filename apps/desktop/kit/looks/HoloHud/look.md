@@ -11,4 +11,4 @@ Lines: 1.5 to 3px at 1080p, with one soft glow layer below them. Add faint horiz
 Type: JetBrains Mono 700 for labels, at least 30px, and one large number in Inter 700. Every label says something true about the subject. Never fill space with nonsense code.
 Motion: rings unwind from a point at different speeds and directions, then keep turning slowly. Readouts type on after their line arrives, and numbers count to their value. One scanning plane passes over the subject. A single 2 frame flicker at the start is enough.
 
-A working example of this look is in the studio kit at looks/HoloHud/example.html. Read it for the technique, then design a new composition for the actual subject instead of reusing its layout or words.
+Run `looks show HoloHud` first: it prints how this look moves, with code. A working example is in the studio kit at looks/HoloHud/example.html. Take the technique from them, then design a new composition for the actual subject instead of reusing its layout or words.

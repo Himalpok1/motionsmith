@@ -11,4 +11,4 @@ Cards: words sit on a black card inside a thin double border with small corner o
 Pictures: flat silhouettes and simple stage scenery, or the user's own footage in black and white at slightly faster speed.
 Motion: 16 pictures a second, so quantise time. The frame weaves by 1 or 2px. Scenes open and close with an iris on the thing that matters. No other transition, no modern easing.
 
-A working example of this look is in the studio kit at looks/SilentFilm/example.html. Read it for the technique, then design a new composition for the actual subject instead of reusing its layout or words.
+Run `looks show SilentFilm` first: it prints how this look moves, with code. A working example is in the studio kit at looks/SilentFilm/example.html. Take the technique from them, then design a new composition for the actual subject instead of reusing its layout or words.

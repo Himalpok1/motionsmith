@@ -11,4 +11,4 @@ Light: one large soft key from the upper left, a hemisphere fill, a warm rim and
 Type: Nunito 900 as large HTML text layered over the canvas, in the clay colour that stands out most from the background.
 Motion: objects drop, squash and settle. Calculate position from time with a damped bounce, stretch on the way down and flatten on contact while keeping volume. Turn slowly afterwards. Hide each object until its drop starts, or its shadow gives it away. There is no physics engine: give every object its own landing place and check that none pass through each other or the floor. The camera moves on one slow arc.
 
-A working example of this look is in the studio kit at looks/SoftClay/example.html. Read it for the technique, then design a new composition for the actual subject instead of reusing its layout or words.
+Run `looks show SoftClay` first: it prints how this look moves, with code. A working example is in the studio kit at looks/SoftClay/example.html. Take the technique from them, then design a new composition for the actual subject instead of reusing its layout or words.
