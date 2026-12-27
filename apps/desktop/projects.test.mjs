@@ -158,7 +158,7 @@ test("threads share the cut but keep independent history across moves and stale 
   // It stays in the list, marked, so its readable messages can be recovered.
   const [kept] = damaged.records.get(id).video.threads
   assert.deepEqual(kept.damaged, { line: 1, count: 1 })
-  assert.deepEqual(kept.messages, [])
+  assert.match(kept.messages[0].text, /can’t be read/)
 })
 
 test("media from any thread can travel from unfiled to another project independently", async (t) => {
