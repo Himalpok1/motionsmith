@@ -1,7 +1,9 @@
 const fs = require("node:fs/promises")
 const { join } = require("node:path")
 const { randomUUID } = require("node:crypto")
+const { dirname } = require("node:path")
 const { freeze } = require("./history.cjs")
+const { inputs, complete } = require("./inputs.cjs")
 const {
   clone,
   atomic,
@@ -16,6 +18,9 @@ async function variation(library, id) {
     source.dir,
     await fs.readFile(join(source.dir, "index.html"), "utf8")
   )
+  // Built-in shots and effects keep their engines and data in separate files.
+  const used = await inputs(source.dir, html)
+  complete(used)
   const { title, project, messages } = source.video
   const next = randomUUID()
   const parent = join(await library.ensureProject(project), "Videos")
@@ -44,6 +49,12 @@ async function variation(library, id) {
           await clone(join(src, file.name), join(dest, file.name))
       }
     }
+    for (const name of used.files) {
+      await fs.mkdir(dirname(join(dir, name)), { recursive: true })
+      // A folder of assets came over whole.
+      if (!(await fs.lstat(join(dir, name)).catch(() => null)))
+        await clone(join(source.dir, name), join(dir, name))
+    }
     const assets = videoAssets(source.video).filter(
       (a) => !a.range && !a.scope && !a.quote
     )
@@ -66,6 +77,11 @@ async function variation(library, id) {
       provider: messages.at(-1)?.provider,
     }
     await atomic(join(dir, "index.html"), html)
+    // Look at the copy itself before it shows up in the library.
+    const copied = await inputs(dir, html)
+    complete(copied)
+    if (copied.files.join("\n") !== used.files.join("\n"))
+      throw Error("The copy isn’t complete. The original is unchanged.")
     await atomic(join(dir, "video.json"), meta)
     await atomic(join(dir, "conversation.jsonl"), JSON.stringify(seed) + "\n")
     await fs.rename(dir, target)

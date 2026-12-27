@@ -1,0 +1,201 @@
+import assert from "node:assert/strict"
+import { randomUUID } from "node:crypto"
+import { promises as fs } from "node:fs"
+import { createRequire } from "node:module"
+import { tmpdir } from "node:os"
+import { dirname, join } from "node:path"
+import test from "node:test"
+
+const require = createRequire(import.meta.url)
+const { Projects, atomic } = require("./projects.cjs")
+const { inputs, revisionOf } = require("./inputs.cjs")
+const { identify, renders, publish } = require("./export-cache.cjs")
+const { variation } = require("./variations.cjs")
+const { timeline } = require("./timeline.cjs")
+const { capture, snapshot, history, restoreFiles } = require("./history.cjs")
+
+async function folder(t) {
+  const dir = await fs.mkdtemp(join(tmpdir(), "motionsmith-trust-"))
+  t.after(() => fs.rm(dir, { recursive: true, force: true }))
+  return dir
+}
+async function put(dir, files) {
+  for (const [name, text] of Object.entries(files)) {
+    await fs.mkdir(dirname(join(dir, name)), { recursive: true })
+    await fs.writeFile(join(dir, name), text)
+  }
+}
+const stage = (inside = "") =>
+  '<div data-composition-id="stage" data-duration="6" data-width="640" data-height="360">' +
+  inside +
+  "</div>"
+// The same tags the kit writes when a shot and an effect are used.
+const shot =
+  '<script src="edit/lib/shots/BigCount.js"></script><link rel="stylesheet" href="edit/lib/shots/shots.css">'
+const effect = '<script src="edit/lib/effects/PunchIn.js"></script>'
+
+async function cut(t, html, files) {
+  const root = await folder(t)
+  const library = await new Projects(root).open()
+  const id = randomUUID()
+  const parent = await library.ensureProject("Weekly")
+  const dir = join(parent, "Videos", "Original")
+  await put(dir, { "index.html": html, ...files })
+  await atomic(join(dir, "video.json"), { id, title: "Original" })
+  await atomic(
+    join(dir, "conversation.jsonl"),
+    JSON.stringify({ text: "Brief", assets: [], role: "user" }) + "\n"
+  )
+  library.records.set(id, {
+    dir,
+    video: {
+      id,
+      project: "Weekly",
+      title: "Original",
+      duration: 6,
+      messages: [{ text: "Brief", assets: [], role: "user" }],
+    },
+  })
+  return { library, id, dir }
+}
+
+const kit = {
+  "edit/lib/shots/BigCount.js": "window.BigCount = 1",
+  "edit/lib/shots/shots.css": ".shot{background:url(../paper.svg)}",
+  "edit/lib/paper.svg": "<svg/>",
+  "edit/lib/effects/PunchIn.js": "window.PunchIn = 1",
+}
+for (const [name, tags, wanted] of [
+  ["neither a shot nor an effect", "", []],
+  [
+    "a shot",
+    shot,
+    [
+      "edit/lib/paper.svg",
+      "edit/lib/shots/BigCount.js",
+      "edit/lib/shots/shots.css",
+    ],
+  ],
+  ["an effect", effect, ["edit/lib/effects/PunchIn.js"]],
+  ["a shot and an effect", shot + effect, Object.keys(kit).sort()],
+])
+  test(`a variation with ${name} works without the original`, async (t) => {
+    const { library, id, dir } = await cut(t, stage(tags), kit)
+    const copy = await variation(library, id)
+    const made = library.records.get(copy.id).dir
+    await fs.rm(dir, { recursive: true })
+    const { files, missing } = await inputs(
+      made,
+      await fs.readFile(join(made, "index.html"), "utf8")
+    )
+    assert.deepEqual(missing, [])
+    assert.deepEqual([...files].sort(), wanted)
+    for (const file of wanted)
+      assert.equal(await fs.readFile(join(made, file), "utf8"), kit[file])
+  })
+
+test("a variation names the file that is missing and leaves the original", async (t) => {
+  const { "edit/lib/shots/BigCount.js": _, ...rest } = kit
+  const { library, id, dir } = await cut(t, stage(shot), rest)
+  const before = library.records.size
+  await assert.rejects(variation(library, id), /BigCount\.js/)
+  assert.equal(library.records.size, before)
+  assert.equal(
+    await fs.readFile(join(dir, "index.html"), "utf8"),
+    stage(shot)
+  )
+  assert.deepEqual(await fs.readdir(dirname(dir)), ["Original"])
+})
+
+test("changing only a linked file makes the finished video out of date", async (t) => {
+  const dir = await folder(t)
+  await put(dir, { "index.html": stage(shot), ...kit })
+  const html = stage(shot)
+  const revision = await revisionOf(dir, html)
+  const first = await identify(dir, "1")
+
+  // Talking about a video, looking at frames and unrelated notes don't count.
+  await put(dir, {
+    "conversation.jsonl": "hello",
+    "video.json": "{}",
+    "edit/frames/a.png": "picture",
+    "edit/notes.txt": "nothing",
+  })
+  assert.deepEqual(await identify(dir, "1"), first)
+  assert.equal(await revisionOf(dir, html), revision)
+  assert.notEqual((await identify(dir, "2")).key, first.key)
+
+  await put(dir, { "edit/lib/shots/shots.css": ".shot{color:red}" })
+  assert.notEqual((await identify(dir, "1")).key, first.key)
+  assert.notEqual(await revisionOf(dir, html), revision)
+  await put(dir, {
+    "edit/lib/shots/shots.css": kit["edit/lib/shots/shots.css"],
+  })
+  assert.deepEqual(await identify(dir, "1"), first)
+})
+
+test("an earlier version comes back with the files it was made from", async (t) => {
+  const dir = await folder(t)
+  const html = stage(shot)
+  await put(dir, { "index.html": html, ...kit })
+  await snapshot(dir, "agent", await capture(dir, html))
+  await put(dir, { "edit/lib/shots/shots.css": ".shot{color:red}" })
+  const [saved] = await history(dir)
+  await restoreFiles(dir, saved)
+  assert.equal(
+    await fs.readFile(join(dir, "edit/lib/shots/shots.css"), "utf8"),
+    kit["edit/lib/shots/shots.css"]
+  )
+})
+
+test("changes made in one go are undone in one go", async (t) => {
+  const dir = await folder(t)
+  const html = stage(
+    '<p id="a" data-start="0" data-track-index="1" data-duration="2">One</p>' +
+      '<p id="b" data-start="3" data-track-index="1" data-duration="2">Two</p>'
+  )
+  await put(dir, { "index.html": html })
+  const record = { dir, video: { duration: 6, messages: [] } }
+  const { revision, clips } = await timeline(record)
+  const changes = clips.map((c, n) => ({ ...c, text: "New " + n }))
+  // One bad change stops all of them.
+  await assert.rejects(
+    timeline(record, {
+      revision,
+      action: "batch",
+      changes: [changes[0], { ...changes[1], start: -1 }],
+    })
+  )
+  assert.equal(await fs.readFile(join(dir, "index.html"), "utf8"), html)
+  await timeline(record, { revision, action: "batch", changes })
+  const edited = await timeline(record)
+  assert.deepEqual(
+    edited.clips.map((c) => c.text),
+    ["New 0", "New 1"]
+  )
+  await timeline(record, { revision: edited.revision, action: "undo" })
+  assert.equal(await fs.readFile(join(dir, "index.html"), "utf8"), html)
+  assert.equal((await timeline(record)).canUndo, false)
+})
+
+test("finished videos are kept by version, and a chosen file is replaced whole", async (t) => {
+  const dir = await folder(t)
+  const store = renders(join(dir, "renders"))
+  const key = "a".repeat(64)
+  assert.equal(await store.find(key), null)
+  const tmp = await store.temporary()
+  await fs.writeFile(tmp, "video")
+  const kept = await store.keep(key, tmp)
+  assert.equal(await store.find(key), kept)
+  assert.equal(await store.find("b".repeat(64)), null)
+  const chosen = join(dir, "mine.mp4")
+  await fs.writeFile(chosen, "older")
+  await publish(kept, chosen)
+  assert.equal(await fs.readFile(chosen, "utf8"), "video")
+  // Editing the exported copy elsewhere never reaches the kept one.
+  await fs.writeFile(chosen, "changed")
+  assert.equal(await fs.readFile(kept, "utf8"), "video")
+  await assert.rejects(publish(join(dir, "gone.mp4"), chosen))
+  assert.equal(await fs.readFile(chosen, "utf8"), "changed")
+  assert.deepEqual((await fs.readdir(dir)).sort(), ["mine.mp4", "renders"])
+})

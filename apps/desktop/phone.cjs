@@ -27,15 +27,21 @@ const { actions } = require("./phone-actions.cjs")
 
 const usualPort = 47615
 const codeLife = 10 * 60 * 1000
-const day = 24 * 60 * 60 * 1000
 const maxUpload = 20 * 1024 ** 3
+// Room the Mac keeps for itself, and how long an unsent file waits.
+const spare = 2 * 1024 ** 3
+const uploadLife = 3 * 24 * 60 * 60 * 1000
+// What this side can do. The iPhone app compares it with what it needs, so an
+// older half says which one to update instead of failing in odd ways.
+const bridge = 2
 const digest = (text) => createHash("sha256").update(text).digest("hex")
 const uuid = /^[a-f0-9-]{36}$/i
 
 class Refused extends Error {
-  constructor(status, message) {
+  constructor(status, message, code) {
     super(message)
     this.status = status
+    this.code = code
   }
 }
 
@@ -142,12 +148,16 @@ async function phone({
   const { call, jobs } = desk
   const folder = join(app.getPath("userData"), "phone")
   const file = join(folder, "phone.json")
-  const movies = join(folder, "movies")
   const uploadFolder = join(folder, "uploads")
   const saved = await fs
     .readFile(file, "utf8")
     .then(JSON.parse)
     .catch(() => ({}))
+  const build = {
+    version: app.getVersion(),
+    build: require("./package.json").build ?? "development",
+    bridge,
+  }
   const settings = {
     enabled: saved.enabled === true,
     port: Number.isInteger(saved.port) ? saved.port : testing ? 0 : usualPort,
@@ -171,14 +181,21 @@ async function phone({
   const revisions = new Map()
   let revision = 1
   let libraryRevision = 1
+  // The last change that wasn't about a single video.
+  let wholeRevision = 1
+  // Pages on the phone that only care about one of these watch its number.
+  const parts = { media: 0, styles: 0, settings: 0 }
+  const outcomes = new Map()
   const waiting = new Set()
-  function touch(id, library = true) {
+  function touch(id, library = true, part) {
     revision++
+    if (part) parts[part] = revision
     if (library) {
       libraryRevision = revision
       if (id) revisions.set(id, revision)
+      else wholeRevision = revision
     }
-    for (const wake of waiting) wake()
+    for (const wake of [...waiting]) wake()
   }
   let blocker
   function stayAwake() {
@@ -190,7 +207,21 @@ async function phone({
       blocker = undefined
     }
   }
-  listen((id, state) => {
+  listen((id, state, part) => {
+    if (part && part !== "library") return touch(undefined, false, part)
+    // Files in a message join the project's media.
+    if (!state || state.created || state.conversation) parts.media = revision + 1
+    if (state?.exporting) outcomes.delete(id)
+    else if (state?.exportError || state?.exported || state?.ready)
+      outcomes.set(id, {
+        state: !state.exportError
+          ? "ready"
+          : state.exportError === "Export cancelled"
+            ? "cancelled"
+            : "failed",
+        message: state.exportError,
+        at: Date.now(),
+      })
     const error = state?.error ?? state?.exportError ?? state?.processingError
     if (error && error !== "Stopped" && error !== "Export cancelled")
       errors.set(id, { threadId: state.threadId, message: error })
@@ -203,6 +234,7 @@ async function phone({
       !state.named &&
       !state.preview &&
       !state.exported &&
+      !state.ready &&
       !state.released &&
       !error
     touch(id, !quiet)
@@ -225,7 +257,18 @@ async function phone({
   const hasCut = (v) =>
     Boolean(v.duration && v.revision && v.revision !== v.generated)
 
-  async function overview(knownLibrary) {
+  // The rows that changed since the phone last looked, if that says it all.
+  function newer(known) {
+    const [from, number] = (known ?? "").split(":")
+    return from === boot && Number(number) >= wholeRevision
+      ? Number(number)
+      : undefined
+  }
+  const exportState = (job) => ({
+    state: job.waiting ? "queued" : job.preparing ? "preparing" : "rendering",
+    percent: job.percent ?? 0,
+  })
+  async function overview(knownLibrary, patches) {
     const all = await library()
     const chosen = preferences()
     const tag = boot + ":" + libraryRevision
@@ -235,6 +278,9 @@ async function phone({
       mac: hostname().replace(/\.local$/i, ""),
       addresses: addresses(),
       port: server?.address()?.port,
+      app: build,
+      root: digest(all.root).slice(0, 16),
+      parts,
       ready: !!chosen,
       agent: chosen && {
         provider: chosen.provider,
@@ -253,10 +299,49 @@ async function phone({
       ),
       errors: Object.fromEntries(errors),
       recordings: Object.fromEntries(recordings),
+      exports: {
+        ...Object.fromEntries(outcomes),
+        ...Object.fromEntries(
+          [...jobs]
+            .filter(([, job]) => job.state.exporting)
+            .map(([id, job]) => [id, exportState(job.state)])
+        ),
+      },
     }
     if (knownLibrary === tag) return state
     const archived = new Set(chosen?.archived ?? [])
     const hidden = new Set(chosen?.archivedProjects ?? [])
+    const row = (v) => ({
+      ...pick(v, [
+        "id",
+        "title",
+        "project",
+        "time",
+        "duration",
+        "width",
+        "height",
+        "revision",
+      ]),
+      cut: hasCut(v),
+      archived:
+        archived.has(v.id) || hidden.has(all.pools.get(v.project)?.key),
+      changed: boot + ":" + (revisions.get(v.id) ?? 0),
+    })
+    const since = patches ? newer(knownLibrary) : undefined
+    if (since !== undefined) {
+      const ids = [...revisions]
+        .filter(([, changed]) => changed > since)
+        .map(([id]) => id)
+      return {
+        ...state,
+        patch: {
+          videos: ids.flatMap((id) =>
+            all.records.has(id) ? [row(all.records.get(id).video)] : []
+          ),
+          removed: ids.filter((id) => !all.records.has(id)),
+        },
+      }
+    }
     return {
       ...state,
       projects: [...all.pools]
@@ -266,22 +351,7 @@ async function phone({
       archivedProjects: [...all.pools]
         .filter(([name, pool]) => name && hidden.has(pool.key))
         .map(([name]) => name),
-      videos: all.list().videos.map((v) => ({
-        ...pick(v, [
-          "id",
-          "title",
-          "project",
-          "time",
-          "duration",
-          "width",
-          "height",
-          "revision",
-        ]),
-        cut: hasCut(v),
-        archived:
-          archived.has(v.id) || hidden.has(all.pools.get(v.project)?.key),
-        changed: boot + ":" + (revisions.get(v.id) ?? 0),
-      })),
+      videos: all.list().videos.map(row),
     }
   }
 
@@ -289,20 +359,28 @@ async function phone({
     const since = url.searchParams.get("since")
     if (since === boot + ":" + revision)
       await new Promise((resolve) => {
+        // The socket stays open for the next request, so nothing may be left
+        // on it when this one is answered.
+        const { socket } = request
+        let soon
         const finish = () => {
           clearTimeout(limit)
+          clearTimeout(soon)
           waiting.delete(wake)
-          request.off("close", finish)
+          socket.off("close", finish)
           resolve()
         }
         // Replies arrive a few letters at a time. Gather them up.
-        let soon
         const wake = () => (soon ??= setTimeout(finish, 250))
-        const limit = setTimeout(finish, 25000)
+        const limit = setTimeout(finish, testing ? 1500 : 25000)
         waiting.add(wake)
-        request.socket.once("close", finish)
+        socket.once("close", finish)
+        if (socket.destroyed) finish()
       })
-    return overview(url.searchParams.get("library"))
+    return overview(
+      url.searchParams.get("library"),
+      url.searchParams.has("patch")
+    )
   }
 
   async function detail(id, threadId = id) {
@@ -310,9 +388,10 @@ async function phone({
     const { video } = record
     const thread = threadFor(video, threadId)
     if (!thread) throw new Refused(404, "That thread is no longer on the Mac.")
-    const movie = jobs.has(id)
-      ? null
-      : await desk.lastExport(id, "-phone").catch(() => null)
+    const movie =
+      jobs.has(id) || !hasCut(video)
+        ? null
+        : await desk.rendered(id).catch(() => null)
     const board = await call("storyboard", id).catch(() => null)
     return {
       id,
@@ -324,7 +403,8 @@ async function phone({
         title: threadTitle(t),
       })),
       messages: thread.messages.map(shownMessage),
-      movie: movie?.current ? movie.key : undefined,
+      movie: movie?.key,
+      agent: shownAgent(agentFor(id, thread)),
       // What the timeline can use, once each.
       footage: [
         ...new Map(
@@ -362,19 +442,48 @@ async function phone({
     }
   }
 
-  // The model and permissions are the ones chosen on the Mac.
-  function agentFor(thread) {
+  // The model a thread uses is decided here, once, the way the window does it:
+  // what was picked for the thread, then who answered last, then the default.
+  function agentFor(id, thread) {
     const chosen = preferences()
     if (!chosen)
       throw new Refused(503, "Motionsmith is still starting. Try again.")
-    const last = thread?.messages.findLast((m) => m.provider)?.provider
-    const same = !last || last === chosen.provider || last === "api"
+    const { permissions, agents = {} } = chosen
+    const address = id && (thread.id === id ? id : `thread/${id}/${thread.id}`)
+    const picked = agents.threads?.[address]
+    if (picked) return { ...picked, permissions }
+    const last = thread?.messages.at(-1)?.provider
+    const provider = agentNames.includes(last) ? last : chosen.provider
+    const usual = agents.providers?.[provider]
+    if (usual) return { ...usual, permissions }
+    const same = provider === chosen.provider
     return {
-      provider: same || !agentNames.includes(last) ? chosen.provider : last,
+      provider,
       model: same ? chosen.model : "",
+      label: same ? (chosen.labels?.[chosen.model] ?? chosen.model) : "",
       effort: same ? (chosen.reasoning?.effort ?? "") : "",
-      permissions: chosen.permissions,
+      permissions,
     }
+  }
+  const shownAgent = ({ provider, model, label, effort }) => ({
+    provider,
+    slug: model,
+    model: label || model,
+    effort,
+  })
+  // What someone read before they tapped Send is what has to answer.
+  function agreed(body, agent) {
+    const { agent: seen } = body
+    if (
+      seen &&
+      (seen.provider !== agent.provider || (seen.slug ?? "") !== agent.model)
+    )
+      throw new Refused(
+        409,
+        "The model for this thread was changed on your Mac. Check it, then send again.",
+        "agent"
+      )
+    return agent
   }
   const ask = (id, { provider, permissions, model, effort }, threadId) =>
     call("ask", id, provider, permissions, model, effort, threadId)
@@ -395,23 +504,72 @@ async function phone({
         note: typeof note === "string" ? note.slice(0, 2000) : "",
       }
       const id = randomUUID()
-      if (upload.asset) return { ...upload.asset, ...use, id }
+      // A style, a moment or another video keeps its own description.
+      if (upload.asset)
+        return {
+          ...upload.asset,
+          ...(upload.asset.media || upload.asset.download || upload.asset.mime
+            ? use
+            : {}),
+          id,
+        }
       sources[id] = { path: upload.path }
       return { id, name: upload.name, mime: upload.mime, ...use }
     })
-    const finish = async () => {
-      for (const name of names) {
-        const upload = uploads.get(name)
-        uploads.delete(name)
-        if (upload?.path) await fs.rm(upload.path, { force: true })
-      }
+    const targets = names.flatMap((name) => uploads.get(name).targets ?? [])
+    const finish = () => release(names)
+    return { sources, assets, finish, targets }
+  }
+  // Files wait in a folder with a note beside each, so a restart of the Mac app
+  // doesn't lose what someone is still writing about.
+  const noteOf = (token) => join(uploadFolder, token + ".json")
+  async function remember(token, upload) {
+    uploads.set(token, { ...upload, time: Date.now() })
+    await fs.mkdir(uploadFolder, { recursive: true, mode: 0o700 })
+    await atomic(noteOf(token), { ...uploads.get(token), path: undefined })
+  }
+  async function release(tokens) {
+    for (const token of tokens) {
+      if (!uuid.test(token)) continue
+      uploads.delete(token)
+      await fs.rm(join(uploadFolder, token), { force: true })
+      await fs.rm(noteOf(token), { force: true })
     }
-    return { sources, assets, finish }
+  }
+  const arriving = new Set()
+  async function sweepUploads() {
+    await release(
+      [...uploads]
+        .filter(([, u]) => Date.now() - u.time > uploadLife)
+        .map(([token]) => token)
+    )
+    // Parts of files that never finished.
+    for (const name of await fs.readdir(uploadFolder).catch(() => [])) {
+      const token = name.replace(/\.json$/, "")
+      if (!uploads.has(token) && !arriving.has(token))
+        await fs.rm(join(uploadFolder, name), { force: true })
+    }
+  }
+  async function loadUploads() {
+    for (const name of await fs.readdir(uploadFolder).catch(() => [])) {
+      const token = name.replace(/\.json$/, "")
+      if (!name.endsWith(".json") || !uuid.test(token)) continue
+      const note = await fs
+        .readFile(join(uploadFolder, name), "utf8")
+        .then(JSON.parse)
+        .catch(() => null)
+      if (!note || !Number.isFinite(note.time)) continue
+      const path = join(uploadFolder, token)
+      if (!note.asset && !(await fs.lstat(path).catch(() => null))?.isFile())
+        continue
+      uploads.set(token, note.asset ? note : { ...note, path })
+    }
+    await sweepUploads()
   }
   // Something the Mac fetched itself, such as a video from a link.
-  attachments.keep = (asset) => {
+  attachments.keep = async (asset, targets) => {
     const token = randomUUID()
-    uploads.set(token, { asset })
+    await remember(token, { asset, targets })
     return token
   }
   // Styles, saved assets, library media, moments and other videos that a
@@ -508,16 +666,64 @@ async function phone({
     return text
   }
 
-  async function create(body) {
+  // A phone that lost its connection asks again with the same number. The
+  // number is saved with the message, so the answer is the same even after a
+  // restart, and only a step that never happened is done.
+  const running = new Map()
+  const begun = new Set()
+  function once(request, find, work) {
+    if (!uuid.test(request ?? "")) return work()
+    if (!running.has(request)) {
+      const result = (async () => (await find()) ?? work())()
+      running.set(request, result)
+      const done = () => running.delete(request)
+      result.then(done, done)
+    }
+    return running.get(request)
+  }
+  async function begin(id, agent, threadId, request) {
+    await ask(id, agent, threadId)
+    if (request) begun.add(request)
+  }
+  // Saved, but the agent never heard about it.
+  async function resume(id, thread, request) {
+    if (
+      begun.has(request) ||
+      jobs.has(id) ||
+      thread.messages.at(-1)?.request !== request
+    )
+      return
+    await begin(id, agentFor(id, thread), thread.id, request)
+  }
+  const requestOf = (body) =>
+    typeof body.request === "string" && uuid.test(body.request)
+      ? body.request
+      : undefined
+
+  const create = (body) =>
+    once(
+      requestOf(body),
+      async () => {
+        const all = await library()
+        for (const { video } of all.records.values())
+          if (video.messages[0]?.request === body.request) {
+            await resume(video.id, video, body.request)
+            return { id: video.id }
+          }
+      },
+      () => make(body)
+    )
+  async function make(body) {
     const all = await library()
     const text = written(body)
     const project = typeof body.project === "string" ? body.project : ""
     if (project && !all.pools.has(project))
       throw new Refused(404, "That project is no longer on the Mac.")
-    const agent = agentFor()
+    const agent = agreed(body, agentFor())
     const added = await mentions(body)
-    const { sources, assets, finish } = attachments(body.uploads)
+    const { sources, assets, finish, targets } = attachments(body.uploads)
     assets.push(...added.assets)
+    for (const target of targets) added.targets.add(target)
     const id = randomUUID()
     const video = await call(
       "save",
@@ -532,6 +738,7 @@ async function phone({
             provider: agent.provider,
             text,
             assets,
+            request: requestOf(body),
             step: body.plan === true ? "storyboard" : undefined,
             brief:
               typeof body.brief === "string" && body.brief
@@ -545,7 +752,7 @@ async function phone({
     )
     await finish()
     progress(id, { created: video, released: true })
-    await ask(id, agent, id)
+    await begin(id, agent, id, requestOf(body))
     name(id, id, agent)
     return { id }
   }
@@ -562,7 +769,21 @@ async function phone({
       .catch(() => {})
   }
 
-  async function send(id, body, step) {
+  const send = (id, body, step) =>
+    once(
+      requestOf(body),
+      async () => {
+        const { video } = await recordOf(id)
+        const thread = [video, ...(video.threads ?? [])].find((t) =>
+          t.messages.some((m) => m.request === body.request)
+        )
+        if (!thread) return
+        await resume(id, thread, body.request)
+        return { id, threadId: thread.id }
+      },
+      () => deliver(id, body, step)
+    )
+  async function deliver(id, body, step) {
     const all = await library()
     const record = await recordOf(id)
     const fresh = body.newThread === true
@@ -573,8 +794,15 @@ async function phone({
     if (!thread) throw new Refused(404, "That thread is no longer on the Mac.")
     const text = written(body)
     const added = await mentions(body)
-    const { sources, assets, finish } = attachments(body.uploads)
+    const {
+      sources,
+      assets,
+      finish,
+      targets: kept,
+    } = attachments(body.uploads)
     assets.push(...added.assets)
+    for (const target of kept)
+      if (all.records.has(target)) added.targets.add(target)
     added.targets.delete(id)
     // A follow-up keeps working on the videos that were chosen before.
     const last = thread.messages.findLast((m) => m.role !== "assistant")
@@ -585,6 +813,7 @@ async function phone({
       text,
       assets,
       step,
+      request: requestOf(body),
       ...(targets?.length && { targets }),
     }
     const job = jobs.get(id)
@@ -592,22 +821,23 @@ async function phone({
       if (!job.deliver || job.state.threadId !== threadId)
         throw new Refused(409, "This video is busy. Wait for it to finish.")
       const { inputId } = job.state
-      const deliver = (mode) =>
+      const pass = (mode) =>
         job.deliver({ id, inputId, message, mode }, sources)
       // Like on the Mac, the agent hears it now if it can, or next.
       const sent =
         (body.mode !== "queue" &&
-          (await deliver("steer").catch(() => false))) ||
-        (await deliver("queue"))
+          (await pass("steer").catch(() => false))) ||
+        (await pass("queue"))
       if (!sent)
         throw new Refused(
           409,
           "The agent is just starting or finishing. Try again in a moment."
         )
+      if (message.request) begun.add(message.request)
       await finish()
-      return { id }
+      return { id, threadId }
     }
-    const agent = agentFor(thread)
+    const agent = agreed(body, agentFor(id, thread))
     const messages = [
       ...thread.messages,
       { ...message, role: "user", provider: agent.provider },
@@ -640,12 +870,23 @@ async function phone({
       conversation: threadFor(next, threadId).messages,
       released: true,
     })
-    await ask(id, agent, threadId)
+    await begin(id, agent, threadId, message.request)
     return { id, threadId }
   }
 
+  const approved = new Set()
   async function approveStoryboard(id, body) {
-    await recordOf(id)
+    const { video } = await recordOf(id)
+    const request = requestOf(body)
+    // It is being recorded, or the video was already asked for.
+    if (
+      request &&
+      (approved.has(request) ||
+        [video, ...(video.threads ?? [])].some((t) =>
+          t.messages.some((m) => m.request === request)
+        ))
+    )
+      return { id }
     if (jobs.has(id) || recordings.has(id))
       throw new Refused(409, "This video is busy. Wait for it to finish.")
     const show = (done, total) => {
@@ -653,6 +894,7 @@ async function phone({
       touch(id, false)
     }
     errors.delete(id)
+    if (request) approved.add(request)
     show(0, 0)
     stayAwake()
     // Recording can take minutes, so the phone follows it as a change.
@@ -666,10 +908,13 @@ async function phone({
             {
               text: "Make the video from this storyboard.",
               threadId: body.threadId,
+              request,
             },
             "build"
           )
+        else approved.delete(request)
       } catch (error) {
+        approved.delete(request)
         errors.set(id, {
           threadId: body.threadId ?? id,
           message: error.message,
@@ -683,7 +928,8 @@ async function phone({
     return { id }
   }
 
-  async function upload(request, url) {
+  const gigabytes = (n) => (n / 1024 ** 3).toFixed(1) + " GB"
+  async function upload(request, url, device) {
     const size = Number(request.headers["content-length"])
     if (!(size > 0)) throw new Refused(411, "That file is empty.")
     if (size > maxUpload) throw new Refused(413, "That file is too large.")
@@ -694,6 +940,15 @@ async function phone({
     const token = randomUUID()
     const path = join(uploadFolder, token)
     await fs.mkdir(uploadFolder, { recursive: true, mode: 0o700 })
+    await sweepUploads()
+    const { bavail, bsize } = await fs.statfs(uploadFolder)
+    const free = Math.max(0, bavail * bsize - spare)
+    if (size > free)
+      throw new Refused(
+        507,
+        `Your Mac has ${gigabytes(free)} free for this, and the file is ${gigabytes(size)}. Make some space, then add it again.`
+      )
+    arriving.add(token)
     try {
       await pipeline(
         request,
@@ -703,15 +958,18 @@ async function phone({
         throw new Refused(400, "The upload was cut short.")
     } catch (error) {
       await fs.rm(path, { force: true })
+      arriving.delete(token)
       throw error
     }
-    uploads.set(token, {
+    await remember(token, {
       path,
+      owner: device.id,
       name: given && !given.startsWith(".") ? given : "From iPhone",
       mime: /^[\w.+-]+\/[\w.+-]+$/.test(mime)
         ? mime
         : "application/octet-stream",
     })
+    arriving.delete(token)
     return { upload: token }
   }
 
@@ -772,18 +1030,32 @@ async function phone({
   async function makeMovie(id) {
     const { video } = await recordOf(id)
     if (!hasCut(video)) throw new Refused(409, "There is no video yet.")
-    if (jobs.has(id))
+    const job = jobs.get(id)
+    // The Mac is making it already. The phone gets that one when it's done.
+    if (job?.state.exporting) return { id, state: "following" }
+    if (job)
       throw new Refused(409, "This video is busy. Wait for it to finish.")
-    await fs.mkdir(movies, { recursive: true, mode: 0o700 })
-    await desk.exportTo(id, join(movies, id + ".mp4"), "-phone")
-    return { id }
+    outcomes.delete(id)
+    await desk.exportTo(id)
+    return { id, state: "started" }
   }
-  async function movie(id, request) {
+  // The phone says which version it wants, and gets that one or none.
+  async function movie(id, url, request) {
     await recordOf(id)
-    const last = await desk.lastExport(id, "-phone")
-    if (!last) throw new Refused(404, "Prepare the video first.")
-    return streamMedia(
-      last.path,
+    const wanted = url.searchParams.get("key") || undefined
+    if (wanted && !/^[a-f0-9]{64}$/.test(wanted))
+      throw new Refused(400, "Motionsmith couldn’t read that.")
+    const found = await desk.rendered(id, wanted)
+    if (!found)
+      throw new Refused(
+        wanted ? 409 : 404,
+        wanted
+          ? "The video has changed since then. Make it again."
+          : "Prepare the video first.",
+        "version"
+      )
+    const reply = await streamMedia(
+      found.path,
       new Request("https://mac/", {
         method: request.method,
         headers: request.headers.range
@@ -791,6 +1063,8 @@ async function phone({
           : undefined,
       })
     )
+    reply.headers.set("ETag", `"${found.key}"`)
+    return reply
   }
 
   async function pair(body) {
@@ -819,7 +1093,7 @@ async function phone({
     })
     await store()
     update()
-    return { token, mac: hostname().replace(/\.local$/i, "") }
+    return { token, mac: hostname().replace(/\.local$/i, ""), app: build }
   }
 
   async function json(request) {
@@ -844,6 +1118,7 @@ async function phone({
     tell,
     attachments,
     touch,
+    uploads,
   })
   async function act(name, body) {
     if (!Object.hasOwn(can, name)) throw new Refused(404, "Not found.")
@@ -853,6 +1128,7 @@ async function phone({
     } catch (error) {
       if (error instanceof Refused) throw error
       // A slip in the code says nothing useful to a person.
+      if (error.conflict) throw new Refused(409, error.message, "conflict")
       const ours = error.constructor === Error && !error.code
       if (!ours) console.error(error)
       throw new Refused(
@@ -889,10 +1165,18 @@ async function phone({
     const key = digest(token)
     const device = token && settings.devices.find((d) => d.key === key)
     if (!device)
-      throw new Refused(401, "This iPhone is no longer connected to the Mac.")
+      throw new Refused(
+        401,
+        "This iPhone is no longer connected to the Mac.",
+        "revoked"
+      )
     device.seen = Date.now()
     if (at === "GET changes") return changes(url, request)
-    if (at === "POST uploads") return upload(request, url)
+    if (at === "POST uploads") return upload(request, url, device)
+    if (at === "DELETE uploads") {
+      await release([path[1] ?? ""])
+      return {}
+    }
     if (at === "GET thumb") return thumb(path[1], path[2])
     if (at === "GET media") return media(request, path.slice(1), url)
     if (at === "POST call" && path.length === 2)
@@ -908,7 +1192,7 @@ async function phone({
       if (!action)
         return detail(id, url.searchParams.get("thread") || undefined)
       if (action === "poster") return poster(id)
-      if (action === "movie") return movie(id, request)
+      if (action === "movie") return movie(id, url, request)
     }
     if (method === "POST") {
       const body = await json(request)
@@ -922,7 +1206,10 @@ async function phone({
       if (action === "retry") {
         const { video } = await recordOf(id)
         const threadId = body.threadId ?? id
-        await ask(id, agentFor(threadFor(video, threadId)), threadId)
+        const thread = threadFor(video, threadId)
+        if (!thread)
+          throw new Refused(404, "That thread is no longer on the Mac.")
+        await ask(id, agentFor(id, thread), threadId)
         return {}
       }
       if (action === "approve") {
@@ -952,7 +1239,10 @@ async function phone({
     } catch (error) {
       if (!(error instanceof Refused)) console.error(error)
       result = Response.json(
-        { error: error.message || "Something went wrong on the Mac." },
+        {
+          error: error.message || "Something went wrong on the Mac.",
+          ...(error instanceof Refused && error.code && { code: error.code }),
+        },
         { status: error.status ?? 500 }
       )
       // Don't read the rest of a file that was refused.
@@ -1039,6 +1329,9 @@ async function phone({
   async function forget(id) {
     settings.devices = settings.devices.filter((d) => d.id !== id)
     await store()
+    await release(
+      [...uploads].filter(([, u]) => u.owner === id).map(([token]) => token)
+    )
     // Ends what the phone still has open. Others connect again by themselves.
     setTimeout(() => server?.closeAllConnections(), 200)
     update()
@@ -1090,17 +1383,17 @@ async function phone({
     update()
   }
 
-  // Nothing waits for these after a restart.
-  await fs.rm(uploadFolder, { recursive: true, force: true })
-  for (const name of await fs.readdir(movies).catch(() => [])) {
-    const path = join(movies, name)
-    const info = await fs.stat(path).catch(() => null)
-    if (info && Date.now() - info.mtimeMs > 7 * day)
-      await fs.rm(path, { force: true })
-  }
+  await loadUploads()
+  setInterval(() => void sweepUploads().catch(console.error), 3600000).unref()
+  // Earlier versions kept a second copy of every finished video here.
+  await fs.rm(join(folder, "movies"), { recursive: true, force: true })
   if (settings.enabled) await start()
   app.on("will-quit", () => void stop())
   // The window's own settings and archive are part of what a phone shows.
-  return { status, change, touched: () => touch() }
+  return {
+    status,
+    change,
+    touched: (whole) => touch(undefined, whole, "settings"),
+  }
 }
-module.exports = { phone, addresses, workingTitle }
+module.exports = { phone, addresses, workingTitle, bridge }

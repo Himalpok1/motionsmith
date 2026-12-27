@@ -14,7 +14,22 @@ const text = (value, max, label) => {
 const wav = (bytes) =>
   new Response(bytes, { headers: { "Content-Type": "audio/wav" } })
 
-function actions({ desk, recordOf, preferences, tell, attachments, touch }) {
+const { slow } = require("./edits.cjs")
+const { mediaName } = require("./projects.cjs")
+
+// The settings window shows these as words. A phone gets a fixed code.
+const signIn = (status) =>
+  ({ "Signed in": "in", "Sign in": "out" })[status] ?? "unknown"
+
+function actions({
+  desk,
+  recordOf,
+  preferences,
+  tell,
+  attachments,
+  touch,
+  uploads,
+}) {
   const { call, jobs } = desk
   const downloads = new Map()
   const agent = () => {
@@ -24,9 +39,11 @@ function actions({ desk, recordOf, preferences, tell, attachments, touch }) {
     return { provider, model, effort: reasoning?.effort ?? "" }
   }
   // The window keeps its own copy of the library, styles and media.
-  const refresh = (result = {}, id) => {
-    tell("refresh", "")
-    touch(id)
+  // One video is sent on its own. The rest needs the whole library again.
+  const refresh = (result = {}, id, part) => {
+    if (id) tell("refreshVideo", id)
+    else tell("refresh", "")
+    touch(id, true, part)
     return result
   }
   const idle = (id) => {
@@ -111,6 +128,35 @@ function actions({ desk, recordOf, preferences, tell, attachments, touch }) {
     // Messages that wait for the agent's next turn
     queued: async ({ id, index, text: words, change: action }) => {
       const job = jobs.get(id)
+      if (action === "read") {
+        // Everything on the message, so the phone can hold on to it before the
+        // message leaves the queue.
+        const { messages } = job?.thread ?? { messages: [] }
+        const message = messages[messages.length - job?.state.queued + index]
+        if (!(index >= 0) || !message || message.text !== words)
+          throw Error("That message was already sent.")
+        const items = await Promise.all(
+          message.assets.map(async (asset, n) => ({
+            upload: await attachments.keep(
+              asset,
+              n === 0 ? message.targets : undefined
+            ),
+            name: asset.name,
+            mime:
+              asset.mime ??
+              (asset.style
+                ? "motionsmith/style"
+                : asset.range
+                  ? "motionsmith/moment"
+                  : asset.scope
+                    ? "motionsmith/" + asset.scope.kind
+                    : undefined),
+            reference: asset.reference === true,
+            note: asset.note ?? "",
+          }))
+        )
+        return { text: message.text, brief: message.brief ?? "", items }
+      }
       const done = await job?.changeQueued?.({
         inputId: job.state.inputId,
         index,
@@ -121,6 +167,13 @@ function actions({ desk, recordOf, preferences, tell, attachments, touch }) {
       touch(id)
       return {}
     },
+
+    // Files a saved draft still counts on, and which of them are gone.
+    uploads: ({ tokens }) => ({
+      gone: (Array.isArray(tokens) ? tokens : []).filter(
+        (token) => !uploads.has(token)
+      ),
+    }),
 
     // Projects and media
     media: async () => ({ pools: await call("pools") }),
@@ -155,7 +208,7 @@ function actions({ desk, recordOf, preferences, tell, attachments, touch }) {
         sources
       )
       await finish()
-      return refresh({ pools })
+      return refresh({ pools }, undefined, "media")
     },
     changeMedia: async ({ project = "", ids, to, title, copy }) => {
       const pools = await call("changeMedia", project, ids, {
@@ -163,10 +216,14 @@ function actions({ desk, recordOf, preferences, tell, attachments, touch }) {
         ...(title !== undefined && { title }),
         ...(copy === true && { copy }),
       })
-      return refresh({ pools })
+      return refresh({ pools }, undefined, "media")
     },
     trashMedia: async ({ project = "", media }) =>
-      refresh({ pools: await call("trashMedia", project, media) }),
+      refresh(
+        { pools: await call("trashMedia", project, media) },
+        undefined,
+        "media"
+      ),
 
     // Styles
     styles: async () => {
@@ -186,6 +243,8 @@ function actions({ desk, recordOf, preferences, tell, attachments, touch }) {
       const old =
         style.id && (await call("styles")).find((s) => s.id === style.id)
       if (style.id && !old) throw Error("This style is no longer there.")
+      // Compare with the version the phone opened, not with the newest one.
+      const version = style.version === undefined ? old?.version : style.version
       const { sources, assets, finish } = attachments(uploads)
       const title = text(style.title, 60, "name")
       const name =
@@ -197,7 +256,12 @@ function actions({ desk, recordOf, preferences, tell, attachments, touch }) {
       const saved = await call(
         "style",
         {
-          ...(old && { id: old.id, version: old.version, cover: "keep" }),
+          ...(old && {
+            id: old.id,
+            version: version ?? "",
+            exact: true,
+            cover: "keep",
+          }),
           name,
           displayName: title,
           detail: text(style.detail, 100000, "instructions"),
@@ -215,16 +279,16 @@ function actions({ desk, recordOf, preferences, tell, attachments, touch }) {
         sources
       )
       await finish()
-      return refresh({ id: saved?.id })
+      return refresh({ id: saved?.id }, undefined, "styles")
     },
     moveStyle: async ({ id, project }) => {
       await call("changeStyle", id, text(project, 80, "project"))
-      return refresh()
+      return refresh({}, undefined, "styles")
     },
     trashStyle: async ({ id }) => {
       if (typeof id !== "string") throw Error("Choose a style.")
       await call("changeStyle", id, null)
-      return refresh()
+      return refresh({}, undefined, "styles")
     },
     ideas: async ({ id, threadId, fresh }) => {
       await recordOf(id)
@@ -260,7 +324,7 @@ function actions({ desk, recordOf, preferences, tell, attachments, touch }) {
           },
           {}
         )
-      return refresh()
+      return refresh({}, undefined, "styles")
     },
     dismissIdea: async ({ id, key }) => {
       await call("dismissStyleSuggestion", id, key)
@@ -288,14 +352,17 @@ function actions({ desk, recordOf, preferences, tell, attachments, touch }) {
         sources
       )
       await finish()
+      touch(undefined, false, "styles")
       return { id: saved.id }
     },
     trashAsset: async ({ id }) => {
       await call("removeStyleAsset", id)
+      touch(undefined, false, "styles")
       return {}
     },
     restoreAsset: async ({ id }) => {
       await call("restoreStyleAsset", id)
+      touch(undefined, false, "styles")
       return {}
     },
     drawAsset: async (body) => ({
@@ -390,7 +457,7 @@ function actions({ desk, recordOf, preferences, tell, attachments, touch }) {
         typeof edit.revision !== "string"
       )
         throw Error("Motionsmith couldn’t read that.")
-      const effects = edit.action === "effects"
+      const effects = slow(edit)
       const result = await call(effects ? "processClip" : "timeline", id, edit)
       if (!effects)
         progress(id, {
@@ -398,7 +465,11 @@ function actions({ desk, recordOf, preferences, tell, attachments, touch }) {
           preview: result.preview,
           processed: true,
         })
-      return { selectedId: result.selectedId }
+      // The new clips come along, so the phone doesn't have to ask again.
+      return {
+        selectedId: result.selectedId,
+        timeline: await call("timeline", id),
+      }
     },
     peaks: async ({ id, media }) => {
       await recordOf(id)
@@ -437,8 +508,8 @@ function actions({ desk, recordOf, preferences, tell, attachments, touch }) {
       }
     },
     signedIn: async () => ({
-      codex: await desk.authStatus("Codex"),
-      claude: await desk.authStatus("Claude Code"),
+      codex: signIn(await desk.authStatus("Codex")),
+      claude: signIn(await desk.authStatus("Claude Code")),
     }),
     setAgent: ({ provider, model, effort }) => {
       const chosen = preferences()
@@ -465,7 +536,7 @@ function actions({ desk, recordOf, preferences, tell, attachments, touch }) {
       tell("theme", value)
       return {}
     },
-    storage: ({ action, value = "" }) => {
+    storage: ({ action, value = "", ids }) => {
       if (
         ![
           "refresh",
@@ -479,6 +550,13 @@ function actions({ desk, recordOf, preferences, tell, attachments, touch }) {
         ].includes(action)
       )
         throw Error("Unknown request.")
+      if (action === "clear") {
+        // The window wants names with commas between them.
+        if (!Array.isArray(ids) || !ids.every((i) => mediaName.test(i)))
+          throw Error("Choose the downloads to clear.")
+        tell("storage.clear", ids.join(","))
+        return { asked: ids.length }
+      }
       tell("storage." + action, text(value, 20000, "download"))
       return {}
     },
@@ -486,8 +564,8 @@ function actions({ desk, recordOf, preferences, tell, attachments, touch }) {
     link: async ({ url }) => {
       if (!/^https?:\/\/\S+$/i.test(url ?? "")) throw Error("Check the link.")
       const asset = await desk.download(randomUUID(), url)
-      return { upload: attachments.keep(asset), name: asset.name }
+      return { upload: await attachments.keep(asset), name: asset.name }
     },
   }
 }
-module.exports = { actions }
+module.exports = { actions, signIn }

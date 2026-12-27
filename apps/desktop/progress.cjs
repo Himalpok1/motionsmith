@@ -7,8 +7,8 @@ function progress(id, state) {
   for (const listener of listeners) listener(id, state)
 }
 // Something was saved from the window itself, which already knows about it.
-function changed(id) {
-  for (const listener of listeners) listener(id)
+function changed(id, part = "library") {
+  for (const listener of listeners) listener(id, undefined, part)
 }
 const listen = (listener) => listeners.add(listener)
 module.exports = { progress, changed, listen }

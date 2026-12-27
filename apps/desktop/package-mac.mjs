@@ -67,6 +67,18 @@ if (signedRelease) {
     { stdio: ["ignore", "ignore", "inherit"] }
   )
 }
+const buildStamp = () => {
+  const git = (...args) =>
+    execFileSync("git", args, { cwd: root, encoding: "utf8" }).trim()
+  try {
+    return (
+      git("rev-parse", "--short=8", "HEAD") +
+      (git("status", "--porcelain", "--", ".") ? "+" : "")
+    )
+  } catch {
+    return "unknown"
+  }
+}
 const tmp = await mkdtemp(join(tmpdir(), "chop-build-"))
 const releases = resolve(root, "../../release")
 const out = install
@@ -114,6 +126,8 @@ try {
       productName: "Motionsmith",
       main: "main.cjs",
       version,
+      // Says exactly which build this is, here and on a connected iPhone.
+      build: buildStamp(),
       signedRelease,
       dependencies,
     })

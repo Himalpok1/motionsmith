@@ -830,6 +830,11 @@ class Projects {
         mentions: Array.isArray(m.mentions) ? m.mentions : undefined,
         brief: typeof m.brief === "string" ? m.brief : undefined,
         step: ["storyboard", "build"].includes(m.step) ? m.step : undefined,
+        // Tells a message sent again after a lost reply from a new one.
+        request:
+          typeof m.request === "string" && uuid.test(m.request)
+            ? m.request
+            : undefined,
         assets: items,
         role: m.role,
         provider: m.provider,
@@ -1034,9 +1039,8 @@ class Projects {
 async function inspectComposition(record, source, reopening = false) {
   const html =
     source ?? (await fs.readFile(join(record.dir, "index.html"), "utf8"))
-  const revision = hash(html)
   // A restored assembly can have different timing from the last saved message.
-  const generated = revision === record.video.generated
+  const generated = hash(html) === record.video.generated
   if (!reopening && !source && generated) return null
   const { parse } = await import("parse5")
   const doc = parse(html, { sourceCodeLocationInfo: true })
@@ -1052,13 +1056,15 @@ async function inspectComposition(record, source, reopening = false) {
   const [duration, width, height] = ["duration", "width", "height"].map(
     (attr) => Number(root.attrs.find((a) => a.name === "data-" + attr)?.value)
   )
-  if ([duration, width, height].every((n) => Number.isFinite(n) && n > 0))
+  if ([duration, width, height].every((n) => Number.isFinite(n) && n > 0)) {
+    const revision = await require("./inputs.cjs").revisionOf(record.dir, html)
     return {
       duration,
       width,
       height,
       revision: reopening && generated ? undefined : revision,
     }
+  }
   return null
 }
 module.exports = {

@@ -179,16 +179,31 @@ function register(testing) {
   }
   const calls = new Map()
   const call = (name, ...args) => calls.get(name)(...args)
-  const saves = new Set([
-    "save",
-    "timeline",
-    "saveStoryboard",
-    "trashVideo",
-    "changeProject",
-    "choose",
-    "sample",
-    "variation",
-  ])
+  // What a paired phone has to look at again after the window did something.
+  const parts = {
+    save: "library",
+    saveStoryboard: "library",
+    timeline: "library",
+    trashVideo: "library",
+    sample: "library",
+    variation: "library",
+    changeProject: "library",
+    choose: "library",
+    pool: "media",
+    changeMedia: "media",
+    trashMedia: "media",
+    style: "styles",
+    changeStyle: "styles",
+    removeSuggestedStyle: "styles",
+    saveStyleAsset: "styles",
+    removeStyleAsset: "styles",
+    restoreStyleAsset: "styles",
+    drawStyleAsset: "styles",
+    usualVoice: "settings",
+    removeVoices: "settings",
+  }
+  // These have no single video. Reading a timeline changes nothing.
+  const whole = new Set(["changeProject", "choose"])
   function handle(name, fn, background = false) {
     calls.set(name, (...args) => {
       // Background operations reserve their video synchronously, then release
@@ -202,7 +217,15 @@ function register(testing) {
       if (event.senderFrame !== event.sender.mainFrame)
         throw Error("Unauthorized")
       const result = await call(name, ...args)
-      if (saves.has(name)) changed(args[0]?.id ?? args[0])
+      if (Object.hasOwn(parts, name) && !(name === "timeline" && !args[1])) {
+        const id = ["sample", "variation"].includes(name)
+          ? result?.id
+          : (args[0]?.id ?? args[0])
+        changed(
+          parts[name] === "library" && !whole.has(name) ? id : undefined,
+          parts[name]
+        )
+      }
       return result
     })
   }
@@ -241,7 +264,7 @@ function register(testing) {
     return true
   })
   const jobs = require("./agents.cjs").agents(handle, () => library, testing)
-  const { exportTo, lastExport } = require("./edits.cjs").edits(
+  const { exportTo, lastExport, rendered } = require("./edits.cjs").edits(
     handle,
     () => library,
     jobs,
@@ -690,6 +713,7 @@ function register(testing) {
     }
     return library.list()
   })
+  handle("video", (id) => library.records.get(id)?.video ?? null)
   const resources = require("./resources.cjs")
   handle("styles", () => resources.styles(library.root))
   handle("looks", async () => [
@@ -1154,6 +1178,7 @@ function register(testing) {
     poster,
     exportTo: (...args) => enqueue(() => exportTo(...args)),
     lastExport,
+    rendered,
     recordStoryboard,
     suggestTitle,
     transcribe,

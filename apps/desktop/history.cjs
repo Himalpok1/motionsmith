@@ -1,6 +1,7 @@
 const fs = require("node:fs/promises")
-const { join } = require("node:path")
-const { createHash } = require("node:crypto")
+const { join, dirname, extname } = require("node:path")
+const { createHash, randomUUID } = require("node:crypto")
+const { inputs, contentsOf, digest } = require("./inputs.cjs")
 const hash = (html) => createHash("sha256").update(html).digest("hex")
 const pattern = /^\d{13}-(agent|manual|assembly|restore)-[a-f0-9]{12}\.html$/
 async function versions(dir) {
@@ -18,23 +19,90 @@ async function history(dir) {
     .sort()
     .reverse()
 }
-async function snapshot(dir, kind, html) {
-  if (!html) return
+// Styles, scripts and data the page links to. They keep their own paths, so the
+// tools that made them still find them. Each version lists what they contained.
+const listFile = (file) => file.replace(/\.html$/, ".files.json")
+async function linked(dir, html) {
+  const { clone, directory } = require("./projects.cjs")
+  const { files } = await inputs(dir, html)
+  const list = {}
+  let folder
+  for (const [name, digest] of await contentsOf(dir, files)) {
+    const saved = digest + (extname(name).toLowerCase() || ".bin")
+    folder ??= await directory(join(await versions(dir), "Media"))
+    await clone(join(dir, name), join(folder, saved))
+    list[name] = saved
+  }
+  return list
+}
+// Everything a version needs, taken now. An agent can change it afterwards.
+async function capture(dir, html) {
   html = await freeze(dir, html)
+  return { html, files: await linked(dir, html) }
+}
+async function snapshot(dir, kind, source) {
+  if (!source) return
+  const { html, files } =
+    typeof source === "string" ? await capture(dir, source) : source
   const key = hash(html).slice(0, 12)
+  const folder = await versions(dir)
   const latest = (await history(dir))[0]
-  if (latest?.endsWith(key + ".html")) return latest
+  const list = JSON.stringify(files)
+  if (
+    latest?.endsWith(key + ".html") &&
+    JSON.stringify(await filesOf(dir, latest)) === list
+  )
+    return latest
   const file = Date.now() + "-" + kind + "-" + key + ".html"
-  await fs.writeFile(join(await versions(dir), file), html, { flag: "wx" })
+  if (list !== "{}") await fs.writeFile(join(folder, listFile(file)), list)
+  await fs.writeFile(join(folder, file), html, { flag: "wx" })
   return file
 }
-module.exports = { history, snapshot, hash }
+async function filesOf(dir, name) {
+  return fs
+    .readFile(join(dir, "Versions", listFile(name)), "utf8")
+    .then(JSON.parse)
+    .catch((e) => {
+      if (e.code === "ENOENT") return {}
+      throw e
+    })
+}
+// Put a version's linked files back. What is there now is kept as well.
+async function restoreFiles(dir, name) {
+  const { clone, directory } = require("./projects.cjs")
+  const root = await fs.realpath(dir)
+  const folder = join(root, "Versions", "Media")
+  const wanted = Object.entries(await filesOf(dir, name))
+  for (const [path, saved] of wanted)
+    if (
+      path.split("/").some((p) => !p || p.startsWith(".") || p.includes("\\")) ||
+      !/^[a-f0-9]{64}\.\w{1,12}$/.test(saved) ||
+      !(await fs.lstat(join(folder, saved)).catch(() => null))?.isFile()
+    )
+      throw Error("Missing file · " + path)
+  for (const [path, saved] of wanted) {
+    const file = join(root, path)
+    const now = await digest(file).catch(() => null)
+    if (now && saved.startsWith(now)) continue
+    await directory(dirname(file))
+    if ((await fs.realpath(dirname(file))) !== dirname(file))
+      throw Error("Invalid file · " + path)
+    if (now)
+      await clone(file, join(folder, now + (extname(file).toLowerCase() || ".bin")))
+    const next = join(dirname(file), "." + randomUUID())
+    try {
+      await clone(join(folder, saved), next)
+      await fs.rename(next, file)
+    } finally {
+      await fs.rm(next, { force: true })
+    }
+  }
+}
+module.exports = { history, snapshot, capture, restoreFiles, hash }
 
 // Freeze derived files before an agent can replace them. The original imported
 // assets already have immutable, content-addressed names. Store frozen paths
 // directly in snapshot HTML so restoration never overwrites a newer clip.
-const { createReadStream } = require("node:fs")
-const { extname } = require("node:path")
 async function freeze(dir, html, copy = true) {
   const { clone, directory, mediaName } = require("./projects.cjs")
   const root = await fs.realpath(dir)
@@ -61,9 +129,7 @@ async function freeze(dir, html, copy = true) {
         !(/^assets\//.test(rel) && mediaName.test(rel.slice(7))) &&
         !/^Versions\/Media\/[a-f0-9]{64}\.\w+$/.test(rel)
       ) {
-        const digest = createHash("sha256")
-        for await (const chunk of createReadStream(file)) digest.update(chunk)
-        const name = digest.digest("hex") + extname(file).toLowerCase()
+        const name = (await digest(file)) + extname(file).toLowerCase()
         if (copy)
           await clone(
             file,

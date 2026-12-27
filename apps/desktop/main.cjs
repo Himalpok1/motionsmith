@@ -152,9 +152,13 @@ ipcMain.on("chop:preferences", (event, key, value) => {
   if (event.senderFrame !== owner?.webContents.mainFrame || key !== "state")
     return
   const next = JSON.parse(value)
+  const differs = (...keys) =>
+    keys.some((k) => JSON.stringify(next[k]) !== JSON.stringify(state?.[k]))
   const news = JSON.stringify(next) !== JSON.stringify(state)
+  // Only the archive decides which videos a phone lists.
+  const lists = !state || differs("archived", "archivedProjects", "root")
   state = next
-  if (news) companion?.touched()
+  if (news) companion?.touched(lists)
   const guide = Menu.getApplicationMenu()?.getMenuItemById("welcome")
   if (guide) guide.enabled = state.canShowGuide
   void settings(pendingSettings ? "show" : "update")

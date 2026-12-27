@@ -7,7 +7,9 @@ const {
   snapshot,
   hash,
   freeze,
+  restoreFiles,
 } = require("./history.cjs")
+const { revisionOf } = require("./inputs.cjs")
 const {
   atomic,
   inspectComposition,
@@ -24,7 +26,7 @@ const stateFile = (dir) => join(dir, "Versions", "timeline.json")
 
 // History is a stack of immutable version names, scoped to the exact cut.
 // An agent rewrite or an external save starts a new branch.
-async function readState(dir, revision, legacy = false) {
+async function readState(dir, revision, legacy = false, page = revision) {
   const folder = await fs.lstat(join(dir, "Versions")).catch(() => null)
   const state = folder?.isDirectory()
     ? await fs
@@ -32,6 +34,8 @@ async function readState(dir, revision, legacy = false) {
         .then(JSON.parse)
         .catch(() => null)
     : null
+  // Undo from before linked files were part of a version still counts.
+  if (state && !state.linked && state.revision === page) state.revision = revision
   if (
     state?.revision === revision &&
     Array.isArray(state.undo) &&
@@ -486,53 +490,72 @@ async function timeline(record, change, signal) {
   const { dir, video } = record
   const index = join(dir, "index.html")
   const html = await fs.readFile(index, "utf8")
-  const revision = hash(html)
+  const revision = await revisionOf(dir, html)
   if (change && change.revision !== revision)
     throw Error("The cut changed. Reopen the video.")
-  const state = await readState(dir, revision, true)
+  const state = await readState(dir, revision, true, hash(html))
   const assets = videoAssets(video)
-  let next, selectedId
+  let next, selectedId, earlier
   const restore = change?.action === "undo" || change?.action === "redo"
   if (restore) {
     const file = state[change.action].pop()
     if (!file) throw Error("No more edits to restore.")
     next = await readVersion(dir, file)
+    earlier = file
   } else {
-    const comp = await composition(html)
-    try {
-      if (!change)
+    if (!change) {
+      const comp = await composition(html)
+      try {
         return {
           revision,
           clips: describe(comp, assets).clips,
           canUndo: !!state.undo.length,
           canRedo: !!state.redo.length,
         }
-      ;({ next, selectedId } = await edit(
-        comp,
-        assets,
-        html,
-        video.duration,
-        change,
-        record,
-        signal
-      ))
-    } finally {
-      comp.dispose()
+      } finally {
+        comp.dispose()
+      }
+    }
+    // One gesture can change several clips. It is one version and one undo.
+    const steps = change.action === "batch" ? change.changes : [change]
+    if (
+      !Array.isArray(steps) ||
+      !steps.length ||
+      steps.length > 200 ||
+      (change.action === "batch" &&
+        steps.some((s) => !s || ["batch", "undo", "redo"].includes(s.action)))
+    )
+      throw Error("Check this edit.")
+    next = html
+    let { duration } = video
+    for (const step of steps) {
+      const comp = await composition(next)
+      try {
+        const made = await edit(comp, assets, next, duration, step, record, signal)
+        next = made.next
+        selectedId = made.selectedId ?? selectedId
+      } finally {
+        comp.dispose()
+      }
+      if (steps.length > 1)
+        duration = (await inspectComposition(record, next))?.duration ?? 0
     }
   }
   await freeze(dir, next, false)
-  const preview = await inspectComposition(record, next)
-  if (!preview && hash(next) !== video.generated)
+  if (!(await inspectComposition(record, next)) && hash(next) !== video.generated)
     throw Error("This version has no playable stage.")
   const saved = await snapshot(dir, restore ? "restore" : "manual", html)
   state.pending ??= saved
   if (!restore) state.redo = []
   state[change.action === "undo" ? "redo" : "undo"].push(saved)
-  state.revision = hash(next)
-  if (state.pending.endsWith(state.revision.slice(0, 12) + ".html"))
+  if (state.pending.endsWith(hash(next).slice(0, 12) + ".html"))
     delete state.pending
-  if (hash(await fs.readFile(index)) !== revision)
+  if ((await revisionOf(dir, await fs.readFile(index, "utf8"))) !== revision)
     throw Error("The cut changed. Reopen the video.")
+  if (earlier) await restoreFiles(dir, earlier)
+  const preview = await inspectComposition(record, next)
+  state.revision = await revisionOf(dir, next)
+  state.linked = true
   await atomic(stateFile(dir), state)
   await atomic(index, next)
   const meta = preview || { revision: undefined, duration: 0 }
@@ -543,7 +566,12 @@ async function timeline(record, change, signal) {
 // Compare against the cut at the start of this run of manual edits. This keeps
 // repeated drags and undone changes out of the conversation, even on resume.
 async function manualContext(record, html) {
-  const state = await readState(record.dir, hash(html))
+  const state = await readState(
+    record.dir,
+    await revisionOf(record.dir, html),
+    false,
+    hash(html)
+  )
   if (!state.pending) return null
   const summary = async (source) => {
     const comp = await composition(source)

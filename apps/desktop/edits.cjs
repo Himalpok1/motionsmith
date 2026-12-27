@@ -1,20 +1,17 @@
 const fs = require("node:fs/promises")
 const { availableParallelism, totalmem } = require("node:os")
-const { join, dirname } = require("node:path")
+const { join, dirname, basename } = require("node:path")
 const { app, dialog, shell } = require("electron")
 const { progress } = require("./progress.cjs")
 const { spawn } = require("node:child_process")
 const { randomUUID } = require("node:crypto")
-const { hash, freeze } = require("./history.cjs")
+const { hash } = require("./history.cjs")
 const { atomic, probe, directory, videoAssets } = require("./projects.cjs")
 const { timeline } = require("./timeline.cjs")
-const { contents, reuse, quality } = require("./export-cache.cjs")
+const { identify, renders, publish, quality } = require("./export-cache.cjs")
+const { complete } = require("./inputs.cjs")
 const index = (r) => join(r.dir, "index.html")
 
-async function fingerprint(record) {
-  const html = await fs.readFile(index(record), "utf8")
-  return hash(await freeze(record.dir, html, false))
-}
 async function expectsAudio(record) {
   const { parse } = await import("parse5")
   const sources = videoAssets(record.video)
@@ -39,13 +36,19 @@ async function expectsAudio(record) {
   }
   return audible(parse(await fs.readFile(index(record), "utf8")))
 }
+// Effects are rendered into a new clip, which takes a while.
+const slow = (change) =>
+  change.action === "effects" ||
+  (change.action === "batch" &&
+    Array.isArray(change.changes) &&
+    change.changes.some((c) => c?.action === "effects"))
 // Each worker is a browser of its own that draws part of the video. Four is
 // quickest on a Mac with room for them. HyperFrames measures smaller Macs and
 // picks a safe number itself.
 const workers = (cores = availableParallelism(), memory = totalmem()) =>
   cores >= 8 && memory >= 16 * 2 ** 30 ? "4" : "auto"
-function render(record, destination, notify, key) {
-  const tmp = join(dirname(destination), ".chop-" + randomUUID() + ".mp4")
+// Makes the video in `tmp` and checks it. Nothing else can see it until then.
+function render(record, tmp, notify, key, now) {
   const cli = join(
     dirname(require.resolve("hyperframes/package.json")),
     "bin/hyperframes.mjs"
@@ -129,11 +132,9 @@ function render(record, destination, notify, key) {
         )
       if (!check.hasAudio && (await expectsAudio(record)))
         throw Error("The export is missing audio. Check your sound tracks.")
-      if (stopped || key !== (await fingerprint(record)))
+      if (stopped || key !== (await now()))
         throw Error("The export stopped or the cut changed. Export again.")
-      await fs.rename(tmp, destination)
     })
-    .finally(() => fs.rm(tmp, { force: true }))
   return {
     done,
     stop() {
@@ -186,7 +187,7 @@ function edits(handle, getLibrary, jobs, testing) {
   handle(
     "processClip",
     async (id, change) => {
-      if (jobs.has(id) || change.action !== "effects")
+      if (jobs.has(id) || !slow(change))
         throw Error("Wait until the video is idle.")
       const controller = new AbortController()
       const state = { processing: true, activity: "Processing clip…" }
@@ -211,29 +212,41 @@ function edits(handle, getLibrary, jobs, testing) {
     true
   )
   handle("timeline", (id, change) => {
-    if (change?.action === "effects") throw Error("Use clip processing.")
+    if (change && slow(change)) throw Error("Use clip processing.")
     if (change && jobs.has(id)) throw Error("Wait until the video is idle.")
     return timeline(getLibrary().records.get(id), change)
   })
-  // Paired phones have their own copy, so the last export stays the user's.
-  const receipt = async (id, phone = "") =>
+  const now = (record) => identify(record.dir, app.getVersion())
+  const store = renders(join(app.getPath("userData"), "exports", "renders"))
+  void store.sweep().catch(() => {})
+  const receipt = async (id) =>
     join(
       await directory(join(app.getPath("userData"), "exports")),
-      hash(getLibrary().root + id) + phone + ".json"
+      hash(getLibrary().root + id) + ".json"
     )
-  async function lastExport(id, phone) {
+  async function lastExport(id) {
     const record = getLibrary().records.get(id)
     if (!record) return null
     const last = await fs
-      .readFile(await receipt(id, phone), "utf8")
+      .readFile(await receipt(id), "utf8")
       .then(JSON.parse)
       .catch(() => null)
     if (!last || !(await fs.lstat(last.path).catch(() => null))?.isFile())
       return null
+    const { version } = await now(record).catch(() => ({}))
     const current =
-      last.key === (await fingerprint(record).catch(() => null)) &&
+      last.key === version &&
       last.modified === (await fs.stat(last.path)).mtimeMs
     return { current, path: last.path, key: last.key }
+  }
+  // The finished video of exactly this cut, if there is one, or of the version
+  // someone asks for. Never another one.
+  async function rendered(id, wanted) {
+    const record = getLibrary().records.get(id)
+    if (!record) return null
+    const key = wanted ?? (await now(record).catch(() => ({}))).key
+    const path = key && (await store.find(key).catch(() => null))
+    return path ? { key, path } : null
   }
   handle("lastExport", async (id, action) => {
     const last = await lastExport(id)
@@ -242,7 +255,7 @@ function edits(handle, getLibrary, jobs, testing) {
     if (!testing && action === "play") await shell.openPath(last.path)
     return {
       current: last.current,
-      name: require("node:path").basename(last.path),
+      name: basename(last.path),
     }
   })
   let rendering = Promise.resolve()
@@ -268,22 +281,26 @@ function edits(handle, getLibrary, jobs, testing) {
     if (!destination) return false
     return exportTo(id, destination)
   })
-  async function exportTo(id, destination, phone) {
+  // Without a destination the video is only made ready for a phone.
+  async function exportTo(id, destination) {
     if (jobs.has(id)) throw Error("This video is busy.")
     const record = getLibrary().records.get(id)
     if (
-      !/\.mp4$/i.test(destination) ||
-      destination.startsWith(record.dir + "/assets/") ||
-      destination.startsWith(record.dir + "/Versions/")
+      destination !== undefined &&
+      (!/\.mp4$/i.test(destination) ||
+        destination.startsWith(record.dir + "/assets/") ||
+        destination.startsWith(record.dir + "/Versions/"))
     )
       throw Error("Choose an MP4 destination outside the media folder.")
-    const key = await fingerprint(record)
-    const file = await receipt(id, phone)
-    if (destinations.has(destination))
+    const { key, version, missing } = await now(record)
+    complete({ missing })
+    if (destination && destinations.has(destination))
       throw Error("That destination is already queued.")
     const job = { state: { exporting: true, percent: 0, waiting: true } }
-    destinations.add(destination)
+    if (destination) destinations.add(destination)
     function notify(patch) {
+      // The renderer can still report something after it was told to stop.
+      if (job.cancelled && !patch.exportError) return
       const state = { ...job.state, ...patch }
       job.state = state
       progress(id, state)
@@ -296,50 +313,66 @@ function edits(handle, getLibrary, jobs, testing) {
         destinations.delete(destination)
       }
     }
-    job.process = {
-      stop() {
-        job.cancelled = true
-        release()
-        notify({
-          waiting: false,
-          exporting: false,
-          exportError: "Export cancelled",
-        })
-      },
+    const cancel = () => {
+      job.cancelled = true
+      release()
+      notify({
+        waiting: false,
+        exporting: false,
+        exportError: "Export cancelled",
+      })
     }
+    job.process = { stop: cancel }
+    const same = async () => (await now(record)).key
     rendering = rendering.then(async () => {
       if (job.cancelled) return
       notify({ waiting: false })
       try {
-        if (key !== (await fingerprint(record)))
+        if (key !== (await same()))
           throw Error("The cut changed. Export again.")
-        if (job.cancelled) throw Error("Export cancelled")
-        const made = await contents(record.dir, app.getVersion())
-        const last = await fs
-          .readFile(file, "utf8")
-          .then(JSON.parse)
-          .catch(() => null)
-        if (!(await reuse(last, key, made, destination))) {
-          job.process = render(record, destination, notify, key)
-          await job.process.done
+        if (job.cancelled) return
+        let file = await store.find(key)
+        if (!file) {
+          const tmp = await store.temporary()
+          try {
+            const work = render(record, tmp, notify, key, same)
+            job.process = {
+              stop() {
+                work.stop()
+                cancel()
+              },
+            }
+            await work.done
+            if (job.cancelled) return
+            file = await store.keep(key, tmp)
+          } finally {
+            await fs.rm(tmp, { force: true })
+          }
         }
-        await atomic(file, {
-          key,
-          // A change during the render means this file may show the old cut.
-          made: made === (await contents(record.dir, app.getVersion())) ? made : undefined,
-          path: destination,
-          modified: (await fs.stat(destination)).mtimeMs,
-        })
-        notify({ exporting: false, exported: destination })
+        // The file someone chose is only touched once the new one is ready.
+        if (job.cancelled) return
+        if (destination) {
+          await publish(file, destination)
+          await atomic(await receipt(id), {
+            key: version,
+            path: destination,
+            modified: (await fs.stat(destination)).mtimeMs,
+          })
+        }
+        notify(
+          destination
+            ? { exporting: false, exported: destination }
+            : { exporting: false, ready: true, released: true }
+        )
+        await store.sweep().catch(() => {})
       } catch (e) {
-        if (!job.cancelled || jobs.get(id) === job)
-          notify({ exporting: false, exportError: e.message })
+        if (!job.cancelled) notify({ exporting: false, exportError: e.message })
       } finally {
         release()
       }
     })
     return true
   }
-  return { exportTo, lastExport }
+  return { exportTo, lastExport, rendered }
 }
-module.exports = { edits, workers }
+module.exports = { edits, workers, slow }

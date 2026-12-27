@@ -81,6 +81,13 @@ async function storeStyle(library, input, sources) {
   )
     throw Error("This style name is already in use.")
   const old = all.find((s) => s.id === input.id)
+  if (input.exact && (input.version ?? "") !== (old?.version ?? ""))
+    throw Object.assign(
+      Error(
+        "This style was changed on your Mac while you were editing it. Nothing was replaced."
+      ),
+      { conflict: true }
+    )
   const { videoId, key } = input.proposal || {}
   let suggestion
   if (input.proposal) {

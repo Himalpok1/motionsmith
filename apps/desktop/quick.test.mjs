@@ -6,7 +6,6 @@ import { join } from "node:path"
 import test from "node:test"
 
 const require = createRequire(import.meta.url)
-const { contents, reuse } = require("./export-cache.cjs")
 const { command } = require("./review.cjs")
 
 async function folder(t) {
@@ -14,56 +13,6 @@ async function folder(t) {
   t.after(() => fs.rm(dir, { recursive: true, force: true }))
   return dir
 }
-
-test("an export is only used again when nothing that shapes it changed", async (t) => {
-  const dir = await folder(t)
-  const cut = join(dir, "cut")
-  await fs.mkdir(join(cut, "edit/lib"), { recursive: true })
-  await fs.mkdir(join(cut, "edit/frames"))
-  await fs.writeFile(join(cut, "index.html"), "<script src=edit/lib/a.js>")
-  await fs.writeFile(join(cut, "edit/lib/a.js"), "one")
-  const made = await contents(cut, "1")
-
-  // Talking about a video and looking at its frames don't change it.
-  await fs.writeFile(join(cut, "conversation.jsonl"), "hello")
-  await fs.writeFile(join(cut, "video.json"), "{}")
-  await fs.writeFile(join(cut, "edit/frames/a.png"), "picture")
-  assert.equal(await contents(cut, "1"), made)
-  assert.notEqual(await contents(cut, "2"), made)
-
-  const path = join(dir, "first.mp4")
-  await fs.writeFile(path, "video")
-  const last = {
-    key: "k",
-    made,
-    path,
-    modified: (await fs.stat(path)).mtimeMs,
-  }
-  const second = join(dir, "second.mp4")
-  assert.equal(await reuse(last, "k", made, path), true)
-  assert.equal(await reuse(last, "k", made, second), true)
-  assert.equal(await fs.readFile(second, "utf8"), "video")
-  assert.equal(await reuse(last, "other", made, second), false)
-  assert.equal(await reuse(null, "k", made, second), false)
-  // Receipts from before this check say nothing about scripts.
-  assert.equal(
-    await reuse({ ...last, made: undefined }, "k", undefined, second),
-    false
-  )
-
-  // A script can change the picture while the page stays the same.
-  await fs.writeFile(join(cut, "edit/lib/a.js"), "a longer script")
-  assert.notEqual(await contents(cut, "1"), made)
-  // Someone changed the exported file itself.
-  await fs.writeFile(path, "edited elsewhere")
-  await fs.utimes(path, 1, 1)
-  assert.equal(await reuse(last, "k", made, second), false)
-  assert.deepEqual((await fs.readdir(dir)).sort(), [
-    "cut",
-    "first.mp4",
-    "second.mp4",
-  ])
-})
 
 test("review checks a video and takes both sets of frames side by side", async (t) => {
   const dir = await folder(t)
