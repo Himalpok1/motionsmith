@@ -684,7 +684,7 @@ export function Review({
           <button
             className="export"
             data-command="Export video"
-            title="Export an MP4. Chop may download a private renderer on first use."
+            title="Export an MP4. Motionsmith may download a private renderer on first use."
             disabled={locked || !!(missing && missing.revision === revision)}
             onClick={() => {
               warn("")

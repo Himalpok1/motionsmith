@@ -1,5 +1,6 @@
 const { app, ipcMain } = require("electron")
 const fs = require("node:fs/promises")
+const { agentNames, validModel } = require("./agent-names.cjs")
 const { join } = require("node:path")
 const { createHash } = require("node:crypto")
 const { styles } = require("./resources.cjs")
@@ -19,8 +20,8 @@ function registerArtwork(handle, getLibrary, testing) {
       if (
         event.senderFrame !== event.sender.mainFrame ||
         active.has(id) ||
-        !["codex", "claude"].includes(provider) ||
-        !/^([a-z0-9][a-z0-9._:/-]{0,119})?$/i.test(model) ||
+        !agentNames.includes(provider) ||
+        !validModel(provider, model) ||
         !/^[a-z]{0,12}$/.test(effort)
       )
         throw Error("Unable to start preview.")

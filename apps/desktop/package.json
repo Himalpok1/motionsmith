@@ -1,5 +1,5 @@
 {
-  "name": "chop-desktop",
+  "name": "motionsmith-desktop",
   "version": "0.1.0",
   "license": "AGPL-3.0-only",
   "type": "module",
@@ -9,7 +9,7 @@
     "build": "tsc -b && vite build && node native-build.mjs",
     "lint": "eslint",
     "format": "prettier --write \"**/*.{ts,tsx}\"",
-    "typecheck": "tsc -b && tsc --noEmit -p convex",
+    "typecheck": "tsc -b",
     "preview": "vite preview",
     "start": "env -u ELECTRON_RUN_AS_NODE electron .",
     "setup:downloads": "uv pip install --python \">=3.11\" --target node_modules/chop-downloader yt-dlp==2026.12.12",
@@ -17,14 +17,14 @@
     "release:mac": "node package-mac.mjs --release"
   },
   "dependencies": {
-    "@convex-dev/auth": "^2.1.0",
-    "@convex-dev/rate-limiter": "^0.5.0",
+    "@ai-sdk/anthropic": "4.0.129",
+    "@ai-sdk/openai-compatible": "3.0.112",
     "@hugeicons/core-free-icons": "^4.5.0",
     "@hugeicons/react": "^1.1.11",
     "@hyperframes/player": "0.10.52",
     "@hyperframes/sdk": "0.10.52",
     "@workspace/ui": "workspace:*",
-    "convex": "^1.52.0",
+    "ai": "7.1.21",
     "hyperframes": "0.10.52",
     "idb-keyval": "^6.3.0",
     "motion": "^15.0.3",
@@ -61,5 +61,5 @@
     "vite": "^8"
   },
   "main": "main.cjs",
-  "productName": "Chop"
+  "productName": "Motionsmith"
 }

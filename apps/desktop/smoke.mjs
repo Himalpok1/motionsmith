@@ -4,6 +4,7 @@ import { librarySmoke } from "./library-smoke.mjs"
 import { threadSmoke } from "./thread-smoke.mjs"
 import { _electron as electron, expect } from "@playwright/test"
 import {
+  mkdirSync,
   mkdtempSync,
   rmSync,
   readFileSync,
@@ -39,8 +40,14 @@ execFileSync("ffmpeg", [
   "libx264",
   sample,
 ])
+// The default agent follows what is installed. Pretend Codex is, so this runs
+// the same on every Mac. Tests never start a CLI.
+const bin = join(profile, "bin")
+mkdirSync(bin)
+writeFileSync(join(bin, "codex"), "#!/bin/sh\nexit 1\n", { mode: 0o755 })
 const app = await electron.launch({
   cwd: import.meta.dirname,
+  env: { ...process.env, PATH: bin + ":" + process.env.PATH },
   executablePath: process.env.CHOP_APP || (await import("electron")).default,
   args: [
     ...(process.env.CHOP_APP ? [] : ["."]),
@@ -227,14 +234,7 @@ try {
     .toBe("system")
   await prefs("set", "theme", "dark")
   await expect(p.locator("html")).toHaveAttribute("data-theme", "dark")
-  expect((await prefs()).state.shareExports).toBe(true)
   expect((await prefs()).state).not.toHaveProperty("preview")
-  await prefs("set", "shareExports", "yes")
-  await expect.poll(async () => (await prefs()).state.shareExports).toBe(true)
-  await prefs("set", "shareExports", "no")
-  await expect
-    .poll(() => p.evaluate(() => localStorage.shareExports))
-    .toBe("no")
   await prefs("select", "Tools")
   await expect.poll(async () => (await prefs()).page).toBe("Tools")
   expect((await prefs()).state.tools).toHaveProperty("FFmpeg")
@@ -250,8 +250,8 @@ try {
   expect(agentState.reasoning.defaultEffort).toBe("high")
   expect(agentState.reasoning.defaultModel).toBe("fixture-model")
   expect(agentState.older).toEqual(["gpt-5.9-test"])
-  // Nothing prompts unless someone chooses a stricter mode.
-  expect(agentState.permissions).toBe("full")
+  // Full access is a choice, never the default.
+  expect(agentState.permissions).toBe("auto")
   await prefs("set", "permissions", "ask")
   await expect.poll(async () => (await prefs()).state.permissions).toBe("ask")
   await p.waitForTimeout(250)
@@ -302,7 +302,6 @@ try {
   await entry.waitFor()
   await expect(p.locator("[data-control=model]")).toHaveText("Sonnet 5.6")
   await preferences()
-  expect((await prefs()).state.shareExports).toBe(false)
   expect(await binding("sidebar")).toBe("⌘J")
   await prefs("record", "preview")
   await prefs("shortcut", "s")
@@ -456,9 +455,9 @@ try {
       await prefs("close")
     }
     await shot("new-video-" + appearance)
-    await command("set up chop")
+    await command("set up motionsmith")
     await expect(
-      p.getByRole("heading", { name: "Set up Chop" })
+      p.getByRole("heading", { name: "Set up Motionsmith" })
     ).toBeInViewport({ ratio: 1 })
     await expect(
       p.getByRole("button", { name: "Back to video" })
@@ -474,7 +473,7 @@ try {
     await toggleTheme()
   }
   await type("Edit my footage")
-  await command("set up chop")
+  await command("set up motionsmith")
   await click("Back to video")
   await expect(entry).toHaveText("Edit my footage")
   await expect(entry).toBeFocused()
@@ -957,7 +956,7 @@ try {
   await key("Escape")
   await expect(menu).toBeHidden()
   await clear()
-  await type("#cut")
+  await type("#fastcut")
   await expect(menu.getByRole("option")).toHaveCount(1)
   await menu.getByRole("option").click()
   await expect(entry).toHaveText("#FastCuts")
@@ -1179,9 +1178,15 @@ try {
   await type("Cut ")
   await add()
   await type("into a reel with #")
-  await expect(menu.locator(".pick-art")).toHaveCount(0)
+  // Saved styles come first. The built-in looks follow with their previews.
+  await expect(menu.getByRole("option").first()).toContainText("Cuts")
+  await expect(menu.locator(".pick-art")).toHaveCount(11)
   await shot("picker")
   await key("ArrowUp")
+  await expect(menu.getByRole("option", { selected: true })).toContainText(
+    "Swiss"
+  )
+  await type("warmfilm")
   await expect(menu.getByRole("option", { selected: true })).toContainText(
     "WarmFilm"
   )
@@ -1595,16 +1600,18 @@ try {
     const ruler = await field("Playhead").boundingBox()
     const foot = await footer.boundingBox()
     expect(area.y + area.height).toBeLessThanOrEqual(foot.y)
-    const bottom = await tracks.evaluate(
-      (el) => el.scrollHeight - el.clientHeight
-    )
-    expect(bottom).toBeGreaterThan(0)
+    const range = () =>
+      tracks.evaluate((el) => el.scrollHeight - el.clientHeight)
+    expect(await range()).toBeGreaterThan(0)
     await p.mouse.move(area.x + area.width / 2, ruler.y + ruler.height + 20)
     await p.mouse.wheel(0, 300)
-    // scrollTop can include fractional CSS pixels on Retina displays.
+    // The height can settle after the first read, and scrollTop can include
+    // fractional CSS pixels on Retina displays.
     await expect
       .poll(async () =>
-        Math.abs((await tracks.evaluate((el) => el.scrollTop)) - bottom)
+        Math.abs(
+          (await tracks.evaluate((el) => el.scrollTop)) - (await range())
+        )
       )
       .toBeLessThanOrEqual(1)
     expect((await field("Playhead").boundingBox()).y).toBe(ruler.y)
@@ -1853,7 +1860,7 @@ try {
   await entry.click()
   await type("A shorter intro")
   await key("Shift+Enter")
-  await type("with #film")
+  await type("with #warmfilm")
   await key("Enter")
   await expect(entry).toContainText("#WarmFilm")
   await styleToken.hover()
@@ -2733,7 +2740,7 @@ try {
   await expect(p.locator(".style-browser .catalog")).toContainText("AmberCaps")
   // Keep tab widths stable and use the Mac system font without faux bold.
   const styleTabs = p.getByRole("group", { name: "Style library views" })
-  for (const name of ["My styles", "Community"]) {
+  for (const name of ["My styles", "Motion looks"]) {
     const tab = styleTabs.getByRole("button", { name })
     await expect(tab).toHaveCSS("font-synthesis-weight", "none")
     await expect(tab).toHaveCSS("font-weight", "500")
@@ -2750,36 +2757,46 @@ try {
   await size(940, 620)
   await toggleTheme()
   await shot("styles-small")
-  // Hold the lazy import so the first frame is observable even on a warm disk.
-  await app.evaluate(({ session }) => {
-    session.defaultSession.webRequest.onBeforeRequest(
-      { urls: ["file:///*/assets/Community-*.js"] },
-      (_, resume) => {
-        globalThis.resumeCommunity = () => resume({})
-      }
-    )
-  })
-  await p.locator(".style-browser").evaluate(async (pane) => {
-    await Promise.all(
-      pane.getAnimations().map((animation) => animation.finished)
-    )
-  })
-  const tabPosition = await styleTabs.boundingBox()
-  const communityTab = styleTabs.getByRole("button", { name: "Community" })
-  await communityTab.press("Enter")
-  await expect(communityTab).toHaveAttribute("aria-pressed", "true")
-  await expect(p.locator(".community")).toHaveCount(0)
-  expect(await styleTabs.boundingBox()).toEqual(tabPosition)
-  await shot("styles-loading")
+  // The page slides into place after a resize.
+  let tabPosition
   await expect
-    .poll(() => app.evaluate(() => !!globalThis.resumeCommunity))
+    .poll(async () => {
+      const last = tabPosition
+      tabPosition = await styleTabs.boundingBox()
+      return last?.y === tabPosition.y
+    })
     .toBe(true)
+  const looksTab = styleTabs.getByRole("button", { name: "Motion looks" })
+  await looksTab.press("Enter")
+  await expect(looksTab).toHaveAttribute("aria-pressed", "true")
+  expect(await styleTabs.boundingBox()).toEqual(tabPosition)
+  await expect(p.locator(".catalog article")).toHaveCount(11)
+  await expect(p.locator(".style-scope")).toHaveCount(0)
+  await expect(p.locator(".catalog")).not.toContainText("AmberCaps")
+  await p.locator('[data-style="SwissGrid"]').scrollIntoViewIfNeeded()
+  await expect
+    .poll(() =>
+      p
+        .locator('[data-style="SwissGrid"] img')
+        .evaluate((el) => el.naturalWidth)
+    )
+    .toBe(640)
+  await p.locator('[data-style="SwissGrid"] .style-summary').hover()
+  if (
+    !(await p.evaluate(
+      () => matchMedia("(prefers-reduced-motion: reduce)").matches
+    ))
+  )
+    await expect
+      .poll(() =>
+        p
+          .locator('[data-style="SwissGrid"] video')
+          .evaluate((el) => el.videoWidth)
+      )
+      .toBe(640)
+  await shot("looks")
   await styleTabs.getByRole("button", { name: "My styles" }).press("Space")
   await expect(p.locator(".style-scope")).toBeVisible()
-  await app.evaluate(({ session }) => {
-    session.defaultSession.webRequest.onBeforeRequest(null)
-    globalThis.resumeCommunity()
-  })
   await chooseNative(p.locator(".style-scope"), "global")
   await expect(p.locator(".catalog article")).toHaveCount(3)
   await expect(p.locator(".catalog")).not.toContainText("Duplicate")

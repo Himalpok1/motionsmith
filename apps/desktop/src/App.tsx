@@ -77,7 +77,8 @@ import { WebLink } from "./WebLink"
 import { Composer, Media, type Message } from "./Composer"
 import { useDownloadStorage } from "./useDownloadStorage"
 import { useAgentSettings } from "./useAgentSettings"
-import { names, ProviderPicker, Reply, Turn } from "./Agent"
+import { ProviderPicker, Reply, Turn } from "./Agent"
+import { names, providers } from "./providers"
 import { Source } from "./Source"
 import { Review, type PlaybackRequest } from "./Review"
 import { ManageStyles, StyleBook, type Seed } from "./Styles"
@@ -90,7 +91,7 @@ import "./chop.css"
 
 let startupError: "restart" | "profile" | "library" | undefined
 const initial = await load().catch((error) => {
-  console.error("Could not start Chop", error)
+  console.error("Could not start Motionsmith", error)
   if (!window.chop || String(error).includes("No handler registered"))
     startupError = "restart"
   else startupError = error instanceof LibraryOpenError ? "library" : "profile"
@@ -158,7 +159,8 @@ export function App() {
     return (
       <main>
         <div className="blank">
-          <h2>Restart Chop</h2>Quit and reopen the app to enable local projects.
+          <h2>Restart Motionsmith</h2>Quit and reopen the app to enable local
+          projects.
         </div>
       </main>
     )
@@ -166,17 +168,17 @@ export function App() {
     return (
       <main>
         <div className="blank profile-error">
-          <h2>Chop couldn’t open your drafts</h2>
+          <h2>Motionsmith couldn’t open your drafts</h2>
           <p>
-            If another copy of Chop is running, quit it with ⌘Q. Then restart
-            this copy to load your drafts and settings.
+            If another copy of Motionsmith is running, quit it with ⌘Q. Then
+            restart this copy to load your drafts and settings.
           </p>
           <button
             className="pill"
             autoFocus
             onClick={() => window.chop.restart()}
           >
-            Restart Chop
+            Restart Motionsmith
           </button>
         </div>
       </main>
@@ -520,9 +522,6 @@ function Workspace({
   useEffect(() => {
     localStorage.setItem(draftKey("briefs"), JSON.stringify(briefs))
   }, [briefs])
-  const [shareExports, setShareExports] = useState(
-    localStorage.shareExports !== "no"
-  )
   // The old editor always saved a theme on first mount. Leave existing
   // profiles, imported libraries and recovered drafts in their workspace.
   const [guide, showGuide] = useState<GuidePage | null>(() => {
@@ -543,7 +542,7 @@ function Workspace({
   }
   const [tools, setTools] = useState<Record<string, boolean>>({})
   const [permissions, setPermissions] = useState(
-    localStorage.permissions || "full"
+    localStorage.permissions || "auto"
   )
   const [folderError, setFolderError] = useState("")
   const [detected, setDetected] = useState<Provider>("codex")
@@ -650,7 +649,6 @@ function Workspace({
     theme: appearance,
     root: libraryData.root,
     tools,
-    shareExports,
     permissions,
     folderError,
     canShowGuide: !task,
@@ -665,10 +663,6 @@ function Workspace({
       return
     }
     switch (key) {
-      case "shareExports":
-        localStorage.setItem("shareExports", value)
-        setShareExports(value === "yes")
-        break
       case "guide":
         if (!task) showGuide("welcome")
         break
@@ -703,8 +697,14 @@ function Workspace({
         defaults.reasoning.pick(value)
         break
       case "provider":
-        if (value === "codex" || value === "claude")
-          defaults.pickProvider(value)
+        if (providers.some((name) => name === value))
+          defaults.pickProvider(value as Provider)
+        break
+      case "connections":
+        if (task) break
+        defaults.pickProvider("api")
+        if (video || creating) pickProvider("api")
+        showGuide("setup")
         break
       case "reload":
         location.reload()
@@ -859,6 +859,7 @@ function Workspace({
         id: v.id,
         threadId,
         provider,
+        model: provider === "api" ? model : "",
         video:
           requested === "video" ||
           (sent <= 3 &&
@@ -1006,6 +1007,7 @@ function Workspace({
       labels={labels}
       pickModel={pickModel}
       reasoning={reasoning}
+      manage={() => showGuide("setup")}
     />
   )
 
@@ -1014,7 +1016,13 @@ function Workspace({
       ? samples.filter(
           (s) =>
             (!project || !s.project || s.project === project) &&
-            [s.name, s.displayName, s.summary, s.detail, ...(s.links || [])]
+            [
+              s.name,
+              s.displayName,
+              s.summary,
+              s.builtin ? "" : s.detail,
+              ...(s.links || []),
+            ]
               .join(" ")
               .toLowerCase()
               .includes(filter.trim().replace(/^#/, "").toLowerCase())
@@ -1073,7 +1081,12 @@ function Workspace({
       if (video || creating) pickProvider(next)
       if (firstRun || (!video && !creating)) defaults.pickProvider(next)
     },
-    agent: names[video || creating ? provider : defaults.provider],
+    provider: video || creating ? provider : defaults.provider,
+    model: (video || creating ? current : defaults).model,
+    pickModel: (next: string) => {
+      if (video || creating) pickModel(next)
+      if (firstRun || (!video && !creating)) defaults.pickModel(next)
+    },
     useDefault: firstRun || (!video && !creating),
     locked: active(page),
     hasComposer: !!video || creating,
@@ -1875,14 +1888,14 @@ function Workspace({
     )
     if (!task) {
       add(
-        "Set up Chop",
+        "Set up Motionsmith",
         Settings01Icon,
         () => showGuide("setup"),
         undefined,
         "install tools"
       )
       add(
-        "Welcome to Chop",
+        "Welcome to Motionsmith",
         Film01Icon,
         () => showGuide("welcome"),
         undefined,

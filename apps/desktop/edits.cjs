@@ -5,7 +5,6 @@ const { spawn } = require("node:child_process")
 const { randomUUID } = require("node:crypto")
 const { hash, freeze } = require("./history.cjs")
 const { atomic, probe, directory, videoAssets } = require("./projects.cjs")
-const { countExport } = require("./export-counts.cjs")
 const { timeline } = require("./timeline.cjs")
 const index = (r) => join(r.dir, "index.html")
 
@@ -137,7 +136,7 @@ function render(record, destination, notify, key) {
     },
   }
 }
-function edits(handle, getLibrary, jobs, testing, shareExports) {
+function edits(handle, getLibrary, jobs, testing) {
   // Avoid launching a decoder per clip when opening a long edit.
   let waveQueue = Promise.resolve()
   handle(
@@ -271,15 +270,6 @@ function edits(handle, getLibrary, jobs, testing, shareExports) {
       for (const w of BrowserWindow.getAllWindows())
         w.webContents.send("chop:progress", id, state)
     }
-    const reportingEnabled = shareExports()
-    function count(succeeded) {
-      void countExport({
-        reportingEnabled: reportingEnabled && shareExports(),
-        testing,
-        cloud: app.isPackaged && require("./package.json").chopCloud,
-        succeeded,
-      })
-    }
     jobs.set(id, job)
     notify({})
     function release() {
@@ -314,12 +304,9 @@ function edits(handle, getLibrary, jobs, testing, shareExports) {
           modified: (await fs.stat(destination)).mtimeMs,
         })
         notify({ exporting: false, exported: destination })
-        count(true)
       } catch (e) {
-        if (!job.cancelled || jobs.get(id) === job) {
+        if (!job.cancelled || jobs.get(id) === job)
           notify({ exporting: false, exportError: e.message })
-          if (e.message !== "Export cancelled") count(false)
-        }
       } finally {
         release()
       }

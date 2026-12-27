@@ -1,0 +1,48 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8" />
+<style>
+  body { margin: 0; }
+  #root { position: relative; width: 1280px; height: 720px; overflow: hidden; background: #000; }
+  .clip { position: absolute; inset: 0; }
+  #screen { position: absolute; inset: 34px; border-radius: 34px; background: radial-gradient(circle at 50% 45%, #062314, #020a05 72%); overflow: hidden; }
+  pre { position: absolute; left: 80px; margin: 0; font: 400 34px/54px "IBM Plex Mono"; color: #58ff9b; text-shadow: 0 0 11px #58ff9b99; overflow: hidden; white-space: pre; width: 0; }
+  #big { font-size: 92px; line-height: 110px; font-weight: 700; }
+  #cursor { position: absolute; left: 368px; top: 344px; width: 50px; height: 82px; background: #58ff9b; box-shadow: 0 0 14px #58ff9b99; }
+  #lines { position: absolute; inset: 0; background: repeating-linear-gradient(#0000 0 2px, #0004 2px 4px); }
+</style>
+</head>
+<body>
+<div id="root" data-composition-id="root" data-width="1280" data-height="720" data-start="0" data-duration="4">
+<section class="clip" id="scene" data-start="0" data-duration="4" data-track-index="0">
+<div id="screen">
+<pre style="top:70px">&gt; load story.dat</pre>
+<pre style="top:124px">&gt; 128 scenes found</pre>
+<pre style="top:178px">&gt; render [##########] 100%</pre>
+<pre id="big" style="top:330px">READY</pre>
+<div id="cursor"></div>
+<div id="lines"></div>
+</div>
+</section>
+</div>
+<script src="edit/lib/anime.umd.min.js"></script>
+<script src="edit/lib/motion.js"></script>
+<script>
+const { createTimeline, stagger, svg } = anime
+const tl = createTimeline({ autoplay: false, defaults: { ease: "outExpo", duration: 800 } })
+let at = 150
+for (const line of document.querySelectorAll("pre")) {
+  const count = line.textContent.length
+  const cell = line.id === "big" ? 55.2 : 20.4
+  const duration = count * 32
+  tl.add(line, { width: [0, count * cell + 4], duration, ease: `steps(${count})` }, at)
+  at += duration + 180
+}
+tl.set("#cursor", { opacity: 0 }, 0)
+for (let i = 0; at + i * 500 < 4000; i++) tl.set("#cursor", { opacity: i % 2 ? 0 : 1 }, at + i * 500)
+window.__timelines = { root: motion(tl) }
+</script>
+
+</body>
+</html>

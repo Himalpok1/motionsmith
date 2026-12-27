@@ -4,6 +4,7 @@ const { tmpdir } = require("node:os")
 const { join } = require("node:path")
 const { createInterface } = require("node:readline")
 const { parse } = require("smol-toml")
+const { cliEnvironment } = require("./cli-env.cjs")
 
 async function load(path, decode = JSON.parse) {
   try {
@@ -136,9 +137,7 @@ exports.claudeModels = async function claudeModels(home, env = process.env) {
   if (!command) return []
   const now = Date.now()
   if (known?.command !== command || now - known.time > 3600000) {
-    const childEnv = { ...env, PATH: path }
-    delete childEnv.ELECTRON_RUN_AS_NODE
-    delete childEnv.CLAUDECODE
+    const childEnv = cliEnvironment(home, env)
     const entry = { command, time: now, models: handshake(command, childEnv) }
     known = entry
     // Retry soon if the CLI was busy updating or signed out.

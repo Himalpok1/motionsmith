@@ -73,11 +73,13 @@ export type Message = {
   limits?: string
   resolvedModel?: string
   role?: "assistant" | "user"
-  provider?: "codex" | "claude"
+  provider?: "codex" | "claude" | "api"
   text: string
   assets: Asset[]
 }
 export type Style = {
+  // Part of the app rather than the user's library.
+  builtin?: boolean
   community?: { id: string; author: string }
   links?: string[]
   summary?: string
@@ -367,7 +369,8 @@ function queryAt(
       s.name,
       s.displayName,
       s.summary,
-      s.detail,
+      // A built-in look's long direction matches almost any word.
+      s.builtin ? "" : s.detail,
       s.asset?.note,
       s.kind,
       s.group,

@@ -582,7 +582,7 @@ async function manualContext(record, html) {
   const changes = await detail().catch(() => "")
   return {
     prompt:
-      "The user manually edited this video in Chop since the previous turn. Read the current index.html before editing. Preserve those changes unless the user asks to change them." +
+      "The user manually edited this video in Motionsmith since the previous turn. Read the current index.html before editing. Preserve those changes unless the user asks to change them." +
       changes,
     async acknowledge() {
       delete state.pending

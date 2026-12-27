@@ -43,14 +43,21 @@ window.addEventListener("wheel",e=>{
 const player = `<!doctype html><meta charset="utf-8"><style>body{margin:0;background:black}hyperframes-player{display:block;width:100vw;height:100vh}</style><script src="hyperframes-player.global.js"></script><hyperframes-player sandbox-origin="opaque" src-carries-runtime src="index.html"></hyperframes-player><script>
 ${playbackKey}
 const player=document.querySelector("hyperframes-player")
-let sequence=0,seeking=false
+let sequence=0,seeking=false,wanted
 function tell(type){if(seeking)return;parent.postMessage({type,sequence,time:player.currentTime,paused:player.paused},"*")}
 for(const event of ['play','pause','ended'])player.addEventListener(event,()=>tell('time'))
 // A paused runtime can still report its initial zero after a restore seek.
 // Explicit seeks, pauses and ended events already report the paused position.
 player.addEventListener("timeupdate",()=>{if(!player.paused)tell("time")})
 player.addEventListener("ready",()=>tell("ready"))
+// The player can report ready before a slow cut listens, such as a 3D scene,
+// and a seek sent in between is lost. Repeat it when the cut itself is ready.
+player.addEventListener("play",()=>{wanted=undefined})
 window.addEventListener("message",e=>{
+  if(e.source===player.shadowRoot?.querySelector("iframe")?.contentWindow && e.data?.source==="hf-preview" && e.data.type==="ready"){
+    if(wanted!==undefined&&player.paused)player.seek(wanted)
+    return
+  }
   if(e.source===player.shadowRoot?.querySelector("iframe")?.contentWindow && ["playerKey","releaseControl","pinch"].includes(e.data?.type)){
     parent.postMessage(e.data,"*")
     return
@@ -68,7 +75,7 @@ window.addEventListener("message",e=>{
   if(e.data.type==="mute")player.muted=e.data.value
   if(e.data.type==="pause")player.pause()
   if(e.data.type==="toggle")player.paused?player.play():player.pause()
-  if(e.data.type==="seek"){seeking=true;try{player.pause();player.seek(e.data.time)}finally{seeking=false}tell("time")}
+  if(e.data.type==="seek"){wanted=e.data.time;seeking=true;try{player.pause();player.seek(e.data.time)}finally{seeking=false}tell("time")}
   if(e.data.type==="replay"){player.seek(e.data.time);player.play()}
 })
 </script>`
@@ -114,7 +121,7 @@ async function previewHTML(html) {
   return parts.join("") + html.slice(last)
 }
 
-function register(testing, shareExports) {
+function register(testing) {
   ipcMain.handle("chop:menu", (event, items, anchor) => {
     const { BrowserWindow, Menu } = require("electron")
     const window = BrowserWindow.fromWebContents(event.sender)
@@ -160,7 +167,7 @@ function register(testing, shareExports) {
   const config = join(app.getPath("userData"), "library.json")
   const fallback = testing
     ? join(app.getPath("userData"), "Test Library")
-    : join(app.getPath("videos"), "Chop")
+    : join(app.getPath("videos"), "Motionsmith")
   let library,
     queue = Promise.resolve()
   function enqueue(task) {
@@ -211,13 +218,7 @@ function register(testing, shareExports) {
     return true
   })
   const jobs = require("./agents.cjs").agents(handle, () => library, testing)
-  require("./edits.cjs").edits(
-    handle,
-    () => library,
-    jobs,
-    testing,
-    shareExports
-  )
+  require("./edits.cjs").edits(handle, () => library, jobs, testing)
   const { registerSuggestions, suggestionFile } = require("./suggestions.cjs")
   const reviews = registerSuggestions(handle, () => library, jobs, testing)
   const speech = new Map()
@@ -294,6 +295,16 @@ function register(testing, shareExports) {
     return require("./variations.cjs").variation(library, id)
   })
   async function models() {
+    const [settings, connections] = await Promise.all([
+      cliModels(),
+      require("./connections.cjs")
+        .connections()
+        .list()
+        .catch(() => []),
+    ])
+    return { ...settings, connections }
+  }
+  async function cliModels() {
     if (testing)
       return {
         claudeModels: [
@@ -332,6 +343,17 @@ function register(testing, shareExports) {
   }
   // Asking the CLI can take a moment. Don't hold up saves behind it.
   handle("models", models, true)
+  // Keys only travel from the form to this process. Nothing here returns one.
+  ipcMain.handle("chop:connections", async (event, action, ...args) => {
+    if (event.senderFrame !== event.sender.mainFrame)
+      throw Error("Unavailable connections.")
+    const store = require("./connections.cjs").connections()
+    if (
+      !["list", "discover", "models", "test", "save", "remove"].includes(action)
+    )
+      throw Error("Unknown request.")
+    return store[action](...args)
+  })
   require("./titles.cjs").registerTitles({
     enqueue,
     getLibrary: () => library,
@@ -427,16 +449,7 @@ function register(testing, shareExports) {
         {
           cwd: app.getPath("home"),
           timeout: 7000,
-          env: {
-            ...process.env,
-            PATH: [
-              process.env.PATH,
-              join(app.getPath("home"), ".local/bin"),
-              join(app.getPath("home"), ".bun/bin"),
-              "/opt/homebrew/bin",
-              "/usr/local/bin",
-            ].join(":"),
-          },
+          env: require("./cli-env.cjs").cliEnvironment(app.getPath("home")),
         }
       )
       return codex || JSON.parse(stdout).loggedIn ? "Signed in" : "Sign in"
@@ -486,6 +499,7 @@ function register(testing, shareExports) {
   })
   const resources = require("./resources.cjs")
   handle("styles", () => resources.styles(library.root))
+  handle("looks", () => require("./looks.cjs").looks())
   handle("styleImage", async (id, media) => {
     const { localFile } = require("./style-media.cjs")
     if (
@@ -579,7 +593,7 @@ function register(testing, shareExports) {
   // A folder chosen in the native panel has no DOM File. Keep only an
   // opaque bookmark in unsent drafts, never a renderer-supplied path.
   // Scope grants to the local profile. Draft recovery must work after
-  // restarting or re-signing Chop without opening a Keychain prompt.
+  // restarting or re-signing Motionsmith without opening a Keychain prompt.
   let folderKey
   async function loadFolderKey() {
     const file = join(app.getPath("userData"), "folder-grants.key")
@@ -730,7 +744,7 @@ function register(testing, shareExports) {
       throw Error("Agents are still working.")
     if (testing) return false
     const { filePaths, canceled } = await dialog.showOpenDialog({
-      title: "Choose a Chop library folder",
+      title: "Choose a Motionsmith library folder",
       properties: ["openDirectory", "createDirectory"],
       buttonLabel: "Open Library",
     })
@@ -762,6 +776,24 @@ function register(testing, shareExports) {
       const file = await suggestionFile(library, id, media)
       if (!file) return new Response(null, { status: 404 })
       return net.fetch(pathToFileURL(file).href)
+    }
+    if (hostname === "fonts") {
+      const file = require("./looks.cjs").fontFile(pathname)
+      if (!file) return new Response(null, { status: 404 })
+      return new Response(await fs.readFile(file), {
+        headers: {
+          "Content-Type": "font/woff2",
+          "Access-Control-Allow-Origin": "*",
+        },
+      })
+    }
+    if (hostname === "looks") {
+      const file = require("./looks.cjs").lookFile(pathname)
+      if (!file || !(await fs.lstat(file).catch(() => null))?.isFile())
+        return new Response(null, { status: 404 })
+      return file.endsWith(".mp4")
+        ? streamMedia(file, request)
+        : net.fetch(pathToFileURL(file).href)
     }
     if (hostname === "styles" && library) {
       const [, id, media] = pathname.split("/")
@@ -842,6 +874,7 @@ function register(testing, shareExports) {
             /<head(?:\s[^>]*)?>|^(?![\s\S]*<head(?:\s[^>]*)?>)(?:<!doctype[^>]*>)?/i,
             (tag) =>
               tag +
+              require("./looks.cjs").fontStyle +
               `<script>
     ${playbackKey}
     window.addEventListener('message',e=>{if(e.source===parent&&e.data?.type==='inspect')capture(document.getElementById(e.data.name))})

@@ -39,7 +39,7 @@ export async function packageMedia(dir, tmp, release) {
   }
   await writeFile(
     join(media, "README.txt"),
-    `Chop runs FFmpeg and FFprobe as separate executables. These builds include
+    `Motionsmith runs FFmpeg and FFprobe as separate executables. These builds include
 x264 and are distributed under the GNU GPL version 2 or later. See sources/
 for the licenses, corresponding source archives and build-media.sh. Rebuild
 with bash build-media.sh /path/to/output on a Mac with Xcode, CMake and pkg-config.

@@ -1,8 +1,57 @@
 import { useEffect, useState } from "react"
 import type { ModelSettings, Provider } from "./library"
 import { modelChoices, modelName } from "./modelChoices"
+import { providers } from "./providers"
 
 type Picks = Record<string, string>
+
+// Every model of every connection, written as "<connection>/<model>".
+function connected(
+  catalog: ModelSettings | undefined,
+  get: (key: string) => string,
+  set: (key: string, value: string) => void
+) {
+  const connections = catalog?.connections ?? []
+  const labels: Record<string, string> = {}
+  const efforts: Record<string, string[] | undefined> = {}
+  for (const { id, name, models } of connections)
+    for (const model of models) {
+      const ref = id + "/" + model.id
+      const short = model.id.split("/").at(-1)!
+      labels[ref] = connections.length > 1 ? short + " · " + name : short
+      efforts[ref] = model.efforts
+    }
+  const choices = Object.keys(labels)
+  // Keep a removed model visible as chosen, so the app never swaps servers
+  // without the user picking one.
+  const saved = get("model.api")
+  const model = saved || choices[0] || ""
+  if (model && !labels[model] && catalog)
+    labels[model] = model.slice(model.indexOf("/") + 1) + " (removed)"
+  const effortKey = "effort.api." + model
+  const options = efforts[model]?.length
+    ? efforts[model]
+    : ["low", "medium", "high"]
+  const preferred = get(effortKey)
+  return {
+    provider: "api" as const,
+    model,
+    choices,
+    older: [] as string[],
+    labels,
+    reasoning: {
+      automatic: choices.length ? "Model decides" : "No connections yet",
+      defaultModel: "",
+      defaultEffort: "",
+      effort: options.includes(preferred) ? preferred : "",
+      options,
+      pick: (value: string) => set(effortKey, value),
+    },
+    pickModel: (value: string) => set("model.api", value),
+    pickProvider: (value: Provider) => set("agent", value),
+    effortKey,
+  }
+}
 
 function resolve(
   catalog: ModelSettings | undefined,
@@ -11,6 +60,7 @@ function resolve(
   set: (key: string, value: string) => void
 ) {
   const modelKey = "model." + provider
+  if (provider === "api") return connected(catalog, get, set)
   const model = get(modelKey)
   const models = catalog?.models ?? []
   const defaults = catalog?.[provider]
@@ -97,7 +147,11 @@ export function useAgentSettings(
     const refresh = () => window.chop.models().then(setModels)
     void refresh()
     window.addEventListener("focus", refresh)
-    return () => window.removeEventListener("focus", refresh)
+    window.addEventListener("connections-changed", refresh)
+    return () => {
+      window.removeEventListener("focus", refresh)
+      window.removeEventListener("connections-changed", refresh)
+    }
   }, [])
   // Existing global model and effort preferences become the defaults.
   const [defaults, setDefaults] = useState<Picks>({})
@@ -107,7 +161,7 @@ export function useAgentSettings(
     setDefaults((old) => ({ ...old, [key]: value }))
   }
   const agent = get("agent")
-  const fallback = agent === "claude" || agent === "codex" ? agent : detected
+  const fallback = providers.find((name) => name === agent) ?? detected
   const [threads, setThreads] = useState<Record<string, Picks>>(() =>
     JSON.parse(localStorage.getItem(storageKey) || "{}")
   )
@@ -116,9 +170,7 @@ export function useAgentSettings(
   }, [storageKey, threads])
   const picks = threads[address] ?? {}
   const provider =
-    picks.agent === "claude" || picks.agent === "codex"
-      ? picks.agent
-      : (previous ?? fallback)
+    providers.find((name) => name === picks.agent) ?? previous ?? fallback
   const current = resolve(
     catalog,
     provider,

@@ -1,0 +1,10 @@
+title: Phosphor terminal
+summary: Green screen type, scanlines, exact timing
+
+An old monochrome terminal. One phosphor colour on black and nothing else.
+Colour: background #020a05, text #58ff9b, dim text at 45 percent. Amber #ffb84d is a fine alternative, never both.
+Type: IBM Plex Mono or Space Mono, one size for text and one larger size for the key line. Align everything to character cells.
+Screen: scanlines from a repeating gradient, a soft text glow, a slight vignette and rounded screen corners. Keep it readable: glow under 14px, scanlines under 25 percent.
+Motion: text types on in whole characters at 24 to 40 per second with steps easing. A block cursor blinks at a steady half-second. New lines push older lines up by exactly one row. Progress bars fill in blocks. Change scene by clearing the screen. Never slide, scale or fade text.
+
+A working example of this look is in the studio kit at looks/Phosphor/example.html. Read it for the technique, then design a new composition for the actual subject instead of reusing its layout or words.

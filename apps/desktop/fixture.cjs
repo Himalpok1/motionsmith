@@ -226,7 +226,9 @@ function respond(text) {
       fs.writeFileSync(folder + "/styles.json", proposed)
     }
   }
-  const manual = text.includes("The user manually edited this video in Chop")
+  const manual = text.includes(
+    "The user manually edited this video in Motionsmith"
+  )
   const brand = /(?:Check|Recheck) brand inputs$/.test(text)
   let brandReply
   if (brand) {

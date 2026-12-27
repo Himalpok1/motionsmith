@@ -10,6 +10,8 @@ const {
   monitor,
 } = require("./agent-workspace.cjs")
 const { launch } = require("./providers.cjs")
+const { agentNames, validModel } = require("./agent-names.cjs")
+const { kit } = require("./studio.cjs")
 const { prepareStyles } = require("./suggestions.cjs")
 const {
   atomic,
@@ -85,7 +87,7 @@ function context(video, resuming) {
 function agents(handle, getLibrary, testing) {
   const jobs = new Map()
   // Each turn is a new CLI process, so carry "Allow for this thread" between
-  // them. Quitting Chop clears it.
+  // them. Quitting Motionsmith clears it.
   const allowed = new Map()
   const sessions = join(app.getPath("userData"), "agent-sessions")
   function broadcast(id, state) {
@@ -340,6 +342,14 @@ function agents(handle, getLibrary, testing) {
         if (job.cancelled) throw Error("Stopped")
         const request = {
           writableRoots,
+          readRoots: [
+            library.root,
+            kit,
+            ...sent
+              .flatMap((m) => m.assets)
+              .map((a) => a.linked)
+              .filter((path) => library.links.has(path)),
+          ],
           provider,
           session: resume,
           mode: job.mode,
@@ -358,6 +368,7 @@ function agents(handle, getLibrary, testing) {
           allowed:
             provider === "claude"
               ? [
+                  "Read(/" + kit + "/**)",
                   ...(allowed.get(thread.id) ?? []),
                   // Attaching a folder grants reading it. A saved library
                   // can’t grant itself access, so after a restart, and for
@@ -371,7 +382,7 @@ function agents(handle, getLibrary, testing) {
                     )
                     .map((a) => "Read(/" + a.linked + "/**)"),
                 ]
-              : [],
+              : [...(allowed.get(thread.id) ?? [])],
         }
         job.process = launch(request)
         update({ inputId: randomUUID() })
@@ -569,25 +580,24 @@ function agents(handle, getLibrary, testing) {
     "ask",
     (id, provider, mode, model = "", effort = "", threadId = id) => {
       const levels =
-        provider === "claude"
-          ? ["low", "medium", "high", "xhigh", "max"]
-          : [
-              "none",
-              "minimal",
-              "low",
-              "medium",
-              "high",
-              "xhigh",
-              "max",
-              "ultra",
-              "persistent",
-            ]
+        provider === "api"
+          ? ["none", "minimal", "low", "medium", "high", "xhigh"]
+          : provider === "claude"
+            ? ["low", "medium", "high", "xhigh", "max"]
+            : [
+                "none",
+                "minimal",
+                "low",
+                "medium",
+                "high",
+                "xhigh",
+                "max",
+                "ultra",
+                "persistent",
+              ]
       if (effort !== "" && !levels.includes(effort))
         throw Error("Invalid reasoning effort")
-      if (
-        typeof model !== "string" ||
-        (model && !/^[a-z0-9][a-z0-9._:/-]{0,119}$/i.test(model))
-      )
+      if (typeof model !== "string" || (model && !validModel(provider, model)))
         throw Error("Invalid model")
       if (!["ask", "edit", "quiet", "auto", "full"].includes(mode))
         throw Error("Invalid permission mode")
@@ -595,7 +605,7 @@ function agents(handle, getLibrary, testing) {
       const record = library.records.get(id)
       const thread = record && threadFor(record.video, threadId)
       if (
-        !["codex", "claude"].includes(provider) ||
+        !agentNames.includes(provider) ||
         !thread?.messages.length ||
         jobs.has(id) ||
         thread.messages.at(-1)?.role === "assistant"

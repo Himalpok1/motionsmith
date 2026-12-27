@@ -1,7 +1,8 @@
-const releases = "https://github.com/ReedG20/chop-releases/releases"
-const asset = "Chop-mac-arm64.zip"
+const { releases: channel, asset } = require("./brand.cjs")
+const releases = channel && "https://github.com/" + channel
 
 function manifest(version, sha256, size) {
+  if (!releases) throw Error("Set a release page in brand.cjs first.")
   if (!/^\d+\.\d+\.\d+$/.test(version)) throw Error("Expected a stable version")
   return {
     currentRelease: version,
@@ -10,7 +11,7 @@ function manifest(version, sha256, size) {
         version,
         updateTo: {
           version,
-          name: "Chop " + version,
+          name: "Motionsmith " + version,
           pub_date: new Date().toISOString(),
           notes: "See GitHub Releases for changes.",
           url: releases + "/download/v" + version + "/" + asset,
@@ -25,6 +26,7 @@ function manifest(version, sha256, size) {
 // Squirrel verifies the update against this app’s signature and applies it on
 // normal quit. Never force a restart while a render or agent could be running.
 function updates({ autoUpdater, dialog, shell }, enabled) {
+  if (!releases) return { type: "separator" }
   const label = "Check for Updates…"
   if (!enabled)
     return {
@@ -37,8 +39,8 @@ function updates({ autoUpdater, dialog, shell }, enabled) {
     status = next
     if (requested) {
       const message = {
-        ready: "Chop will update the next time you quit.",
-        current: "Chop is up to date.",
+        ready: "Motionsmith will update the next time you quit.",
+        current: "Motionsmith is up to date.",
         error: "Couldn’t check for updates. Try again later.",
       }[next]
       void dialog.showMessageBox({ message, buttons: ["OK"] })
@@ -71,9 +73,9 @@ function updates({ autoUpdater, dialog, shell }, enabled) {
 function offerInstall({ app, dialog }) {
   const choice = dialog.showMessageBoxSync({
     type: "question",
-    message: "Move Chop to Applications?",
+    message: "Move Motionsmith to Applications?",
     detail:
-      "Chop will reopen from Applications so you can eject the disk image.",
+      "Motionsmith will reopen from Applications so you can eject the disk image.",
     buttons: ["Move to Applications", "Continue Here"],
     defaultId: 0,
     cancelId: 1,
@@ -97,10 +99,10 @@ function offerInstall({ app, dialog }) {
   dialog.showMessageBoxSync({
     type: "info",
     message: conflict
-      ? "Chop is already in Applications"
-      : "Chop couldn’t move to Applications",
+      ? "Motionsmith is already in Applications"
+      : "Motionsmith couldn’t move to Applications",
     detail:
-      "To finish installing, quit Chop and drag it to Applications in Finder.",
+      "To finish installing, quit Motionsmith and drag it to Applications in Finder.",
     buttons: ["Continue Here"],
   })
   return false

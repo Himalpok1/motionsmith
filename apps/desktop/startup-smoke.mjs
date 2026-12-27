@@ -61,11 +61,11 @@ try {
     window.setSize(940, 620)
   })
   // Chromium retries opening the locked database before reporting failure.
-  await expect(blocked.getByText("Chop couldn’t open your drafts")).toBeVisible(
-    { timeout: 20000 }
-  )
+  await expect(
+    blocked.getByText("Motionsmith couldn’t open your drafts")
+  ).toBeVisible({ timeout: 20000 })
   await expect(blocked.getByText("Open another library")).toHaveCount(0)
-  const restart = blocked.getByRole("button", { name: "Restart Chop" })
+  const restart = blocked.getByRole("button", { name: "Restart Motionsmith" })
   await expect(restart).toBeFocused()
   for (const instance of [first, second])
     expect(

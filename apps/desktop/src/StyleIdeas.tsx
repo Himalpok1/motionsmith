@@ -14,7 +14,7 @@ import {
   PaintbrushIcon,
 } from "@hugeicons/core-free-icons"
 import type { PreviewAgent, Provider, StyleSuggestion } from "./library"
-import { names } from "./Agent"
+import { names, providers } from "./providers"
 import { samples } from "./prompt"
 import { ManageStyles } from "./Styles"
 import { StylePreview } from "./StylePreview"
@@ -162,7 +162,11 @@ export function StyleIdeas({
       id,
       reviewer === agent.provider
         ? agent
-        : { provider: reviewer, model: "", effort: "" },
+        : {
+            provider: reviewer,
+            model: reviewer === "api" ? localStorage["model.api"] || "" : "",
+            effort: "",
+          },
       threadId
     )
     const done = () => reviews.delete(threadId)
@@ -387,15 +391,19 @@ export function StyleIdeas({
                       title="Choose which agent reviews"
                       onClick={async () => {
                         const choice = await window.chop.menu(
-                          (["codex", "claude"] as const).map((p) => ({
+                          providers.map((p) => ({
                             id: p,
                             label: names[p],
                             checked: p === reviewer,
-                            enabled: tools[names[p]] !== false,
+                            enabled:
+                              p === "api"
+                                ? reviewer === "api" ||
+                                  !!localStorage["model.api"]
+                                : tools[names[p]] !== false,
                           }))
                         )
-                        if (choice === "codex" || choice === "claude")
-                          pick(choice)
+                        const next = providers.find((p) => p === choice)
+                        if (next) pick(next)
                       }}
                     >
                       with {names[reviewer]}

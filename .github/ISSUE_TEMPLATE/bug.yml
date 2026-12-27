@@ -1,5 +1,5 @@
 name: Bug
-description: Something in Chop is broken
+description: Something in Motionsmith is broken
 labels: [bug]
 body:
   - type: textarea
@@ -21,15 +21,15 @@ body:
   - type: input
     id: version
     attributes:
-      label: Chop and macOS versions
-      description: Choose Chop → About Chop for the version.
-      placeholder: Chop 0.1.2, macOS 26.2
+      label: Motionsmith and macOS versions
+      description: Choose Motionsmith → About Motionsmith for the version.
+      placeholder: Motionsmith 0.1.0, macOS 26.2
     validations:
       required: true
   - type: dropdown
     id: agent
     attributes:
       label: Agent
-      options: [Claude Code, Codex, Not related to an agent]
+      options: [Local or custom API, Claude Code, Codex, Not related to an agent]
     validations:
       required: true

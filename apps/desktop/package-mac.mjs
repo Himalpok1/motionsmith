@@ -27,8 +27,7 @@ const version =
 if (!/^\d+\.\d+\.\d+$/.test(version))
   throw Error("Expected a stable Mac version")
 const keychain = process.env.CHOP_SIGNING_KEYCHAIN
-const chopCloud = "https://judicious-kiwi-541.convex.cloud"
-const profile = process.env.CHOP_NOTARY_PROFILE || "Chop"
+const profile = process.env.CHOP_NOTARY_PROFILE || "Motionsmith"
 let identity
 if (signedRelease) {
   if (process.arch !== "arm64")
@@ -66,22 +65,27 @@ const dir = join(tmp, "app")
 const run = (cmd, args, cwd = tmp) =>
   execFileSync(cmd, args, { cwd, stdio: "inherit" })
 try {
-  // Never inherit an individual developer’s .env.local in a package.
   execFileSync("bun", ["run", "build"], {
     cwd: root,
     stdio: "inherit",
-    env: { ...process.env, VITE_CONVEX_URL: chopCloud },
   })
   await mkdir(dir)
   for (const file of await readdir(root))
-    if (file.endsWith(".cjs") || file === "style-name.mjs" || file === "dist")
+    if (
+      file.endsWith(".cjs") ||
+      ["style-name.mjs", "dist", "kit"].includes(file)
+    )
       await cp(join(root, file), join(dir, file), { recursive: true })
-  await cp(resolve(root, "../../LICENSE"), join(dir, "LICENSE"))
+  for (const file of ["LICENSE", "NOTICE.md"])
+    await cp(resolve(root, "../..", file), join(dir, file))
   const dependencies = Object.fromEntries(
     [
       "@hyperframes/sdk",
       "@hyperframes/player",
       "hyperframes",
+      "ai",
+      "@ai-sdk/openai-compatible",
+      "@ai-sdk/anthropic",
       "parse5",
       "smol-toml",
     ].map((name) => [
@@ -92,12 +96,11 @@ try {
   await writeFile(
     join(dir, "package.json"),
     JSON.stringify({
-      name: "chop-desktop",
-      productName: "Chop",
+      name: "motionsmith-desktop",
+      productName: "Motionsmith",
       main: "main.cjs",
       version,
       signedRelease,
-      chopCloud,
       dependencies,
     })
   )
@@ -109,15 +112,15 @@ try {
   await packageMedia(dir, tmp, signedRelease)
   // Packager picks up the sibling .icon and .icns together. Keep builds
   // working with just Command Line Tools, which lack Icon Composer.
-  const composer = join(root, "native/Chop.icon")
+  const composer = join(root, "native/Motionsmith.icon")
   if (
     Number.parseInt(release(), 10) >= 25 &&
     spawnSync("xcrun", ["--find", "ictool"]).status === 0
   ) {
-    await cp(composer, join(tmp, "Chop.icon"), { recursive: true })
+    await cp(composer, join(tmp, "Motionsmith.icon"), { recursive: true })
   }
-  const mark = await readFile(join(composer, "Assets/Chop.svg"), "utf8")
-  const icon = join(tmp, "Chop.iconset")
+  const mark = await readFile(join(composer, "Assets/Motionsmith.svg"), "utf8")
+  const icon = join(tmp, "Motionsmith.iconset")
   await mkdir(icon)
   for (const size of [16, 32, 128, 256, 512])
     for (const scale of [1, 2]) {
@@ -150,10 +153,10 @@ try {
     platform: "darwin",
     arch: process.arch,
     electronVersion: require("electron/package.json").version,
-    icon: join(tmp, "Chop.icns"),
+    icon: join(tmp, "Motionsmith.icns"),
     overwrite: true,
-    name: "Chop",
-    appBundleId: "app.chop.desktop",
+    name: "Motionsmith",
+    appBundleId: require("./brand.cjs").bundleId,
     appVersion: version,
     extendInfo: { LSMinimumSystemVersion: "14.0" },
     ...(signedRelease && {
@@ -164,19 +167,22 @@ try {
     prune: false,
     asar: false,
   })
-  const app = join(folder, "Chop.app")
+  const app = join(folder, "Motionsmith.app")
   if (!signedRelease) run("codesign", ["--force", "--deep", "--sign", "-", app])
   run("codesign", ["--verify", "--deep", "--strict", app])
   if (signedRelease) {
     run("xcrun", ["stapler", "validate", app])
     run("spctl", ["--assess", "--type", "execute", "--verbose=2", app])
   }
-  const zip = join(out, signedRelease ? asset : "Chop-" + process.arch + ".zip")
+  const zip = join(
+    out,
+    signedRelease ? asset : "Motionsmith-" + process.arch + ".zip"
+  )
   await rm(zip, { force: true })
   run("ditto", ["-c", "-k", "--keepParent", app, zip])
   const installer = signedRelease
-    ? "Chop-mac-arm64.dmg"
-    : "Chop-" + process.arch + ".dmg"
+    ? "Motionsmith-mac-arm64.dmg"
+    : "Motionsmith-" + process.arch + ".dmg"
   const dmg = join(out, installer)
   await rm(dmg, { force: true })
   await buildInstaller(app, tmp, dmg)
@@ -213,7 +219,12 @@ try {
     dmg,
   ])
   try {
-    run("codesign", ["--verify", "--deep", "--strict", join(mount, "Chop.app")])
+    run("codesign", [
+      "--verify",
+      "--deep",
+      "--strict",
+      join(mount, "Motionsmith.app"),
+    ])
     run("test", ["-s", join(mount, ".DS_Store")])
     run("test", ["-s", join(mount, ".background.tiff")])
     if ((await readlink(join(mount, "Applications"))) !== "/Applications")

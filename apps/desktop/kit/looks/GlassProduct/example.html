@@ -1,0 +1,47 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8" />
+<style>
+  body { margin: 0; }
+  #root { position: relative; width: 1280px; height: 720px; overflow: hidden; background: #1b1440; }
+  .clip { position: absolute; inset: 0; }
+  .light { position: absolute; width: 900px; height: 900px; border-radius: 50%; filter: blur(110px); }
+  #stage { position: absolute; inset: 0; perspective: 1600px; }
+  #panel { position: absolute; left: 610px; top: 130px; width: 560px; height: 460px; border-radius: 30px; background: linear-gradient(150deg, #ffffff2e, #ffffff14); box-shadow: inset 0 0 0 1px #ffffff40, 0 50px 90px #0b062680; }
+  .row { position: absolute; left: 36px; width: 488px; height: 92px; border-radius: 20px; background: #ffffff1f; color: #fff; font: 700 27px/92px Inter; text-indent: 30px; }
+  .toggle { position: absolute; right: 26px; top: 27px; width: 68px; height: 38px; border-radius: 19px; background: #ffffff38; }
+  .toggle i { position: absolute; left: 4px; top: 4px; width: 30px; height: 30px; border-radius: 50%; background: #fff; }
+  h1 { position: absolute; left: 80px; top: 238px; margin: 0; font: 700 86px/1.02 Inter; letter-spacing: -0.045em; color: #fff; }
+</style>
+</head>
+<body>
+<div id="root" data-composition-id="root" data-width="1280" data-height="720" data-start="0" data-duration="4">
+<section class="clip" id="scene" data-start="0" data-duration="4" data-track-index="0">
+<div class="light" id="l1" style="left:-260px;top:-300px;background:#5b3df5"></div>
+<div class="light" id="l2" style="left:660px;top:180px;background:#ff8a5c;opacity:.7"></div>
+<h1>Quiet when<br />you focus</h1>
+<div id="stage"><div id="panel">
+<div class="row" style="top:42px">Messages<div class="toggle"><i></i></div></div>
+<div class="row" style="top:152px">Calls<div class="toggle"><i></i></div></div>
+<div class="row" style="top:262px">Updates<div class="toggle"><i></i></div></div>
+</div></div>
+</section>
+</div>
+<script src="edit/lib/anime.umd.min.js"></script>
+<script src="edit/lib/motion.js"></script>
+<script>
+const { createTimeline, stagger, svg } = anime
+const tl = createTimeline({ autoplay: false, defaults: { ease: "outExpo", duration: 800 } })
+tl.add("#l1", { x: [0, 260], y: [0, 120], duration: 4000, ease: "inOutSine" }, 0)
+  .add("#l2", { x: [120, -160], duration: 4000, ease: "inOutSine" }, 0)
+  .add("h1", { y: [50, 0], opacity: [0.15, 1], duration: 1300, ease: "outQuint" }, 0)
+  .add("#panel", { rotateY: [-34, -12], rotateX: [14, 5], x: [260, 0], opacity: [0.1, 1], duration: 1700, ease: "outQuint" }, 150)
+  .add(".toggle", { backgroundColor: ["#ffffff38", "#7bffb2"], duration: 350, ease: "outQuad", delay: stagger(320) }, 1700)
+  .add(".toggle i", { x: [0, 30], duration: 350, ease: "outBack", delay: stagger(320) }, 1700)
+  .add("#panel", { rotateY: 4, x: -30, duration: 1400, ease: "inOutCubic" }, 2600)
+window.__timelines = { root: motion(tl) }
+</script>
+
+</body>
+</html>

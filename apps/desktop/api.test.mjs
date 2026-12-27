@@ -1,0 +1,496 @@
+import test from "node:test"
+import assert from "node:assert/strict"
+import { createServer } from "node:http"
+import { promises as fs } from "node:fs"
+import { join } from "node:path"
+import { tmpdir } from "node:os"
+import connectionsModule from "./connections.cjs"
+import providers from "./providers.cjs"
+import environment from "./cli-env.cjs"
+import looksModule from "./looks.cjs"
+
+const { createConnections, normalizeURL, isLocal } = connectionsModule
+const vault = {
+  encrypt: async (text) => Buffer.from(text).toString("base64url"),
+  decrypt: async (text) => Buffer.from(text, "base64url").toString(),
+}
+const pixel = Buffer.from(
+  "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==",
+  "base64"
+)
+
+// An OpenAI compatible server. Each turn is text, tool calls or a function.
+async function server(t, turns = []) {
+  const requests = []
+  const http = createServer(async (req, res) => {
+    let body = ""
+    for await (const chunk of req) body += chunk
+    const request = {
+      url: req.url,
+      headers: req.headers,
+      body: body && JSON.parse(body),
+    }
+    requests.push(request)
+    if (req.url === "/v1/models") {
+      res.setHeader("content-type", "application/json")
+      return res.end(JSON.stringify({ data: [{ id: "org/model:q4" }] }))
+    }
+    if (req.url !== "/v1/chat/completions") return res.writeHead(404).end()
+    let turn = turns.shift()
+    if (typeof turn === "function") turn = await turn(request, res)
+    if (turn === undefined) return
+    res.writeHead(200, { "content-type": "text/event-stream" })
+    const send = (delta, finish = null) =>
+      res.write(
+        "data: " +
+          JSON.stringify({
+            id: "1",
+            created: 1,
+            model: "m",
+            choices: [{ index: 0, delta, finish_reason: finish }],
+          }) +
+          "\n\n"
+      )
+    if (typeof turn === "string") send({ role: "assistant", content: turn })
+    else
+      turn.forEach(([name, input], index) =>
+        send({
+          tool_calls: [
+            {
+              index,
+              id: "call-" + requests.length + "-" + index,
+              type: "function",
+              function: {
+                name,
+                arguments:
+                  typeof input === "string" ? input : JSON.stringify(input),
+              },
+            },
+          ],
+        })
+      )
+    send({}, typeof turn === "string" ? "stop" : "tool_calls")
+    res.end("data: [DONE]\n\n")
+  })
+  await new Promise((done) => http.listen(0, "127.0.0.1", done))
+  t.after(() => {
+    http.closeAllConnections()
+    http.close()
+  })
+  return {
+    requests,
+    chats: () => requests.filter((r) => r.url.endsWith("/completions")),
+    url: "http://127.0.0.1:" + http.address().port + "/v1",
+  }
+}
+async function folder(t) {
+  const root = await fs.realpath(await fs.mkdtemp(join(tmpdir(), "chop-api-")))
+  t.after(() => fs.rm(root, { recursive: true, force: true }))
+  const cwd = join(root, "video")
+  await fs.mkdir(join(cwd, "assets"), { recursive: true })
+  await fs.writeFile(join(cwd, "index.html"), "<h1>Before</h1>")
+  await fs.writeFile(join(cwd, "video.json"), "{}")
+  await fs.writeFile(join(cwd, "assets/clip.txt"), "original")
+  await fs.writeFile(join(root, "private.txt"), "secret")
+  return { root, cwd }
+}
+async function run(t, turns, options = {}) {
+  const { root, cwd } = options.at ?? (await folder(t))
+  const mock = await server(t, turns)
+  const updates = []
+  const job = providers.launch({
+    provider: "api",
+    model: "00000000/m",
+    connection: {
+      connection: {
+        name: "Mock",
+        format: "openai",
+        auth: "bearer",
+        baseURL: mock.url,
+      },
+      secrets: { key: "test-key", headers: {} },
+      model: { id: "m", ...options.details },
+    },
+    mode: "auto",
+    cwd,
+    media: new Map(),
+    prompt: "Do it",
+    update: (patch) => {
+      updates.push(patch)
+      if (patch.approval) options.approve?.(patch, job)
+    },
+    ...options.launch,
+  })
+  options.started?.(job, mock)
+  return { result: await job.result, mock, updates, root, cwd, job }
+}
+// What the model was told after its tool calls.
+const toolResults = (mock) =>
+  mock
+    .chats()
+    .at(-1)
+    .body.messages.filter((m) => m.role === "tool")
+    .map((m) => m.content)
+
+test("addresses accept what people paste and know what is local", () => {
+  for (const [typed, expected] of [
+    ["localhost:11434", "http://localhost:11434/v1"],
+    ["192.168.1.20:8000/v1/", "http://192.168.1.20:8000/v1"],
+    ["api.example.com", "https://api.example.com/v1"],
+    [
+      "https://api.example.com/v1/chat/completions",
+      "https://api.example.com/v1",
+    ],
+    [
+      "https://api.example.com/v1beta/openai",
+      "https://api.example.com/v1beta/openai",
+    ],
+  ])
+    assert.equal(normalizeURL(typed), expected)
+  assert.throws(() => normalizeURL("https://user:pass@example.com"))
+  assert.throws(() => normalizeURL("file:///etc/passwd"))
+  assert.equal(isLocal("http://127.0.0.1:1/v1"), true)
+  assert.equal(isLocal("https://127.0.0.1.example.com/v1"), false)
+})
+
+test("keys are sealed, never listed, and stay with their own server", async (t) => {
+  const { root } = await folder(t)
+  const first = await server(t)
+  const second = await server(t)
+  const store = createConnections({ dir: root, vault })
+  const input = {
+    name: "Mine",
+    baseURL: first.url,
+    key: "sk-private",
+    headers: { "x-team": "blue-secret" },
+  }
+  const models = await store.models(input)
+  assert.equal(models[0].id, "org/model:q4")
+  assert.equal(first.requests.at(-1).headers.authorization, "Bearer sk-private")
+  const saved = await store.save({ ...input, models })
+  const file = await fs.readFile(join(root, "connections.json"), "utf8")
+  assert.doesNotMatch(file, /sk-private|blue-secret/)
+  assert.equal(
+    (await fs.stat(join(root, "connections.json"))).mode & 0o777,
+    0o600
+  )
+  const listed = JSON.stringify(await store.list())
+  assert.doesNotMatch(listed, /sk-private|blue-secret|sealed/)
+  assert.match(listed, /"hasKey":true/)
+  // A blank key keeps the saved one for the same server only.
+  await store.models({ id: saved.id, baseURL: first.url })
+  assert.equal(first.requests.at(-1).headers.authorization, "Bearer sk-private")
+  await store.models({ id: saved.id, baseURL: second.url })
+  assert.equal(second.requests.at(-1).headers.authorization, undefined)
+  assert.equal(second.requests.at(-1).headers["x-team"], undefined)
+  const resolved = await store.resolve(saved.id + "/org/model:q4")
+  assert.equal(resolved.secrets.key, "sk-private")
+  await assert.rejects(store.resolve(""), /Choose a model/)
+  await store.remove(saved.id)
+  await assert.rejects(store.resolve(saved.id + "/x"), /removed/)
+  await assert.rejects(
+    store.save({ baseURL: "http://example.com", key: "k", models }),
+    /unencrypted/
+  )
+})
+
+test("a redirect never carries the key to another server", async (t) => {
+  const { root } = await folder(t)
+  const target = await server(t)
+  const http = createServer((_, res) =>
+    res.writeHead(307, { location: target.url + "/models" }).end()
+  )
+  await new Promise((done) => http.listen(0, "127.0.0.1", done))
+  t.after(() => http.close())
+  const store = createConnections({ dir: root, vault })
+  await assert.rejects(
+    store.models({
+      baseURL: "http://127.0.0.1:" + http.address().port,
+      key: "sk-private",
+    })
+  )
+  assert.equal(target.requests.length, 0)
+})
+
+test("the agent edits the cut and replies with its last message", async (t) => {
+  const { result, mock, cwd, updates } = await run(t, [
+    [["read_file", { path: "index.html" }]],
+    [
+      [
+        "edit_file",
+        { path: "index.html", old_text: "Before", new_text: "After" },
+      ],
+      ["write_file", { path: "edit/plan.md", content: "Plan" }],
+    ],
+    "Changed the title.",
+  ])
+  assert.deepEqual(result, { text: "Changed the title." })
+  assert.equal(
+    await fs.readFile(join(cwd, "index.html"), "utf8"),
+    "<h1>After</h1>"
+  )
+  assert.equal(await fs.readFile(join(cwd, "edit/plan.md"), "utf8"), "Plan")
+  assert.match(toolResults(mock)[0], /Before/)
+  assert.equal(mock.requests[0].headers.authorization, "Bearer test-key")
+  assert.doesNotMatch(JSON.stringify(updates), /test-key/)
+})
+
+test("files outside the video and app data can't be reached or changed", async (t) => {
+  const at = await folder(t)
+  await fs.symlink(at.root, join(at.cwd, "escape"))
+  await fs.symlink(join(at.root, "missing/new.txt"), join(at.cwd, "dangling"))
+  const attempts = [
+    ["read_file", { path: "../private.txt" }],
+    ["read_file", { path: join(at.root, "private.txt") }],
+    ["read_file", { path: "escape/private.txt" }],
+    ["search_files", { path: "escape", query: "secret" }],
+    ["write_file", { path: "../new.txt", content: "x" }],
+    ["write_file", { path: "escape/new.txt", content: "x" }],
+    ["write_file", { path: "dangling", content: "x" }],
+    ["write_file", { path: "video.json", content: "x" }],
+    ["write_file", { path: "VIDEO.json", content: "x" }],
+    ["write_file", { path: "assets/clip.txt", content: "x" }],
+    ["copy_file", { from: "index.html", to: "Versions/1/index.html" }],
+    ["copy_file", { from: "../private.txt", to: "edit/private.txt" }],
+  ]
+  // Even with full access, the file tools keep to the project.
+  const { mock } = await run(t, [attempts, "Done"], {
+    at,
+    launch: { mode: "full" },
+  })
+  const results = toolResults(mock)
+  assert.equal(results.length, attempts.length)
+  results.forEach((text, i) => {
+    assert.match(text, /^Error: /, attempts[i][0] + " " + attempts[i][1].path)
+    assert.doesNotMatch(text, /secret/)
+  })
+  assert.deepEqual((await fs.readdir(at.root)).sort(), ["private.txt", "video"])
+  assert.equal(
+    await fs.readFile(join(at.cwd, "assets/clip.txt"), "utf8"),
+    "original"
+  )
+})
+
+test("commands ask first and a thread grant covers only that program", async (t) => {
+  const asked = []
+  const { mock } = await run(
+    t,
+    [
+      [["run_command", { program: "ffprobe", arguments: ["-version"] }]],
+      [["run_command", { program: "ffprobe", arguments: ["-version"] }]],
+      [["run_command", { program: "/tmp/ffprobe", arguments: [] }]],
+      [["run_command", { program: "sh", arguments: ["-c", "echo hi"] }]],
+      "Done",
+    ],
+    {
+      approve({ approval, requestId, rules }, job) {
+        asked.push([approval, rules])
+        job.answer(requestId, asked.length === 1 ? "thread" : false)
+      },
+    }
+  )
+  assert.deepEqual(asked, [
+    ["Run command\nffprobe -version", ["api:ffprobe"]],
+    ["Run command\n/tmp/ffprobe", undefined],
+    ['Run command\nsh -c "echo hi"', undefined],
+  ])
+  const results = toolResults(mock)
+  assert.match(results[0], /ffprobe version/)
+  assert.match(results[1], /ffprobe version/)
+  assert.match(results[2], /declined/)
+  assert.match(results[3], /declined/)
+})
+
+test(
+  "an allowed command still can't write outside the video",
+  { skip: process.platform !== "darwin" },
+  async (t) => {
+    process.env.TEST_API_KEY = "sk-in-environment"
+    t.after(() => delete process.env.TEST_API_KEY)
+    const outside = join(
+      process.env.HOME,
+      ".motionsmith-sandbox-test-" + process.pid
+    )
+    t.after(() => fs.rm(outside, { force: true }))
+    const { mock, cwd } = await run(
+      t,
+      [
+        [
+          ["run_command", { program: "touch", arguments: [outside] }],
+          ["run_command", { program: "touch", arguments: ["video.json"] }],
+          ["run_command", { program: "rm", arguments: ["assets/clip.txt"] }],
+          ["run_command", { program: "touch", arguments: ["made.txt"] }],
+          ["run_command", { program: "env", arguments: [] }],
+        ],
+        "Done",
+      ],
+      { approve: ({ requestId }, job) => job.answer(requestId, true) }
+    )
+    const results = toolResults(mock)
+    for (const text of results.slice(0, 3)) assert.match(text, /not permitted/i)
+    await assert.rejects(fs.access(outside))
+    await fs.access(join(cwd, "assets/clip.txt"))
+    await fs.access(join(cwd, "made.txt"))
+    assert.doesNotMatch(results[4], /sk-in-environment/)
+  }
+)
+
+test("ask mode covers file changes and quiet mode declines commands", async (t) => {
+  const asked = []
+  const first = await run(
+    t,
+    [[["write_file", { path: "edit/a.txt", content: "a" }]], "Done"],
+    {
+      launch: { mode: "ask" },
+      approve: ({ approval, requestId }, job) => {
+        asked.push(approval)
+        job.answer(requestId, false)
+      },
+    }
+  )
+  assert.deepEqual(asked, ["Write file\nedit/a.txt"])
+  await assert.rejects(fs.access(join(first.cwd, "edit/a.txt")))
+  const quiet = await run(
+    t,
+    [[["run_command", { program: "ffprobe", arguments: [] }]], "Done"],
+    { launch: { mode: "quiet" }, approve: () => assert.fail("Asked") }
+  )
+  assert.match(toolResults(quiet.mock)[0], /declined/)
+})
+
+test("images reach the model as a user message, and only if it can see", async (t) => {
+  const at = await folder(t)
+  await fs.writeFile(join(at.cwd, "frame.png"), pixel)
+  const look = [["read_file", { path: "frame.png" }]]
+  const { mock } = await run(t, [look, "Seen"], { at })
+  const last = mock.chats().at(-1).body.messages.at(-1)
+  assert.equal(last.role, "user")
+  assert.match(
+    last.content.find((part) => part.type === "image_url").image_url.url,
+    /^data:image\/png;base64,/
+  )
+  const blind = await run(t, [look, "Done"], {
+    at,
+    details: { vision: false },
+  })
+  assert.match(toolResults(blind.mock)[0], /can’t view images/)
+})
+
+test("mistakes are explained to the model, and repeating one stops the turn", async (t) => {
+  const { mock } = await run(t, [
+    [
+      ["made_up", {}],
+      ["read_file", {}],
+      ["look_at_frames", { video: ".", times: "1" }],
+      ["read_file", "{not json"],
+    ],
+    "Done",
+  ])
+  const results = toolResults(mock)
+  assert.equal(results.length, 4)
+  assert.match(results[0], /no tool called made_up/)
+  assert.match(results[1], /Missing argument: path/)
+  assert.match(results[2], /times must be of type array/)
+  assert.match(results[3], /^Error/)
+  const stuck = Array.from({ length: 12 }, () => [
+    ["read_file", { path: "gone.txt" }],
+  ])
+  const { result } = await run(t, stuck)
+  assert.match(result.error, /kept repeating/)
+})
+
+test("a message sent mid-turn is read before the next step", async (t) => {
+  let steered
+  const { mock, result } = await run(
+    t,
+    [
+      async () => {
+        steered = job.steer("Make it blue")
+        return [["list_files", { path: "." }]]
+      },
+      "Blue it is",
+    ],
+    { started: (value) => (job = value) }
+  )
+  var job
+  assert.deepEqual(result, { text: "Blue it is" })
+  assert.ok(await steered)
+  const messages = mock.chats().at(-1).body.messages
+  assert.deepEqual(messages.at(-1), { role: "user", content: "Make it blue" })
+})
+
+test("stop ends a request that is still waiting", async (t) => {
+  const { result } = await run(t, [() => undefined], {
+    started: (job, mock) => {
+      const timer = setInterval(() => {
+        if (!mock.chats().length) return
+        clearInterval(timer)
+        job.stop()
+      }, 5)
+    },
+  })
+  assert.deepEqual(result, { error: "Stopped" })
+})
+
+test("servers that reject the effort setting are asked again without it", async (t) => {
+  const { result, mock } = await run(
+    t,
+    [
+      (_, res) => {
+        res.writeHead(400, { "content-type": "application/json" })
+        res.end('{"error":{"message":"Unknown field reasoning_effort"}}')
+      },
+      "Hello",
+    ],
+    { launch: { effort: "high" } }
+  )
+  assert.deepEqual(result, { text: "Hello" })
+  assert.equal(mock.chats()[0].body.reasoning_effort, "high")
+  assert.equal(mock.chats()[1].body.reasoning_effort, undefined)
+})
+
+test("connection problems say what to do", async (t) => {
+  const refused = await run(t, [
+    (_, res) => {
+      res.writeHead(401).end("{}")
+    },
+  ])
+  assert.match(refused.result.error, /refused the API key/)
+  const silent = await run(t, [() => undefined], {
+    launch: { idleTimeout: 60 },
+  })
+  assert.match(silent.result.error, /stopped responding/)
+})
+
+test("a signed-in plan is never replaced by an API key in the environment", () => {
+  const env = environment.cliEnvironment("/Users/test", {
+    PATH: "/bin",
+    ANTHROPIC_API_KEY: "sk-ant",
+    ANTHROPIC_BASE_URL: "https://proxy.example.com",
+    KEEP: "yes",
+  })
+  assert.equal(env.ANTHROPIC_API_KEY, undefined)
+  assert.equal(env.ANTHROPIC_BASE_URL, undefined)
+  assert.equal(env.KEEP, "yes")
+})
+
+test("every built-in look has direction, an example and a preview", async () => {
+  const all = await looksModule.looks()
+  assert.ok(all.length >= 10)
+  for (const look of all) {
+    assert.ok(look.summary && look.displayName && look.detail.length > 400)
+    for (const file of ["preview.mp4", "preview.webp"])
+      await fs.access(looksModule.lookFile(`/${look.name}/${file}`))
+    const example = await fs.readFile(
+      join(import.meta.dirname, "kit/looks", look.name, "example.html"),
+      "utf8"
+    )
+    assert.match(example, /motion\(tl\)/)
+    assert.doesNotMatch(
+      example,
+      /Math\.random|Date\.now|https?:\/\/(?!www\.w3)/
+    )
+  }
+  assert.equal(looksModule.lookFile("/SwissGrid/look.md"), undefined)
+  assert.equal(looksModule.lookFile("/../preview.mp4"), undefined)
+})

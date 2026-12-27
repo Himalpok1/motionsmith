@@ -1,14 +1,7 @@
 import { styleTitle, styleHandle } from "../style-name.mjs"
 import { StyleHeader } from "./StyleHeader"
 import { WorkspacePage } from "./WorkspacePage"
-import {
-  lazy,
-  Suspense,
-  createContext,
-  useLayoutEffect,
-  useRef,
-  useState,
-} from "react"
+import { createContext, useLayoutEffect, useRef, useState } from "react"
 import { Icon } from "./Icon"
 import { SearchField } from "./SearchField"
 import {
@@ -37,9 +30,8 @@ import { Media } from "./Composer"
 import { webAddress } from "./links"
 import { type PreviewAgent, type StyleSuggestion } from "./library"
 import { CaptionPreview, illustrate, StylePreview } from "./StylePreview"
+import { names } from "./providers"
 import "./styles.css"
-
-const Community = lazy(() => import("./Community"))
 
 export type Seed = {
   create?: boolean
@@ -85,7 +77,11 @@ export function StyleBook({
   close,
   onUseStyle,
 }: Props) {
-  const [community, browse] = useState<boolean | Style>(false)
+  // A search from elsewhere can name one of the built-in looks.
+  const [builtin, browse] = useState(
+    () =>
+      !!seed.filter && samples.some((s) => s.builtin && s.name === seed.filter)
+  )
   const [filter, search] = useState(seed.filter || "")
   const [motionStyle, setMotionStyle] = useState<string>()
   const [scope, limit] = useState("")
@@ -139,7 +135,8 @@ export function StyleBook({
     ...pinNames.map((name) => ({ id: "p:" + name, label: name })),
   ]
   const query = filter.trim().replace(/^#/, "").toLowerCase()
-  const matches = samples
+  const shelf = samples.filter((s) => !!s.builtin === builtin)
+  const matches = shelf
     .filter(
       (s) =>
         !scope ||
@@ -196,34 +193,21 @@ export function StyleBook({
   }
   const tabs = (
     <div className="style-tabs" role="group" aria-label="Style library views">
-      <button aria-pressed={!community} onClick={() => browse(false)}>
-        My styles
-      </button>
-      <button
-        aria-pressed={!!community}
-        onClick={() => {
-          confirmTrash(undefined)
-          browse(true)
-        }}
-      >
-        Community
-      </button>
+      {[false, true].map((next) => (
+        <button
+          key={String(next)}
+          aria-pressed={builtin === next}
+          onClick={() => {
+            confirmTrash(undefined)
+            limit("")
+            browse(next)
+          }}
+        >
+          {next ? "Motion looks" : "My styles"}
+        </button>
+      ))}
     </div>
   )
-  if (community)
-    return (
-      <div className="style-browser">
-        <Suspense fallback={<StyleHeader tabs={tabs} />}>
-          <Community
-            tabs={tabs}
-            source={typeof community === "object" ? community : undefined}
-            back={() => browse(false)}
-            project={project}
-            onInsert={onUseStyle ? insertStyle : undefined}
-          />
-        </Suspense>
-      </div>
-    )
   return (
     <div
       className="style-browser"
@@ -250,12 +234,12 @@ export function StyleBook({
       >
         <SearchField
           autoFocus
-          placeholder="Search styles"
+          placeholder={builtin ? "Search looks" : "Search styles"}
           command="Search styles"
           value={filter}
           onChange={search}
         />
-        {pinNames.length > 0 && (
+        {!builtin && pinNames.length > 0 && (
           <button
             className="style-scope"
             aria-label="Style collection"
@@ -290,9 +274,11 @@ export function StyleBook({
               if (busy) return
               const result = await window.chop.menu([
                 ...(canUse ? [{ id: "use", label: "Use Style" }] : []),
-                { id: "edit", label: "Edit Style…" },
-                { id: "share", label: "Share to Community…" },
-                ...(projects.length || s.project
+                {
+                  id: "edit",
+                  label: s.builtin ? "Make My Own Version…" : "Edit Style…",
+                },
+                ...(!s.builtin && (projects.length || s.project)
                   ? [
                       {
                         label: "Move to Project",
@@ -304,15 +290,18 @@ export function StyleBook({
                       },
                     ]
                   : []),
-                { label: "-" },
-                {
-                  id: "trash",
-                  label: s.id ? "Move Style to Trash…" : "Remove Style…",
-                },
+                ...(s.builtin
+                  ? []
+                  : [
+                      { label: "-" },
+                      {
+                        id: "trash",
+                        label: s.id ? "Move Style to Trash…" : "Remove Style…",
+                      },
+                    ]),
               ])
               if (result === "use") insertStyle(s)
               if (result === "edit") open()
-              if (result === "share") browse(s)
               if (result === "trash") confirmTrash(s)
               if (
                 result?.startsWith("move:") &&
@@ -335,20 +324,20 @@ export function StyleBook({
                   className="style-summary"
                   onMouseEnter={() => {
                     if (!matchMedia("(prefers-reduced-motion: reduce)").matches)
-                      setMotionStyle(s.id)
+                      setMotionStyle(s.id || s.name)
                   }}
                   onMouseLeave={() => setMotionStyle(undefined)}
                   onFocus={() => {
                     if (!matchMedia("(prefers-reduced-motion: reduce)").matches)
-                      setMotionStyle(s.id)
+                      setMotionStyle(s.id || s.name)
                   }}
                   onBlur={() => setMotionStyle(undefined)}
-                  aria-label={"Edit " + title}
+                  aria-label={(s.builtin ? "Customize " : "Edit ") + title}
                   onClick={open}
                 >
                   <StylePreview
                     style={s}
-                    animate={!!s.id && s.id === motionStyle}
+                    animate={(s.id || s.name) === motionStyle}
                   />
                   <span className="style-copy">
                     <b title={"#" + s.name}>{title}</b>
@@ -401,19 +390,11 @@ export function StyleBook({
                         {s.assets.length}
                       </span>
                     )}
-                    {s.community && (
-                      <span title={"From @" + s.community.author}>
-                        <span>@{s.community.author}</span>
+                    {!s.project && !s.links?.length && !s.assets?.length && (
+                      <span title={"#" + s.name}>
+                        <span>#{s.name}</span>
                       </span>
                     )}
-                    {!s.community &&
-                      !s.project &&
-                      !s.links?.length &&
-                      !s.assets?.length && (
-                        <span title={"#" + s.name}>
-                          <span>#{s.name}</span>
-                        </span>
-                      )}
                   </small>
                   {trash === s ? (
                     <>
@@ -456,7 +437,7 @@ export function StyleBook({
           })}
           {!matches.length && (
             <div className="style-empty">
-              {samples.length ? (
+              {shelf.length ? (
                 <>
                   <p>No matching styles</p>
                   <button className="pill" onClick={reset}>
@@ -465,8 +446,8 @@ export function StyleBook({
                 </>
               ) : (
                 <p>
-                  No saved styles yet. Create a style or save one from
-                  Community.
+                  No saved styles yet. Create a style or start from one of the
+                  motion looks.
                 </p>
               )}
             </div>
@@ -493,6 +474,7 @@ export function StyleBook({
             }
             reset()
             setSaved(s.id!)
+            browse(false)
             requestAnimationFrame(() =>
               pane.current
                 ?.querySelector('[data-saved="true"]')
@@ -541,9 +523,11 @@ function StyleEditor({
     ? original
       ? "Review style update"
       : "Review new style"
-    : selected.name
-      ? "Edit style"
-      : "Create style"
+    : selected.builtin
+      ? "Make it your own"
+      : selected.name
+        ? "Edit style"
+        : "Create style"
   const pin = selected.project || project
   const preview = selected.sample || seed.sample
   const [uploads, setUploads] = useState<Asset[]>([])
@@ -578,7 +562,8 @@ function StyleEditor({
     visuals.some((a) => a.id === cover)
       ? cover
       : "none"
-  const agentName = agent.provider === "codex" ? "Codex" : "Claude Code"
+  const agentName =
+    agent.provider === "api" ? "your model" : names[agent.provider]
   const [choosingPreview, setChoosingPreview] = useState(false)
   const previewChoices = [
     { id: "none", label: "Icon only" },
@@ -1015,8 +1000,9 @@ function StyleEditor({
               </label>
               {choice === "agent" && (
                 <small>
-                  Uses your {agentName} plan and shares these instructions and
-                  files with {agentName}.
+                  {agent.provider === "api"
+                    ? "Shares these instructions with the model you chose."
+                    : `Uses your ${agentName} plan and shares these instructions and files with ${agentName}.`}
                 </small>
               )}
             </div>

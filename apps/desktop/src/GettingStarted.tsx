@@ -5,14 +5,17 @@ import {
   ArrowUpRight01Icon,
   ChatGptIcon,
   ClaudeIcon,
+  ApiIcon,
   Copy01Icon,
   RefreshIcon,
   Tick02Icon,
   Film01Icon,
 } from "@hugeicons/core-free-icons"
-import appIcon from "../art/chop.png"
+import appIcon from "../art/motionsmith.png"
 import { Icon } from "./Icon"
 import { WorkspacePage } from "./WorkspacePage"
+import { Connections } from "./Connections"
+import { names } from "./providers"
 import type { Provider } from "./library"
 import "./getting-started.css"
 
@@ -20,7 +23,9 @@ type Setup = {
   sample: () => Promise<void>
   tools: Record<string, boolean>
   refresh: () => Promise<void>
-  agent: string
+  provider: Provider
+  model: string
+  pickModel: (model: string) => void
   choose: (agent: Provider) => void
   useDefault: boolean
   locked: boolean
@@ -94,7 +99,17 @@ function Readiness({ ready, label }: { ready: boolean; label: string }) {
 }
 
 function ToolSetup({
-  setup: { tools, agent, choose, refresh, useDefault, locked, hasComposer },
+  setup: {
+    tools,
+    provider,
+    model,
+    pickModel,
+    choose,
+    refresh,
+    useDefault,
+    locked,
+    hasComposer,
+  },
   close,
   firstRun,
 }: {
@@ -108,9 +123,11 @@ function ToolSetup({
     status: string
   }>()
   const [checking, setChecking] = useState("")
+  const agent = names[provider]
+  const api = provider === "api"
   const installed = !!tools[agent]
   const loaded = Object.keys(tools).length > 0
-  const codex = agent === "Codex"
+  const codex = provider === "codex"
   const status = !loaded
     ? "Checking…"
     : !installed
@@ -119,7 +136,7 @@ function ToolSetup({
         ? auth.status
         : "Checking…"
   useEffect(() => {
-    if (!installed) return
+    if (!installed || api) return
     let cancelled = false
     void window.chop
       .authStatus(agent)
@@ -130,7 +147,7 @@ function ToolSetup({
     return () => {
       cancelled = true
     }
-  }, [agent, installed, tools])
+  }, [agent, api, installed, tools])
   useEffect(() => {
     const check = () =>
       void refresh().catch(() => setChecking("Couldn’t check tools"))
@@ -138,20 +155,19 @@ function ToolSetup({
     window.addEventListener("focus", check)
     return () => window.removeEventListener("focus", check)
   }, [refresh])
-  const signedIn = status === "Signed in"
+  const signedIn = api ? !!model : status === "Signed in"
   const needsLogin = status !== "Checking…" && !signedIn
   return (
     <div className="guide-checks">
-      <h1>Set up Chop</h1>
+      <h1>Set up Motionsmith</h1>
       <p>
         {locked
           ? "Wait for this task to finish to switch agents."
           : useDefault
             ? "Choose an agent to edit with."
             : "Choose an agent for this video."}{" "}
-        The agent receives your prompt and project context. By default it has
-        full access: it can run commands and change any file on your Mac without
-        asking. Limit this in Settings → Agents.
+        The agent receives your prompt and project context. It asks before risky
+        commands. Change this in Settings → Agents.
       </p>
       <div className="agent-tabs" role="group" aria-label="Editing agent">
         <button
@@ -164,47 +180,62 @@ function ToolSetup({
         </button>
         <button
           disabled={locked}
-          aria-pressed={!codex}
+          aria-pressed={provider === "claude"}
           onClick={() => choose("claude")}
         >
           <Icon icon={ClaudeIcon} size={19} />
           Claude Code
         </button>
+        <button
+          disabled={locked}
+          aria-pressed={api}
+          aria-label="Local or custom API"
+          onClick={() => choose("api")}
+        >
+          <Icon icon={ApiIcon} size={19} />
+          Local / API
+        </button>
       </div>
-      <section>
-        <div className="guide-row">
-          <GuideLink
-            href={
-              codex
-                ? "https://developers.openai.com/codex/cli/"
-                : "https://code.claude.com/docs/en/quickstart"
-            }
-          >
-            {agent + " CLI"}
-          </GuideLink>
-          <Readiness ready={signedIn} label={status} />
-        </div>
-        {needsLogin && (
-          <div className="guide-steps" key={agent}>
-            <TerminalHint installed={installed} />
-            <Command
-              value={
-                installed
-                  ? codex
-                    ? "codex login"
-                    : "claude auth login"
-                  : codex
-                    ? "curl -fsSL https://chatgpt.com/codex/install.sh | sh"
-                    : "curl -fsSL https://claude.ai/install.sh | bash"
+      {api ? (
+        <Connections selected={model} use={pickModel} />
+      ) : (
+        <section>
+          <div className="guide-row">
+            <GuideLink
+              href={
+                codex
+                  ? "https://developers.openai.com/codex/cli/"
+                  : "https://code.claude.com/docs/en/quickstart"
               }
-            />
-            <p>Return here when you’re done. Chop will check again.</p>
+            >
+              {agent + " CLI"}
+            </GuideLink>
+            <Readiness ready={signedIn} label={status} />
           </div>
-        )}
-        {signedIn && (
-          <p className="guide-connected">You’re ready to edit with {agent}.</p>
-        )}
-      </section>
+          {needsLogin && (
+            <div className="guide-steps" key={agent}>
+              <TerminalHint installed={installed} />
+              <Command
+                value={
+                  installed
+                    ? codex
+                      ? "codex login"
+                      : "claude auth login"
+                    : codex
+                      ? "curl -fsSL https://chatgpt.com/codex/install.sh | sh"
+                      : "curl -fsSL https://claude.ai/install.sh | bash"
+                }
+              />
+              <p>Return here when you’re done. Motionsmith will check again.</p>
+            </div>
+          )}
+          {signedIn && (
+            <p className="guide-connected">
+              You’re ready to edit with {agent} on your current plan.
+            </p>
+          )}
+        </section>
+      )}
       <div className="guide-footer">
         <button
           onClick={async () => {
@@ -283,7 +314,7 @@ export function GettingStarted({
             {welcome ? (
               <div className="guide-intro">
                 <img src={appIcon} alt="" width="94" draggable={false} />
-                <h1>Welcome to Chop</h1>
+                <h1>Welcome to Motionsmith</h1>
                 <p>
                   Turn an idea or your own footage into a first cut, then
                   fine-tune it on the timeline.
@@ -294,7 +325,7 @@ export function GettingStarted({
                   autoFocus
                   onClick={() => change("setup")}
                 >
-                  Set up Chop
+                  Set up Motionsmith
                   <Icon icon={ArrowRight02Icon} size={20} />
                 </button>
                 <button
@@ -320,7 +351,7 @@ export function GettingStarted({
                   <p role="alert">{issue}</p>
                 ) : (
                   <small>
-                    Try the sample without an account or extra tools.
+                    Try the sample without setting anything up.
                   </small>
                 )}
               </div>

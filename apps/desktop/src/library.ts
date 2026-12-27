@@ -26,7 +26,36 @@ export type MenuItem = {
   enabled?: boolean
   children?: MenuItem[]
 }
-export type Provider = "codex" | "claude"
+export type Provider = "codex" | "claude" | "api"
+export type ConnectionModel = {
+  id: string
+  vision?: boolean
+  tools?: boolean
+  contextLength?: number
+  efforts?: string[]
+}
+export type Connection = {
+  id: string
+  name: string
+  format: "openai" | "anthropic"
+  auth: "bearer" | "x-api-key" | "none"
+  baseURL: string
+  models: ConnectionModel[]
+  hasKey: boolean
+  headerNames: string[]
+  local: boolean
+}
+// What the form sends. A blank key on a saved connection keeps the old one.
+export type ConnectionInput = {
+  id?: string
+  name: string
+  format: Connection["format"]
+  auth: Connection["auth"]
+  baseURL: string
+  key?: string
+  headers?: Record<string, string>
+  models?: ConnectionModel[]
+}
 export type StyleSuggestion = Style & {
   operation: "create" | "update" | "remove"
   requestedName?: string
@@ -39,10 +68,11 @@ export type StyleSuggestion = Style & {
 }
 export type PreviewAgent = { provider: Provider; model: string; effort: string }
 export type ModelSettings = Record<
-  Provider,
+  "codex" | "claude",
   { model: string; effort: string }
 > & {
   models: { slug: string; levels: string[]; defaultEffort: string }[]
+  connections?: Connection[]
   claudeModels?: {
     slug: string
     resolved: string
@@ -219,12 +249,30 @@ declare global {
         files: Record<string, File | string>
       ): Promise<Pool[]>
       styles(): Promise<Style[]>
+      looks(): Promise<Style[]>
       styleImage(id: string, media: string): Promise<ArrayBuffer>
       styleSuggestions(
         videoId: string,
         refresh?: PreviewAgent,
         threadId?: string
       ): Promise<StyleSuggestion[]>
+      connections(action?: "list"): Promise<Connection[]>
+      connections(
+        action: "discover"
+      ): Promise<
+        { name: string; baseURL: string; models: number; locked?: boolean }[]
+      >
+      connections(
+        action: "models",
+        input: ConnectionInput
+      ): Promise<ConnectionModel[]>
+      connections(
+        action: "test",
+        input: ConnectionInput,
+        model: string
+      ): Promise<{ tools: boolean; vision: boolean }>
+      connections(action: "save", input: ConnectionInput): Promise<Connection>
+      connections(action: "remove", id: string): Promise<void>
       cancelStyleSuggestions(videoId: string): Promise<void>
       dismissStyleSuggestion(videoId: string, key: string): Promise<void>
       removeSuggestedStyle(videoId: string, key: string): Promise<void>
@@ -255,6 +303,7 @@ declare global {
         id: string
         threadId: string
         provider: Provider
+        model?: string
         video: boolean
         thread: boolean
       }): Promise<boolean>
@@ -390,6 +439,10 @@ export async function load() {
     samples.length,
     ...(await window.chop.styles().catch(() => []))
   )
+  // A saved style with the same name is the user's own version of a look.
+  for (const look of await window.chop.looks().catch(() => []))
+    if (!samples.some((s) => s.name.toLowerCase() === look.name.toLowerCase()))
+      samples.push(look)
   if (!migrated) {
     const old: Video[] = (await get("chop.videos")) ?? []
     let failed = false

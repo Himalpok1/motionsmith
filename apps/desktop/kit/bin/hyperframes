@@ -1,0 +1,10 @@
+#!/bin/sh
+# Runs the HyperFrames that ships with the app, so agents check a cut with the
+# same version that previews and exports it.
+app="$(cd "$(dirname "$0")/../.." && pwd)"
+export HYPERFRAMES_NO_TELEMETRY=1 DO_NOT_TRACK=1
+if [ -n "$MOTIONSMITH_NODE" ]; then
+  export ELECTRON_RUN_AS_NODE=1
+  exec "$MOTIONSMITH_NODE" "$app/node_modules/hyperframes/bin/hyperframes.mjs" "$@"
+fi
+exec node "$app/node_modules/hyperframes/bin/hyperframes.mjs" "$@"

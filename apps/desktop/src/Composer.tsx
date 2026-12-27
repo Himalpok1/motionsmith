@@ -271,7 +271,7 @@ function Card({
             },
             {
               id: "copy",
-              label: "Copy into Chop",
+              label: "Copy into Motionsmith",
               sublabel: "Keeps its own snapshot",
               checked: !!a.copy,
             },

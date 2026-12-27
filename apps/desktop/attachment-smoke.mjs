@@ -43,7 +43,7 @@ try {
   const folder = join(profile, "Brand Kit")
   mkdirSync(join(folder, "Logos"), { recursive: true })
   writeFileSync(join(folder, "Logos", "colors.txt"), "indigo")
-  const zip = join(profile, "Chop-Brand-Kit.zip")
+  const zip = join(profile, "Motionsmith-Brand-Kit.zip")
   execFileSync("/usr/bin/zip", ["-q", "-r", zip, "Logos"], { cwd: folder })
   const key = (name) => p.keyboard.press(name)
   const button = (name) => p.getByRole("button", { name, exact: true })
@@ -52,7 +52,7 @@ try {
   const pick = p.waitForEvent("filechooser")
   await button("Add media").click()
   await (await pick).setFiles(zip)
-  await expect(cards).toHaveText(/Chop-Brand-Kit.zip/)
+  await expect(cards).toHaveText(/Motionsmith-Brand-Kit.zip/)
   await entry.evaluate((el) => {
     const data = new DataTransfer()
     data.items.add(new File(["brief content"], "BRIEF"))

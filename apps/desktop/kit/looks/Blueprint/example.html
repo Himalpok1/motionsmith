@@ -1,0 +1,50 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8" />
+<style>
+  body { margin: 0; }
+  #root { position: relative; width: 1280px; height: 720px; overflow: hidden; background: #0f3b7a; }
+  .clip { position: absolute; inset: 0; }
+  #sheet { position: absolute; inset: 0; background: linear-gradient(#ffffff12 1px, transparent 1px) 0 0 / 40px 40px, linear-gradient(90deg, #ffffff12 1px, transparent 1px) 0 0 / 40px 40px; }
+  svg { position: absolute; inset: 0; width: 1280px; height: 720px; }
+  svg * { fill: none; stroke: #e9f2ff; vector-effect: non-scaling-stroke; }
+  .axis { stroke-width: 1.5; stroke: #e9f2ff77; }
+  .edge { stroke-width: 4; }
+  .dim { stroke-width: 1.5; stroke: #e9f2ffaa; }
+  #hot { stroke: #ffd84d; stroke-width: 6; }
+  .label { position: absolute; font: 400 21px "JetBrains Mono"; letter-spacing: 0.06em; color: #e9f2ff; }
+</style>
+</head>
+<body>
+<div id="root" data-composition-id="root" data-width="1280" data-height="720" data-start="0" data-duration="4">
+<section class="clip" id="scene" data-start="0" data-duration="4" data-track-index="0">
+<div id="sheet"></div>
+<svg viewBox="0 0 1280 720">
+<path class="axis" d="M480 90V630" /><path class="axis" d="M170 360H790" />
+<circle class="edge" cx="480" cy="360" r="200" /><circle class="edge" cx="480" cy="360" r="74" />
+<circle class="edge" cx="480" cy="225" r="26" /><circle class="edge" cx="597" cy="428" r="26" /><circle class="edge" cx="363" cy="428" r="26" />
+<path class="edge" d="M900 160H1010V560H900Z" />
+<path class="dim" d="M280 610H680M280 600V620M680 600V620" /><path class="dim" d="M1060 160V560M1050 160H1070M1050 560H1070" />
+<circle id="hot" cx="480" cy="360" r="74" />
+</svg>
+<div class="label" style="left:440px;top:628px">400 MM</div>
+<div class="label" style="left:1082px;top:348px">400</div>
+<div class="label" style="left:900px;top:640px">SHEET 1 / FLANGE</div>
+</section>
+</div>
+<script src="edit/lib/anime.umd.min.js"></script>
+<script src="edit/lib/motion.js"></script>
+<script>
+const { createTimeline, stagger, svg } = anime
+const tl = createTimeline({ autoplay: false, defaults: { ease: "outExpo", duration: 800 } })
+tl.add(svg.createDrawable(".axis"), { draw: ["0 0", "0 1"], duration: 600, ease: "linear", delay: stagger(150) }, 0)
+  .add(svg.createDrawable(".edge"), { draw: ["0 0", "0 1"], duration: 800, ease: "linear", delay: stagger(180) }, 500)
+  .add(svg.createDrawable(".dim"), { draw: ["0 0", "0 1"], duration: 450, ease: "linear", delay: stagger(150) }, 1900)
+  .add(".label", { opacity: [0, 1], duration: 1, delay: stagger(180) }, 2250)
+  .add(svg.createDrawable("#hot"), { draw: ["0 0", "0 1"], duration: 600, ease: "linear" }, 2900)
+window.__timelines = { root: motion(tl) }
+</script>
+
+</body>
+</html>

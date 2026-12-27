@@ -1,5 +1,9 @@
 import { SignalHighIcon } from "@hugeicons/core-free-icons"
 import { ComposerChevron, Icon } from "./Icon"
+import { names } from "./providers"
+
+const short = (name: string) =>
+  name === names.claude ? "Claude" : name === names.api ? "API" : name
 
 type Control = { key: string; title: string; value: string }
 
@@ -33,7 +37,7 @@ export function AgentControls({
         title={summary}
         onClick={(e) => open?.(e.currentTarget)}
       >
-        <span>{agent.value === "Claude Code" ? "Claude" : agent.value}</span>
+        <span>{short(agent.value)}</span>
         <span className="summary-model">· {model.value}</span>
         <span className="summary-effort">· {effort.value}</span>
         <ComposerChevron />
@@ -54,7 +58,9 @@ export function AgentControls({
           {control.key === "effort" && (
             <Icon icon={SignalHighIcon} size={15} strokeWidth={2} />
           )}
-          <span>{control.value}</span>
+          <span>
+            {control.key === "agent" ? short(control.value) : control.value}
+          </span>
           {control.key !== "effort" && <ComposerChevron />}
         </button>
       ))}

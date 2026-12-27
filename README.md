@@ -1,63 +1,66 @@
-# Chop
+# Motionsmith
 
-A free, open source video editor for Mac. Drop in your footage, say what you want, and get back a finished cut you can still edit. Chop runs the Claude Code or Codex CLI you already have, on your Mac, with your own plan.
+An open source Mac app for making motion graphics and editing footage by describing what you want. Choose who does the work: a model running on your Mac, any API you have a key for, or the Claude Code or Codex plan you already pay for.
 
-[Download for Mac](https://trychop.dev) · [User guide](docs/guide.md) · [Report a bug](https://github.com/ReedG20/chop/issues/new/choose) · [Contribute](CONTRIBUTING.md)
+![The motion looks in Motionsmith](docs/motionsmith.jpg)
 
-![Chop: make videos with your Claude or Codex subscription](docs/chop.jpg)
+- **Start from a prompt.** Ask for a title, an explainer, a chart or a 3D scene. No footage needed.
+- **Start from footage.** Cut, caption and add graphics to your own video, then adjust it in a timeline.
+- **Pick a look.** Type `#` to use one of 11 motion looks, or save your own.
+- **Keep your files.** Projects, footage and drafts are folders on your Mac.
 
-- **Edit by asking.** Describe a change, or comment on a frame or a range of the timeline.
-- **Edit by hand.** Trim, split, move and restyle the same cut in a full timeline editor.
-- **Reuse a look.** Save your best edits as styles and apply them to the next video.
-- **Keep your files.** Projects, footage and drafts live in folders on your Mac.
+## Choose a model
 
-## Get Chop
+Open **Set up Motionsmith** and pick one. You can switch at any time, even between messages.
 
-[Get Chop for Mac](https://trychop.dev) checks GitHub for the latest stable Apple silicon build. The packaged app targets macOS 14 or later. Open the disk image and drag Chop to Applications. Launch it from there, then eject the disk image. Signed releases check for updates on launch and apply them on normal quit.
+| | What it uses | What you need |
+| --- | --- | --- |
+| **Local** | A model on your Mac or network | Ollama, LM Studio, llama.cpp, vLLM or similar |
+| **Custom API** | Any OpenAI or Anthropic compatible service | An address and an API key |
+| **Claude Code** or **Codex** | The plan you’re signed in to | The CLI, installed and signed in |
 
-On the welcome screen, choose **Open sample project** to add a six-second video to your library with editable layers, audio and a palette reference. You can try it without an agent or a Chop account.
+Servers running on your Mac appear by themselves. **Test** checks whether a model can edit files and see images. Models that can’t use tools can’t edit videos. Models that can’t see images can edit but can’t check their own frames.
 
-Choose **Set up Chop** to select Codex or Claude Code. Chop shows only the next step for your agent, either installing the CLI or signing in. You can skip setup, come back from **Help → Welcome to Chop**, or use **⌘K → Set up Chop** while working on a draft. Your agent needs a separate sign-in. Chop accounts are optional and only used for Community.
+API keys are encrypted with a key in the Mac Keychain and are only sent to the address you entered. Motionsmith has no server, account or tracking of its own. Your prompts and the files an agent reads go to the model you choose.
 
-Chop includes the media tools for importing, editing and downloading clips. No Homebrew or separate Python installation is needed. The first MP4 export uses Google Chrome if available or downloads a private renderer. The first local transcription downloads the English speech model (488 MB). Both downloads are cached on this Mac.
+Motionsmith runs the `claude` and `codex` programs you installed. It never asks for or stores those sign-ins. Whether your plan covers this is up to its provider, so check their terms before you rely on it.
 
-## Build from source
+## Permissions
 
-Install Bun, Node.js 22.19+ with development headers, FFmpeg (including ffprobe) and Xcode 26 or later on your Mac. The build compiles a SwiftUI Settings window and an AppKit popover for editing project media.
+By default, agents edit videos and run routine commands, and ask about risky ones. With a local or custom API, Motionsmith asks before every command and keeps commands from writing outside the video. Change this in **Settings → Agents**.
+
+## Build it
+
+You need a Mac with Bun, Node.js 22.19 or later, FFmpeg and Xcode 26 or later.
 
 ```sh
-git clone https://github.com/ReedG20/chop.git
-cd chop
 bun install --frozen-lockfile
 bun run dev
 ```
 
-For a production build run `bun run build` and `bun run start`. Restart Electron after changing the main process or preload.
+Use `bun run build` and `bun run start` for a production build. `bun run package:mac` makes an app and a disk image in `release/`. It also needs uv, CMake and pkg-config.
 
-For development builds, HyperFrames can download its renderer on first export. For link downloads install yt-dlp or use `bun run --cwd apps/desktop setup:downloads` with uv and Python 3.11+. Some sites also require Node.js or restrict downloads.
+The first export uses Google Chrome if you have it, or downloads a renderer.
 
-On macOS, `bun run package:mac` builds an app, a drag-to-Applications DMG and an updater ZIP for the current architecture in `release/`. Packaging also requires uv, CMake and pkg-config. The app bundles FFmpeg, FFprobe, whisper-cli, yt-dlp and an isolated Python runtime. The agent CLIs stay external. See `Chop.app/Contents/Resources/app/media/sources` for the corresponding FFmpeg, x264 and whisper.cpp source archives, licenses and build script. Local packages are ad hoc signed. See [Releasing Chop](docs/releasing.md) for Developer ID signing, notarization and publishing.
+## Test it
 
-Run `bun run test:desktop` from the repository root for hidden Electron tests in an isolated temporary profile. Set `CHOP_SHOTS` to an existing absolute directory for captures. Run `bun run lint` for lint checks. Use `CHOP_RENDER_TEST=1 CHOP_DOWNLOAD_TEST=1 bun run test:desktop` to also render and probe a synthetic MP4 and download a clip from a temporary localhost server. Set `CHOP_SPEECH_TEST=1` to test local English transcription with synthetic macOS speech. Set `CHOP_TEST_MANAGED_BROWSER=1` alongside the render test to exercise the first-export download even if Chrome is installed.
+```sh
+bun run lint
+bun run typecheck
+bun run test:desktop
+```
 
-### Connect Community for development
+The app tests run hidden in a temporary profile. They never contact a model or read your Keychain. Set `CHOP_SHOTS` to an existing folder to save screenshots.
 
-The local editor and **My styles** work without a backend. To connect a shared feed, run `bunx convex dev --once` from `apps/desktop` and select a development deployment. Convex writes the deployment name and public URL to the ignored `apps/desktop/.env.local`. The dev server in a linked Git worktree falls back to the main checkout’s public feed URL if the worktree has no override. Run `bunx convex dev` there to watch backend changes. Builds that use the same `VITE_CONVEX_URL` share accounts and posts. Mac packages explicitly use the production deployment even when a local developer configuration exists. Never put a deploy key in a Vite variable.
+## Make it yours
 
-Run `CHOP_COMMUNITY_TEST=1 bun run test:desktop` from the repository root to include the two-account Electron test. It checks that the build points to the configured cloud development deployment, creates test accounts and publishes synthetic references. It removes its posts afterward. The test accounts remain on that deployment.
+- Name, bundle ID and update feed: `apps/desktop/brand.cjs`
+- Icon: `apps/desktop/native/Motionsmith.icon`
+- What agents know about motion design: `apps/desktop/kit/PLAYBOOK.md` and `FOOTAGE.md`
+- Looks: add a folder to `apps/desktop/kit/looks`, then run `node kit-previews.mjs YourLook` in `apps/desktop`
 
-## Export privacy
+The [user guide](docs/guide.md) covers the rest of the app.
 
-**Settings → General → Share anonymous export counts** is on by default. An explicit choice to turn it off is preserved. When enabled in a packaged build, Chop sends a single boolean to Convex after an export succeeds or fails. The counter stores two totals per UTC day. There are no filenames, prompts, media, error messages, account or device identifiers in the event. Like any web request, the connection exposes network metadata such as the source IP to the service. The request uses no Community credentials. Cancellations and tests do not count. Set `DO_NOT_TRACK=1` or `CHOP_TELEMETRY_ENABLED=false` to disable reporting independently of Settings.
+## Licence
 
-## Contribute
-
-Pull requests are welcome. Small fixes can go straight to a PR against `staging`. For features and new platforms, open an issue first. Read [CONTRIBUTING.md](CONTRIBUTING.md) before you start, and report security problems [privately](SECURITY.md).
-
-## License
-
-Chop’s code is licensed under the [GNU Affero General Public License v3.0](LICENSE). You can use, change, share and sell it. If you share a modified version, or let people use one over a network, you must offer them its source under the same license.
-
-The license doesn’t cover the Chop name, logo or app icon. See [TRADEMARK.md](TRADEMARK.md). Third-party components keep their own licenses. Videos you make with Chop are yours.
-
-The local app is free and open source. We may charge for optional team and cloud services.
+[AGPL-3.0](LICENSE). Motionsmith is a modified version of [Chop](https://github.com/ReedG20/chop) by Reed Grenager. See [NOTICE.md](NOTICE.md) for the changes and everything else it includes. Videos you make are yours.

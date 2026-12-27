@@ -1,0 +1,87 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8" />
+<style>
+  body { margin: 0; }
+  #root { position: relative; width: 1280px; height: 720px; overflow: hidden; background: #ffd9c7; }
+  .clip { position: absolute; inset: 0; }
+  canvas { position: absolute; inset: 0; }
+  h1 { position: absolute; left: 80px; top: 70px; margin: 0; font: 900 112px/1 Nunito; letter-spacing: -0.04em; color: #ff6b4a; }
+</style>
+</head>
+<body>
+<div id="root" data-composition-id="root" data-width="1280" data-height="720" data-start="0" data-duration="4">
+<section class="clip" id="scene" data-start="0" data-duration="4" data-track-index="0">
+<canvas id="clay" width="1280" height="720"></canvas>
+<h1>Squish</h1>
+</section>
+</div>
+<script src="edit/lib/anime.umd.min.js"></script>
+<script src="edit/lib/motion.js"></script>
+<script>
+const { createTimeline, stagger, svg } = anime
+const tl = createTimeline({ autoplay: false, defaults: { ease: "outExpo", duration: 800 } })
+tl.add("h1", { y: [-190, 0], duration: 900, ease: "outBounce" }, 500)
+window.__timelines = { root: motion(tl) }
+</script>
+<script type="importmap">
+{"imports":{"three":"./edit/lib/three.module.js","three/addons/postprocessing/Pass.js":"./edit/lib/three.pass.js","spark":"./edit/lib/spark.module.min.js"}}
+</script>
+<script type="module">
+import { scene3d } from "./edit/lib/scene3d.js"
+scene3d(document.querySelector("#clay"), ({ THREE, scene, camera, renderer }) => {
+  renderer.shadowMap.enabled = true
+  camera.position.set(0, 2.1, 9)
+  camera.lookAt(0, 0.7, 0)
+  const key = new THREE.DirectionalLight("#fff4e8", 2.6)
+  key.position.set(-4, 7, 5)
+  key.castShadow = true
+  key.shadow.mapSize.set(2048, 2048)
+  key.shadow.radius = 9
+  Object.assign(key.shadow.camera, { left: -7, right: 7, top: 7, bottom: -4 })
+  scene.add(key, new THREE.HemisphereLight("#ffffff", "#ffc9b0", 2.1))
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(60, 60), new THREE.ShadowMaterial({ color: "#c0563a", opacity: 0.26 }))
+  floor.rotation.x = -Math.PI / 2
+  floor.receiveShadow = true
+  scene.add(floor)
+  const clay = (geometry, color) => {
+    const mesh = new THREE.Mesh(geometry, new THREE.MeshStandardMaterial({ color, roughness: 0.75 }))
+    mesh.castShadow = true
+    const group = new THREE.Group()
+    group.add(mesh)
+    scene.add(group)
+    return { group, mesh }
+  }
+  const items = [
+    { ...clay(new THREE.SphereGeometry(0.95, 64, 48), "#3d6bff"), x: -2.7, h: 0.95, at: 0 },
+    { ...clay(new THREE.TorusGeometry(0.78, 0.36, 40, 90), "#ffc53d"), x: 0, h: 1.14, at: 0.25 },
+    { ...clay(new THREE.CapsuleGeometry(0.62, 0.9, 24, 48), "#ff6b4a"), x: 2.7, h: 1.07, at: 0.5 },
+  ]
+  return (time) => {
+    for (const { group, mesh, x, h, at } of items) {
+      const t = Math.max(0, time - at)
+      // A drop, then bounces that lose height and time.
+      let height = 0, squash = 0
+      const fall = 0.55
+      if (t < fall) height = 6 * (1 - (t / fall) ** 2)
+      else {
+        const s = t - fall
+        const decay = Math.exp(-3.4 * s)
+        height = Math.abs(Math.sin(s * 7)) * 1.15 * decay
+        squash = Math.cos(s * 14) * 0.3 * decay
+      }
+      const y = 1 - squash
+      group.position.set(x, height, 0)
+      group.scale.set(1 / Math.sqrt(y), y, 1 / Math.sqrt(y))
+      mesh.position.y = h
+      mesh.rotation.y = time * 0.5 + x
+    }
+    const angle = -0.16 + time * 0.08
+    camera.position.set(Math.sin(angle) * 9, 2.1, Math.cos(angle) * 9)
+    camera.lookAt(0, 1.1, 0)
+  }
+}, { fov: 30 })
+</script>
+</body>
+</html>

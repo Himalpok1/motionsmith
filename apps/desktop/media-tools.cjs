@@ -4,7 +4,7 @@ const { existsSync } = require("node:fs")
 const bin = join(__dirname, "media/bin")
 const python = join(__dirname, "media/downloader/bin/python3.13")
 
-// Only change Chop's own process and its children. Agents can use the same
+// Only change Motionsmith's own process and its children. Agents can use the same
 // tools by name. HyperFrames also supports explicit binary paths.
 function configureMedia(app, testing) {
   if (app.isPackaged) {

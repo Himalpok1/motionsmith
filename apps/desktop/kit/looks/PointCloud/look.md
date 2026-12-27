@@ -1,0 +1,11 @@
+title: Point cloud
+summary: A form made of thousands of light points
+
+Subjects are built from Gaussian splats, soft coloured points in real 3D, rendered with Spark and Three.js.
+Colour: a deep background such as #060913. Points run through two or three related hues with a few bright accents.
+Source: use the user's own .ply, .spz or .splat scan when they supply one, loaded from edit/. Otherwise build the form from code with SplatMesh and constructSplats.
+Density: 20,000 to 80,000 points with scales between 0.006 and 0.03. Vary the size and opacity so edges dissolve.
+Type: Inter 400, small and quiet, away from the form.
+Motion: points gather from a loose cloud into the subject over 1.5 to 2s, hold while the camera orbits slowly, then drift apart. Animate splat positions from time and a fixed random value for each point. Never draw every frame from new random numbers.
+
+A working example of this look is in the studio kit at looks/PointCloud/example.html. Read it for the technique, then design a new composition for the actual subject instead of reusing its layout or words.

@@ -1,45 +1,20 @@
 import test from "node:test"
 import assert from "node:assert/strict"
 import { EventEmitter } from "node:events"
-import { countExport } from "./export-counts.cjs"
-import { manifest, updates, offerInstall } from "./updates.cjs"
+import { createRequire } from "node:module"
 
-test("export counts respect privacy settings and are anonymous and best effort", async () => {
-  const delivered = []
-  const send = async (url, options) => {
-    delivered.push([url, JSON.parse(options.body)])
-    throw Error("offline")
+const require = createRequire(import.meta.url)
+const unpublished = require("./updates.cjs")
+delete require.cache[require.resolve("./updates.cjs")]
+require("./brand.cjs").releases = "example/app/releases"
+const { manifest, updates, offerInstall } = require("./updates.cjs")
+
+test("no server is contacted until a release page is set", () => {
+  const desktop = {
+    autoUpdater: { setFeedURL: () => assert.fail("Contacted a server") },
   }
-  const event = {
-    cloud: "https://test.convex.cloud",
-    reportingEnabled: true,
-    succeeded: true,
-    prompt: "private",
-    error: "/Users/private/movie.mp4",
-  }
-  for (const variant of [
-    { reportingEnabled: false },
-    { cloud: undefined },
-    { testing: true },
-    { succeeded: "error" },
-  ])
-    await countExport({ ...event, ...variant }, {}, send)
-  for (const env of [
-    { CI: "true" },
-    { DO_NOT_TRACK: "1" },
-    { CHOP_TELEMETRY_ENABLED: "false" },
-  ])
-    await countExport(event, env, send)
-  assert.equal(delivered.length, 0)
-  for (const succeeded of [true, false])
-    await countExport({ ...event, succeeded }, {}, send)
-  assert.deepEqual(
-    delivered,
-    [true, false].map((succeeded) => [
-      event.cloud + "/api/mutation",
-      { path: "exports:count", args: { succeeded }, format: "json" },
-    ])
-  )
+  assert.deepEqual(unpublished.updates(desktop, true), { type: "separator" })
+  assert.throws(() => unpublished.manifest("0.1.0", "", 0), /release page/)
 })
 
 test("the Mac feed pins the version, size and hash to one signed archive", () => {
@@ -50,7 +25,7 @@ test("the Mac feed pins the version, size and hash to one signed archive", () =>
   assert.equal(release.updateTo.version, release.version)
   assert.equal(
     release.updateTo.url,
-    "https://github.com/ReedG20/chop-releases/releases/download/v0.1.0/Chop-mac-arm64.zip"
+    "https://github.com/example/app/releases/download/v0.1.0/Motionsmith-mac-arm64.zip"
   )
   assert.equal(release.updateTo.size, 100)
   assert.equal(release.updateTo.sha256, "a".repeat(64))
@@ -67,7 +42,7 @@ test("updates coalesce requests, recover offline and wait for normal quit", () =
   autoUpdater.setFeedURL = (feed) => {
     assert.deepEqual(feed, {
       serverType: "json",
-      url: "https://github.com/ReedG20/chop-releases/releases/latest/download/releases.json",
+      url: "https://github.com/example/app/releases/latest/download/releases.json",
     })
   }
   const desktop = {

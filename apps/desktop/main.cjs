@@ -1,12 +1,14 @@
 const { app, BrowserWindow, Menu, nativeTheme, ipcMain } = require("electron")
 const { join } = require("node:path")
-app.setName("Chop")
-// Chop has no asar archive of its own. Treat one inside a folder someone
+app.setName("Motionsmith")
+// Motionsmith has no asar archive of its own. Treat one inside a folder someone
 // attaches as the plain file it is, or copying that folder fails.
 process.noAsar = true
 const mac = process.platform === "darwin"
 const testing = process.argv.includes("--chop-test")
 if (testing && mac) app.setActivationPolicy("prohibited")
+// Tests never read or write the user's Keychain.
+if (testing) app.commandLine.appendSwitch("use-mock-keychain")
 
 // Different builds can share one Chromium profile. Only its owner can
 // restore drafts and settings, even when the library itself is readable.
@@ -210,18 +212,18 @@ app.whenReady().then(() => {
     !testing &&
     app.isPackaged &&
     !app.isInApplicationsFolder() &&
-    (/^\/Volumes\/Chop(?: \d+)?\//.test(process.execPath) ||
+    (/^\/Volumes\/Motionsmith(?: \d+)?\//.test(process.execPath) ||
       process.execPath.includes("/AppTranslocation/")) &&
     require("./updates.cjs").offerInstall(require("electron"))
   )
     return
   require("./media-tools.cjs").configureMedia(app, testing)
-  register(testing, () => state?.shareExports === true)
+  register(testing)
   if (mac)
     Menu.setApplicationMenu(
       Menu.buildFromTemplate([
         {
-          label: "Chop",
+          label: "Motionsmith",
           submenu: [
             { role: "about" },
             require("./updates.cjs").updates(
@@ -254,7 +256,7 @@ app.whenReady().then(() => {
           submenu: [
             {
               id: "welcome",
-              label: "Welcome to Chop",
+              label: "Welcome to Motionsmith",
               enabled: false,
               click: () => owner?.webContents.send("chop:preferences", "guide"),
             },

@@ -1,0 +1,86 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8" />
+<style>
+  body { margin: 0; }
+  #root { position: relative; width: 1280px; height: 720px; overflow: hidden; background: #060913; }
+  .clip { position: absolute; inset: 0; }
+  canvas { position: absolute; inset: 0; }
+  p { position: absolute; left: 80px; top: 586px; margin: 0; font: 400 28px/1.4 Inter; color: #dbe6ff; }
+</style>
+</head>
+<body>
+<div id="root" data-composition-id="root" data-width="1280" data-height="720" data-start="0" data-duration="4">
+<section class="clip" id="scene" data-start="0" data-duration="4" data-track-index="0">
+<canvas id="cloud" width="1280" height="720"></canvas>
+<p>Forty thousand points,<br />one shape</p>
+</section>
+</div>
+<script src="edit/lib/anime.umd.min.js"></script>
+<script src="edit/lib/motion.js"></script>
+<script>
+const { createTimeline, stagger, svg } = anime
+const tl = createTimeline({ autoplay: false, defaults: { ease: "outExpo", duration: 800 } })
+tl.add("p", { opacity: [0, 1], duration: 900, ease: "linear" }, 1600)
+window.__timelines = { root: motion(tl) }
+</script>
+<script type="importmap">
+{"imports":{"three":"./edit/lib/three.module.js","three/addons/postprocessing/Pass.js":"./edit/lib/three.pass.js","spark":"./edit/lib/spark.module.min.js"}}
+</script>
+<script type="module">
+import { scene3d } from "./edit/lib/scene3d.js"
+scene3d(document.querySelector("#cloud"), async ({ THREE, scene, camera, spark }) => {
+  camera.position.set(0, 0, 7)
+  const random = seeded(12)
+  const count = 40000
+  const home = new Float32Array(count * 3)
+  const loose = new Float32Array(count * 3)
+  const knot = new THREE.TorusKnotGeometry(1.35, 0.46, 400, 60).attributes.position
+  for (let i = 0; i < count; i++) {
+    const from = Math.floor(random() * knot.count)
+    const radius = 3 + random() * 4
+    const a = random() * Math.PI * 2
+    const z = random() * 2 - 1
+    const flat = Math.sqrt(1 - z * z)
+    home.set([knot.getX(from), knot.getY(from), knot.getZ(from)], i * 3)
+    loose.set([Math.cos(a) * flat * radius, Math.sin(a) * flat * radius, z * radius], i * 3)
+  }
+  const center = new THREE.Vector3()
+  const size = new THREE.Vector3()
+  const turn = new THREE.Quaternion()
+  const color = new THREE.Color()
+  const place = (i, gather) => {
+    const lag = Math.min(1, Math.max(0, gather * 1.35 - (i % 100) / 285))
+    const k = 1 - (1 - lag) ** 3
+    center.set(
+      loose[i * 3] + (home[i * 3] - loose[i * 3]) * k,
+      loose[i * 3 + 1] + (home[i * 3 + 1] - loose[i * 3 + 1]) * k,
+      loose[i * 3 + 2] + (home[i * 3 + 2] - loose[i * 3 + 2]) * k
+    )
+    size.setScalar(0.008 + ((i * 7) % 10) * 0.0014)
+    color.setHSL(0.55 + ((home[i * 3 + 1] + 2) / 4) * 0.38, 0.9, 0.62)
+  }
+  const mesh = new spark.SplatMesh({
+    constructSplats: (splats) => {
+      for (let i = 0; i < count; i++) {
+        place(i, 0)
+        splats.pushSplat(center, size, turn, 0.85, color)
+      }
+    },
+  })
+  await mesh.initialized
+  scene.add(mesh)
+  return (time) => {
+    const gather = Math.min(1, time / 1.9)
+    for (let i = 0; i < count; i++) {
+      place(i, gather)
+      mesh.packedSplats.setSplat(i, center, size, turn, 0.85, color)
+    }
+    mesh.packedSplats.needsUpdate = true
+    mesh.rotation.y = time * 0.35
+  }
+}, { splats: true, background: "#060913", fov: 42 })
+</script>
+</body>
+</html>

@@ -647,7 +647,7 @@ test("styles combine freely and load old metadata without requiring a category",
   await atomic(meta, { ...json, category: "Legacy", displayName: "One   Look" })
   const asset = { id: randomUUID(), name: "Terms.md", mime: "text/markdown" }
   const path = join(root, asset.name)
-  await fs.writeFile(path, "Spell the product name as Chop.")
+  await fs.writeFile(path, "Spell the product name as Motionsmith.")
   const files = await storeStyle(
     library,
     { name: "OurWords", assets: [asset], detail: "" },

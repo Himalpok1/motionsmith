@@ -1,0 +1,47 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8" />
+<style>
+  body { margin: 0; }
+  #root { position: relative; width: 1280px; height: 720px; overflow: hidden; background: #faf7f0; }
+  .clip { position: absolute; inset: 0; }
+  h1 { position: absolute; left: 80px; top: 56px; margin: 0; font: 700 58px/1.08 "Playfair Display"; color: #1c1c1c; letter-spacing: -0.01em; }
+  svg { position: absolute; inset: 0; width: 1280px; height: 720px; }
+  svg text { font: 400 21px Inter; fill: #6d6a64; }
+  .context { fill: none; stroke: #c6c1b7; stroke-width: 4; stroke-linecap: round; }
+  #main { fill: none; stroke: #d9480f; stroke-width: 9; stroke-linecap: round; stroke-linejoin: round; }
+  #value { position: absolute; left: 1060px; top: 176px; font: 900 62px Inter; letter-spacing: -0.04em; color: #d9480f; }
+  #source { position: absolute; left: 80px; top: 668px; font: 400 18px Inter; color: #6d6a64; }
+</style>
+</head>
+<body>
+<div id="root" data-composition-id="root" data-width="1280" data-height="720" data-start="0" data-duration="4">
+<section class="clip" id="scene" data-start="0" data-duration="4" data-track-index="0">
+<h1>One line pulls away<br />from the rest</h1>
+<svg viewBox="0 0 1280 720"><path d="M80 620H1040" stroke="#1c1c1c" stroke-width="2" />
+<text x="80" y="650">Week 1</text><text x="980" y="650">Week 8</text>
+<path class="context" d="M80 560L217 548 354 552 491 530 628 536 765 520 902 526 1040 508" />
+<path class="context" d="M80 590L217 584 354 570 491 574 628 560 765 566 902 548 1040 552" />
+<path id="main" d="M80 575L217 566 354 540 491 512 628 446 765 380 902 296 1040 222" /></svg>
+<div id="value">0</div>
+<div id="source">Example data for this style</div>
+</section>
+</div>
+<script src="edit/lib/anime.umd.min.js"></script>
+<script src="edit/lib/motion.js"></script>
+<script>
+const { createTimeline, stagger, svg } = anime
+const tl = createTimeline({ autoplay: false, defaults: { ease: "outExpo", duration: 800 } })
+const label = document.querySelector("#value")
+const count = { n: 0 }
+tl.add("h1", { y: [40, 0], opacity: [0.2, 1] }, 0)
+  .add(svg.createDrawable(".context"), { draw: ["0 0", "0 1"], duration: 900, ease: "inOutQuad", delay: stagger(120) }, 350)
+  .add(svg.createDrawable("#main"), { draw: ["0 0", "0 1"], duration: 1600, ease: "inOutCubic" }, 1100)
+  .add(count, { n: 84, duration: 1600, ease: "inOutCubic", onUpdate: () => (label.textContent = Math.round(count.n)) }, 1100)
+  .add("#value", { y: [330, 0], opacity: [0, 1], duration: 1600, ease: "inOutCubic" }, 1100)
+window.__timelines = { root: motion(tl) }
+</script>
+
+</body>
+</html>

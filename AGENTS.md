@@ -1,4 +1,4 @@
-# Chop development
+# Motionsmith development
 
 Keep automated checks offscreen by default. Use `bun run test:desktop` from the repository root for the isolated, hidden Electron window. Set `CHOP_SHOTS` to an existing absolute directory to capture screenshots. Avoid opening or reloading the user's window for testing unless the behavior genuinely requires a visible window.
 
@@ -8,4 +8,8 @@ Use HugeIcons for interface icons, including disclosure chevrons, add, playback 
 
 Prefer inline actions and workspace pages for multi-step tasks. Keep drafts intact. Use native Mac menus or anchored AppKit controls for brief contextual changes. Settings belongs in its own nonmodal window. Keep test windows and native popovers offscreen.
 
-Include an **Open Chop** link to the current packaged macOS app in each handoff. Refresh the package when app changes make it stale.
+Include an **Open Motionsmith** link to the current packaged macOS app in each handoff. Refresh the package when app changes make it stale.
+
+Internal names still say `chop` (`window.chop`, the `chop:` protocol, `CHOP_*` variables). Keep them, so changes from the original project stay easy to merge. Everything a person can see says Motionsmith.
+
+`apps/desktop/kit` is read by agents and copied into videos. After changing a look, run `node kit-previews.mjs LookName` in `apps/desktop`. After updating HyperFrames, run `node kit-fonts.mjs`. Only add work with a licence that allows it, and list it in `NOTICE.md`.

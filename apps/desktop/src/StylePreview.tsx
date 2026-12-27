@@ -63,7 +63,8 @@ export function StylePreview({
     style.version && !style.proposal
       ? samples.find((s) => s.version === style.version) || style
       : style
-  const { cover, id } = current
+  const { cover, id, builtin } = current
+  const look = builtin && "chop://looks/" + current.name + "/preview"
   const asset = current.assets?.find((a) =>
     cover ? a.media === cover : /^(image|video)\//.test(a.mime || "")
   )
@@ -73,9 +74,11 @@ export function StylePreview({
       (a) => a.mime?.startsWith("video/") && (a.media || a.src)
     )
   const motionSrc =
-    movie &&
-    (movie.src ||
-      (id && movie.media ? "chop://styles/" + id + "/" + movie.media : ""))
+    animate && look
+      ? look + ".mp4"
+      : movie &&
+        (movie.src ||
+          (id && movie.media ? "chop://styles/" + id + "/" + movie.media : ""))
   const media = cover || asset?.media
   if (status && !compact)
     return (
@@ -84,6 +87,7 @@ export function StylePreview({
       </span>
     )
   const src =
+    (look && look + ".webp") ||
     asset?.src ||
     (id && media && media !== "none" ? "chop://styles/" + id + "/" + media : "")
   const overlay =

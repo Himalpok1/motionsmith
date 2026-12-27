@@ -95,6 +95,8 @@ contextBridge.exposeInMainWorld("chop", {
   output: (id, href) => ipcRenderer.invoke("chop:output", id, href),
   suggestTitle: (input) => ipcRenderer.invoke("chop:suggestTitle", input),
   models: () => ipcRenderer.invoke("chop:models"),
+  connections: (action = "list", ...args) =>
+    ipcRenderer.invoke("chop:connections", action, ...args),
   openSettings: () => ipcRenderer.send("chop:settings"),
   preference: (key, value = "") =>
     ipcRenderer.send("chop:preferences", key, value),
@@ -121,7 +123,7 @@ contextBridge.exposeInMainWorld("chop", {
       "chop:ask",
       id,
       provider,
-      localStorage.permissions || "full",
+      localStorage.permissions || "auto",
       model,
       effort,
       threadId
@@ -142,6 +144,7 @@ contextBridge.exposeInMainWorld("chop", {
   choose: () => ipcRenderer.invoke("chop:choose"),
   reveal: (id) => ipcRenderer.invoke("chop:reveal", id),
   styles: () => ipcRenderer.invoke("chop:styles"),
+  looks: () => ipcRenderer.invoke("chop:looks"),
   styleImage: (id, media) => ipcRenderer.invoke("chop:styleImage", id, media),
   styleSuggestions: (videoId, agent, threadId) =>
     ipcRenderer.invoke("chop:styleSuggestions", videoId, agent, threadId),

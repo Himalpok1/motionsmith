@@ -14,7 +14,7 @@ import Markdown from "react-markdown"
 import { WebLink } from "./WebLink"
 import { modelName } from "./modelChoices"
 import type { MenuItem, PlanLimit, Progress, Provider } from "./library"
-export const names = { codex: "Codex", claude: "Claude Code" }
+import { names, providers } from "./providers"
 export type Reasoning = {
   defaultModel: string
   defaultEffort: string
@@ -41,6 +41,7 @@ export function ProviderPicker({
   pickModel,
   reasoning,
   disabled,
+  manage,
 }: {
   provider: Provider
   choose: (p: Provider) => void
@@ -51,6 +52,7 @@ export function ProviderPicker({
   pickModel: (v: string) => void
   reasoning: Reasoning
   disabled: boolean
+  manage: () => void
 }) {
   const effort = reasoning.effort || reasoning.defaultEffort
   const option = (name: string) => ({
@@ -63,7 +65,7 @@ export function ProviderPicker({
       key: "agent",
       title: "Agent",
       value: names[provider],
-      options: (["codex", "claude"] as const).map((p) => ({
+      options: providers.map((p) => ({
         id: "agent:" + p,
         label: names[p],
         checked: p === provider,
@@ -74,16 +76,27 @@ export function ProviderPicker({
       title: "Model",
       value: labels[model] || model || reasoning.defaultModel || "Auto",
       options: [
-        {
-          id: "model:",
-          label: reasoning.defaultModel
-            ? "Default · " + reasoning.defaultModel
-            : reasoning.automatic,
-          checked: !model,
-        },
+        // A server has no default of its own to fall back on.
+        ...(provider === "api"
+          ? []
+          : [
+              {
+                id: "model:",
+                label: reasoning.defaultModel
+                  ? "Default · " + reasoning.defaultModel
+                  : reasoning.automatic,
+                checked: !model,
+              },
+            ]),
         ...choices.map(option),
         ...(older.length
           ? [{ label: "Older models", children: older.map(option) }]
+          : []),
+        ...(provider === "api"
+          ? [
+              ...(choices.length ? [{ label: "-" }] : []),
+              { id: "connections", label: "Manage Connections…" },
+            ]
           : []),
       ],
     },
@@ -115,8 +128,9 @@ export function ProviderPicker({
         ])
     const selected = await window.chop.menu(options)
     if (!selected || !button.isConnected || button.disabled) return
-    if (selected === "agent:codex") choose("codex")
-    if (selected === "agent:claude") choose("claude")
+    const picked = providers.find((p) => selected === "agent:" + p)
+    if (picked) choose(picked)
+    if (selected === "connections") manage()
     if (selected.startsWith("model:")) pickModel(selected.slice(6))
     if (selected.startsWith("effort:")) reasoning.pick(selected.slice(7))
   }
@@ -251,7 +265,9 @@ export function Reply({
     <article className="reply">
       <strong>
         {names[provider]}
-        {resolvedModel && " · " + modelName(resolvedModel)}
+        {resolvedModel &&
+          " · " +
+            (provider === "api" ? resolvedModel : modelName(resolvedModel))}
         {id && (
           <button
             className="copy-reply"
@@ -493,9 +509,11 @@ export function Turn({
       <div className="turn">
         {job?.error && <div role="status">{job.error}</div>}
         {job?.error &&
-          /install|sign[ -]?in|authenticat|log[ -]?in/i.test(job.error) && (
+          /install|sign[ -]?in|authenticat|log[ -]?in|connection|nothing is listening/i.test(
+            job.error
+          ) && (
             <button className="pill" onClick={setup}>
-              Set up Chop
+              Set up Motionsmith
             </button>
           )}
         <Subagents workers={job?.workers} />
@@ -558,7 +576,9 @@ export function Turn({
             <strong>
               {job.batchRequest
                 ? "Include these videos in this thread?"
-                : names[job.provider] + " requests permission"}
+                : (job.provider === "api"
+                    ? "Your model"
+                    : names[job.provider]) + " requests permission"}
             </strong>
             <pre>{job.approval}</pre>
             <div className="row">

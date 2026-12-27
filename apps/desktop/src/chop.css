@@ -478,18 +478,11 @@ input {
   animation-timing-function: linear;
   scroll-padding-block: var(--scroll-fade-size);
 }
-:is(
-  .pool-grid,
-  .community-choices,
-  .style-fields,
-  .reference-body,
-  .community-content
-) {
+:is(.pool-grid, .style-fields, .reference-body) {
   --fade-depth: 24px;
 }
 /* Allow for the row gap between the field and results on task pages. */
-.pool-grid,
-.community-choices {
+.pool-grid {
   --search-overlap: 42px;
 }
 /* Center the content, keeping the scroll track at the window edge.
@@ -530,7 +523,6 @@ input {
   .page-results,
   .stylebook,
   .pool-grid,
-  .community-choices,
   .speech-lines,
   .idea-list,
   .command-menu [role="listbox"]
@@ -554,7 +546,8 @@ h1 {
 }
 /* Fade only at the edge behind native glass. AppKit filters the full-color
    content passing underneath the field. */
-:is(.search-field[data-native-search], .style-filters:has([data-native-search])) + .scroll-fade {
+:is(.search-field[data-native-search], .style-filters:has([data-native-search]))
+  + .scroll-fade {
   --scroll-fade-t-size: var(--search-overlap);
 }
 .search-field,

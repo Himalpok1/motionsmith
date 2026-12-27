@@ -1,0 +1,45 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8" />
+<style>
+  body { margin: 0; }
+  #root { position: relative; width: 1280px; height: 720px; overflow: hidden; background: #f4efe2; }
+  .clip { position: absolute; inset: 0; }
+  .ink { position: absolute; mix-blend-mode: multiply; }
+  #sun { left: 190px; top: 40px; width: 500px; height: 500px; border-radius: 50%; background: #ff4f3a; }
+  #dots { left: 510px; top: 100px; width: 600px; height: 440px; background: radial-gradient(circle, #1d5bd8 42%, transparent 46%) 0 0 / 22px 22px; clip-path: polygon(0 100%, 50% 0, 100% 100%); }
+  #block { left: 90px; top: 520px; width: 1100px; height: 14px; background: #1d5bd8; }
+  .word { left: 82px; top: 548px; font: 400 140px/1 "Archivo Black"; letter-spacing: -0.05em; }
+  #grain { position: absolute; inset: 0; width: 1280px; height: 720px; opacity: 0.28; mix-blend-mode: screen; }
+</style>
+</head>
+<body>
+<div id="root" data-composition-id="root" data-width="1280" data-height="720" data-start="0" data-duration="4">
+<section class="clip" id="scene" data-start="0" data-duration="4" data-track-index="0">
+<div class="ink" id="sun"></div>
+<div class="ink" id="dots"></div>
+<div class="ink" id="block"></div>
+<div class="ink word" id="w1" style="color:#ff4f3a">Print it</div>
+<div class="ink word" id="w2" style="color:#1d5bd8">Print it</div>
+<svg id="grain"><filter id="noise"><feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="2" seed="4" /><feColorMatrix values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  1.6 0 0 0 -0.75" /></filter><rect width="1280" height="720" filter="url(#noise)" /></svg>
+</section>
+</div>
+<script src="edit/lib/anime.umd.min.js"></script>
+<script src="edit/lib/motion.js"></script>
+<script>
+const { createTimeline, stagger, svg } = anime
+const tl = createTimeline({ autoplay: false, defaults: { ease: "outExpo", duration: 800 } })
+const random = seeded(7)
+const jitter = Array.from({ length: 24 }, () => 3 + random() * 6)
+tl.add("#sun", { clipPath: ["inset(0 100% 0 0)", "inset(0 0% 0 0)"], duration: 600, ease: "steps(8)" }, 0)
+  .add("#block", { scaleX: [0, 1], transformOrigin: ["0 0", "0 0"], duration: 500, ease: "steps(7)" }, 350)
+  .add("#w1", { opacity: [0, 1], duration: 1 }, 800)
+  .add("#dots", { y: [420, 0], duration: 600, ease: "steps(8)" }, 900)
+  .add("#w2", { opacity: [0, 1], duration: 1 }, 1300)
+  .add("#w2", { x: jitter, y: jitter.toReversed(), duration: 2700, ease: "steps(1)" }, 1300)
+window.__timelines = { root: motion(tl) }
+</script>
+
+</body>
+</html>

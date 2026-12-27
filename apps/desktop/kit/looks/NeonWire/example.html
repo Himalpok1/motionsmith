@@ -1,0 +1,49 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8" />
+<style>
+  body { margin: 0; }
+  #root { position: relative; width: 1280px; height: 720px; overflow: hidden; background: #07060d; }
+  .clip { position: absolute; inset: 0; }
+  #wall { position: absolute; inset: 0; background: radial-gradient(60% 60% at 50% 45%, #2a0f3d, #07060d 75%); }
+  svg { position: absolute; inset: 0; width: 1280px; height: 720px; overflow: visible; }
+  path { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+  .halo { stroke-width: 22; filter: blur(16px); opacity: 0.75; }
+  .tube { stroke-width: 9; }
+  .core { stroke-width: 3; stroke: #fff; }
+  .pink .halo, .pink .tube { stroke: #ff3d8b; }
+  .cyan .halo, .cyan .tube { stroke: #35e6ff; }
+  #floor { position: absolute; inset: 0; transform: scaleY(-0.35) translateY(-1240px); opacity: 0.14; filter: blur(7px); }
+</style>
+</head>
+<body>
+<div id="root" data-composition-id="root" data-width="1280" data-height="720" data-start="0" data-duration="4">
+<section class="clip" id="scene" data-start="0" data-duration="4" data-track-index="0">
+<div id="wall"></div>
+<svg id="sign" viewBox="0 0 1280 720">
+<g class="pink" data-d="M330 400C330 250 480 190 560 300 600 355 640 410 640 480 640 410 680 355 720 300 800 190 950 250 950 400 950 500 780 580 640 640 500 580 330 500 330 400Z"></g>
+<g class="cyan" data-d="M130 330H300L360 220 430 470 500 280 545 380H740L800 250 860 440 915 330H1150"></g>
+</svg>
+<div id="floor"></div>
+</section>
+</div>
+<script src="edit/lib/anime.umd.min.js"></script>
+<script src="edit/lib/motion.js"></script>
+<script>
+const { createTimeline, stagger, svg } = anime
+const tl = createTimeline({ autoplay: false, defaults: { ease: "outExpo", duration: 800 } })
+for (const group of document.querySelectorAll("#sign g"))
+  group.innerHTML = ["halo", "tube", "core"].map((c) => `<path class="${c}" d="${group.dataset.d}" />`).join("")
+document.querySelector("#floor").innerHTML = document.querySelector("#sign").outerHTML.replace('id="sign"', "")
+const flicker = { opacity: [0.2, 1, 0.35, 1, 0.6, 1], duration: 320, ease: "linear" }
+tl.add(svg.createDrawable(".pink path"), { draw: ["0 0", "0 1"], duration: 1300, ease: "inOutQuad" }, 0)
+  .add(".pink", flicker, 1300)
+  .add(svg.createDrawable(".cyan path"), { draw: ["0 0", "0 1"], duration: 1100, ease: "inOutQuad" }, 1200)
+  .add(".cyan", flicker, 2300)
+  .add("#sign", { scale: [1, 1.05], duration: 4000, ease: "linear" }, 0)
+window.__timelines = { root: motion(tl) }
+</script>
+
+</body>
+</html>

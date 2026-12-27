@@ -1,0 +1,8 @@
+// The studio kit ships with the app: a playbook, looks, recipes, sounds and
+// libraries. Agents read it in place and copy what a cut needs into edit/.
+const { join } = require("node:path")
+const kit = join(__dirname, "kit")
+
+const studio = `A studio kit is available at ${kit}/ (read only). For motion graphics, titles, animated text, charts, 3D or any new graphic video, read ${kit}/PLAYBOOK.md before you start. It covers planning, the animation library, and how to check your work. For edits to the user's own footage, read ${kit}/FOOTAGE.md. Copy any kit file a cut uses into that video's edit/ folder, because a cut can't reference files outside its video. Skip the kit for questions and small text changes.`
+
+module.exports = { kit, studio }

@@ -1,0 +1,34 @@
+# Notices
+
+Motionsmith is a modified version of [Chop](https://github.com/ReedG20/chop) 0.1.2 (commit `51ac520`), copyright Reed Grenager and contributors. It was changed in December 2026. The whole work, including the changes, is licensed under the [GNU Affero General Public License v3.0](LICENSE).
+
+If you share a copy, or let people use one over a network, you must offer them the complete source under the same licence and keep these notices.
+
+Motionsmith is not affiliated with or endorsed by Chop or its author. The Chop name, logo and app icon belong to Reed Grenager and are not used here.
+
+## What changed
+
+- New name, icon, bundle ID and library folder.
+- Added local and custom API providers, with their own agent loop and tools.
+- Added the studio kit in `apps/desktop/kit`: a playbook, a footage guide, 11 looks with examples, animation and 3D helpers, sound effects and fonts.
+- Agents ask before risky commands by default. Chop gives them full access.
+- API keys in the environment no longer replace a signed-in Claude plan.
+- Removed the Community service, accounts, export counting and Chop’s update feed.
+
+## Included work
+
+| Work | Used for | Licence |
+| --- | --- | --- |
+| [HyperFrames](https://github.com/heygen-com/hyperframes) | Preview, checks and rendering | Apache-2.0 |
+| [anime.js](https://github.com/juliangarnier/anime) | Animation in the studio kit | MIT, `kit/lib/LICENSE-anime.txt` |
+| [Three.js](https://github.com/mrdoob/three.js) | 3D in the studio kit | MIT, `kit/lib/LICENSE-three.txt` |
+| [Spark](https://github.com/sparkjsdev/spark) | Gaussian splats in the studio kit | MIT, `kit/lib/LICENSE-spark.txt` |
+| [motion-graphics](https://github.com/Barty-Bart/motion-graphics) by Barty-Bart | The sound effect collection | MIT. The sounds are CC0, `kit/sfx/LICENSES.md` |
+| Fonts from [Fontsource](https://github.com/fontsource/font-files) | Text in the preview | OFL-1.1, `kit/fonts/LICENSES.md` |
+| [AI SDK](https://github.com/vercel/ai) | Talking to API providers | Apache-2.0 |
+
+Other dependencies keep the licences in their own packages. The packaged Mac app also includes FFmpeg, x264, whisper.cpp, yt-dlp and Python, with their sources and licences in `Contents/Resources/app/media`.
+
+## Inspiration
+
+These projects shaped the workflow. None of their code, prompts or text is included: [OpenMontage](https://github.com/OpenMontageInc/OpenMontage), [video-shotcraft](https://github.com/Vincentwei1021/video-shotcraft), [lemo-opuscar](https://github.com/lemomo-ai/lemo-opuscar), [awesome-opus5-5-videos](https://github.com/yihui-dev/awesome-opus5-5-videos), [Motion-graphics-skill](https://github.com/mattypark/Motion-graphics-skill) and [claude-video-effects](https://github.com/Vibha-Ramprakash/claude-video-effects).

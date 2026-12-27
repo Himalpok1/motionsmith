@@ -57,7 +57,6 @@ private struct Preferences: Codable {
   var theme, provider, permissions, model, root, folderError: String
   var choices, older: [String]
   var labels: [String: String]
-  var shareExports: Bool
   var shortcuts: [Shortcut]
   var tools: [String: Bool]
   var reasoning: Reasoning
@@ -275,6 +274,7 @@ private struct SettingsContent: View {
       Picker("Default agent", selection: model.choice("provider", \.provider)) {
         Text("Codex").tag("codex")
         Text("Claude Code").tag("claude")
+        Text("Local or custom API").tag("api")
       }.onChange(of: state.provider) {
         custom = ""
         showCustom = false
@@ -284,16 +284,21 @@ private struct SettingsContent: View {
           reasoning.defaultModel.isEmpty
           ? reasoning.automatic : "Automatic · " + reasoning.defaultModel
         Menu(state.model.isEmpty ? inherited : label(state.model)) {
-          modelItem("", inherited)
+          if state.provider != "api" { modelItem("", inherited) }
           ForEach(state.choices, id: \.self) { modelItem($0, label($0)) }
           if !state.older.isEmpty {
             Menu("Older models") {
               ForEach(state.older, id: \.self) { modelItem($0, label($0)) }
             }
           }
-          Divider()
-          Button("Other model…") { showCustom = true }
+          if state.provider != "api" {
+            Divider()
+            Button("Other model…") { showCustom = true }
+          }
         }
+      }
+      if state.provider == "api" {
+        Button("Manage connections…") { model.send("connections", "") }
       }
       if showCustom {
         HStack {
@@ -331,7 +336,7 @@ private struct SettingsContent: View {
     } footer: {
       Text(permissionDetail)
       Text(
-        "Changes apply on the next message. Your agent can read local files in every mode. Only open trusted projects."
+        "Changes apply on the next message. Codex and Claude Code can read local files in every mode. Only open trusted projects."
       )
     }
   }
@@ -339,11 +344,11 @@ private struct SettingsContent: View {
     switch state.permissions {
     case "ask": return "The agent asks before running commands or writing files."
     case "edit": return "The agent edits videos in the thread and asks before most commands."
-    case "quiet": return "The agent edits videos in the thread. Chop denies every other request."
+    case "quiet": return "The agent edits videos in the thread. Motionsmith denies every other request."
     case "full":
       return "The agent runs any command and changes any file on this Mac without asking."
     default:
-      return "Your agent reviews its own commands, runs routine ones and asks about risky ones."
+      return "The agent edits videos and runs routine commands, and asks about risky ones. With a local or custom API it asks before every command."
     }
   }
   private func shortcuts(_ title: String, playback: Bool) -> some View {
@@ -386,19 +391,6 @@ private struct SettingsContent: View {
           Text("Light").tag("light")
         }
       }
-      Section {
-        Toggle(
-          "Share anonymous export counts",
-          isOn: Binding(
-            get: { state.shareExports }, set: { model.send("shareExports", $0 ? "yes" : "no") })
-        ).toggleStyle(.switch)
-      } header: {
-        Text("Privacy")
-      } footer: {
-        Text(
-          "Send only success or failure to Chop after each export. No files, prompts, names or device IDs are included."
-        )
-      }
     case "Agents": agents
     case "Storage": DownloadSettings(model: model)
     case "Tools":
@@ -411,7 +403,7 @@ private struct SettingsContent: View {
         Text("Local tools")
       } footer: {
         Text(
-          "Chop uses Chrome for MP4 export or downloads a private renderer on first export. Local transcription downloads an English speech model on first use. Agent detection doesn’t check sign-in."
+          "Motionsmith uses Chrome for MP4 export or downloads a private renderer on first export. Local transcription downloads an English speech model on first use. Agent detection doesn’t check sign-in."
         )
       }
     case "Library":
