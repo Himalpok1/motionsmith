@@ -11,4 +11,4 @@ Density: 20,000 to 80,000 points with scales between 0.006 and 0.03. Vary the si
 Type: Inter 400, small and quiet, away from the form.
 Motion: points gather from a loose cloud into the subject over 1.5 to 2s, hold while the camera orbits slowly, then drift apart. Animate splat positions from time and a fixed random value for each point. Never draw every frame from new random numbers.
 
-A working example of this look is in the studio kit at looks/PointCloud/example.html. Read it for the technique, then design a new composition for the actual subject instead of reusing its layout or words.
+Run `looks show PointCloud` first: it prints how this look moves, with code. A working example is in the studio kit at looks/PointCloud/example.html. Take the technique from them, then design a new composition for the actual subject instead of reusing its layout or words.

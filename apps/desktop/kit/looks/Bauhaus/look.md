@@ -10,4 +10,4 @@ Layout: divide the frame into square cells and fill whole cells. One area stays 
 Type: Outfit 700 in lowercase, tight, 120px or larger at 1080p. One thick black bar may carry a second line.
 Motion: shapes turn in steps of 90 degrees around a corner of their own cell, grow from an edge, or slide exactly one cell. Use inOutQuart, 0.4 to 0.6s, one after another like a mechanism. Rest on a finished pattern for at least a second. No fades, shadows or texture.
 
-A working example of this look is in the studio kit at looks/Bauhaus/example.html. Read it for the technique, then design a new composition for the actual subject instead of reusing its layout or words.
+Run `looks show Bauhaus` first: it prints how this look moves, with code. A working example is in the studio kit at looks/Bauhaus/example.html. Take the technique from them, then design a new composition for the actual subject instead of reusing its layout or words.

@@ -11,4 +11,4 @@ Pictures: use the user's own photos, cut out along the subject, in grey with a h
 Type: each word on its own scrap. Mix Archivo Black, Playfair Display 900 and Space Mono 700, but only one size jump between them.
 Motion: stop motion. Everything moves on twos and jumps in from off frame in 3 to 5 steps, lands a little crooked and twitches 1 to 2 degrees every half second. Pieces cover each other to change scene. No easing curves that feel smooth, no fades.
 
-A working example of this look is in the studio kit at looks/Collage/example.html. Read it for the technique, then design a new composition for the actual subject instead of reusing its layout or words.
+Run `looks show Collage` first: it prints how this look moves, with code. A working example is in the studio kit at looks/Collage/example.html. Take the technique from them, then design a new composition for the actual subject instead of reusing its layout or words.

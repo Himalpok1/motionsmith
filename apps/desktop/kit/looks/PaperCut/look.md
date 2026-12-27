@@ -10,4 +10,4 @@ Edges: slightly irregular polygons made with clip-path or SVG paths, never perfe
 Type: chunky cut-out letters, Nunito 900 or Outfit 900, on their own paper pieces.
 Motion: animate on twos. Quantise time to 12 steps per second (steps easing or a floor on progress) so pieces feel hand placed. Layers slide in from their own edge and settle with a small rotation of 1 to 3 degrees. Parallax between layers on any camera move. No blur and no fades.
 
-A working example of this look is in the studio kit at looks/PaperCut/example.html. Read it for the technique, then design a new composition for the actual subject instead of reusing its layout or words.
+Run `looks show PaperCut` first: it prints how this look moves, with code. A working example is in the studio kit at looks/PaperCut/example.html. Take the technique from them, then design a new composition for the actual subject instead of reusing its layout or words.

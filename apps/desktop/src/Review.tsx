@@ -66,6 +66,7 @@ export type Clip = {
   canSplit: boolean
   rate: number
   domId?: string
+  shot?: string
   all?: boolean
   id: string
   name: string

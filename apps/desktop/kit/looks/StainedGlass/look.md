@@ -11,4 +11,4 @@ Structure: rose windows, tall arches or a scene split into panes. Build them fro
 Type: Playfair Display 700 in pale gold on the dark wall, or one word set inside a clear pane.
 Motion: panes light up one at a time from the centre, like the sun coming round. Then a soft beam sweeps across and the panes it touches glow brighter. The window itself never moves. The camera may push in very slowly. Coloured light may fall on the floor below.
 
-A working example of this look is in the studio kit at looks/StainedGlass/example.html. Read it for the technique, then design a new composition for the actual subject instead of reusing its layout or words.
+Run `looks show StainedGlass` first: it prints how this look moves, with code. A working example is in the studio kit at looks/StainedGlass/example.html. Take the technique from them, then design a new composition for the actual subject instead of reusing its layout or words.

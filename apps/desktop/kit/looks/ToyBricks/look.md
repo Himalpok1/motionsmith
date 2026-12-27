@@ -11,4 +11,4 @@ Material: roughness 0.35, no metal, with a crisp key light and real shadows. Sli
 Type: Nunito 900 as HTML text over the canvas, or letters built from flat bricks when they are short.
 Motion: bricks fall straight down from just above and stop dead with a tiny squash of 4 percent, bottom rows first, 30 to 60ms apart. Never let a brick float without support. The camera turns slowly around the model, 15 to 25 degrees in a shot. To change the scene, the model comes apart upwards in the reverse order.
 
-A working example of this look is in the studio kit at looks/ToyBricks/example.html. Read it for the technique, then design a new composition for the actual subject instead of reusing its layout or words.
+Run `looks show ToyBricks` first: it prints how this look moves, with code. A working example is in the studio kit at looks/ToyBricks/example.html. Take the technique from them, then design a new composition for the actual subject instead of reusing its layout or words.

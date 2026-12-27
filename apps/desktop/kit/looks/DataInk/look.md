@@ -10,4 +10,4 @@ Type: headline in Playfair Display 700 at 84 to 96px, labels in Inter 400 at 32 
 Chart: no box, no heavy gridlines, zero baseline for bars, thin axis only where needed. Real values only. Ask the user for data, never invent figures. Add a source line only when the user names the source.
 Motion: headline first, then context in grey, then the accent series draws on over 1.2 to 1.8s with a number counting along its tip. Finish with one annotation. Hold the final chart for 2 seconds or more so it can be read.
 
-A working example of this look is in the studio kit at looks/DataInk/example.html. Read it for the technique, then design a new composition for the actual subject instead of reusing its layout or words.
+Run `looks show DataInk` first: it prints how this look moves, with code. A working example is in the studio kit at looks/DataInk/example.html. Take the technique from them, then design a new composition for the actual subject instead of reusing its layout or words.

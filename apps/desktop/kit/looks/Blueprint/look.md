@@ -11,4 +11,4 @@ Type: JetBrains Mono or Space Mono, uppercase labels at 32 to 36px, letter spaci
 Layout: orthographic views on a grid, a title block in the lower right corner, callouts with leader lines.
 Motion: construct in the order a person would: centre lines, outline, details, dimensions, then labels. Draw strokes with constant speed, not eased bounces. Pan along the sheet to reach the next view. Highlight by redrawing a line in yellow.
 
-A working example of this look is in the studio kit at looks/Blueprint/example.html. Read it for the technique, then design a new composition for the actual subject instead of reusing its layout or words.
+Run `looks show Blueprint` first: it prints how this look moves, with code. A working example is in the studio kit at looks/Blueprint/example.html. Take the technique from them, then design a new composition for the actual subject instead of reusing its layout or words.

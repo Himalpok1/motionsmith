@@ -333,6 +333,22 @@ test("a model reads the words, pauses and filler of a clip", async (t) => {
   assert.match(results[1], /Can’t find/)
 })
 
+test("a model sees how a look moves without asking", async (t) => {
+  const { mock } = await run(
+    t,
+    [
+      [["show_look", { name: "Blueprint" }]],
+      [["show_look", { name: "Nope" }]],
+      "Done",
+    ],
+    { mode: "ask" }
+  )
+  const results = toolResults(mock)
+  assert.match(results[0], /1\. Every line draws itself/)
+  assert.match(results[0], /createDrawable/)
+  assert.match(results[1], /no look called Nope/)
+})
+
 test("a website is opened only after a yes, whatever the mode", async (t) => {
   const asked = []
   const { mock, cwd } = await run(
@@ -562,6 +578,60 @@ test("a signed-in plan is never replaced by an API key in the environment", () =
   assert.equal(env.KEEP, "yes")
 })
 
+test("every look shows how it moves in lines too short to cut", async () => {
+  const fonts = JSON.parse(
+    await fs.readFile(join(import.meta.dirname, "kit/fonts/fonts.json"), "utf8")
+  ).map((face) => face.family)
+  const light = (hex) => {
+    const [r, g, b] = [1, 3, 5].map((i) => {
+      const v = parseInt(hex.slice(i, i + 2), 16) / 255
+      return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4
+    })
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b + 0.05
+  }
+  for (const { name, moves } of await looksModule.looks()) {
+    const text = await fs.readFile(
+      join(import.meta.dirname, "kit/looks", name, "moves.md"),
+      "utf8"
+    )
+    const lines = text.split("\n")
+    const rules = lines.slice(0, lines.indexOf(""))
+    assert.ok(moves.rules.length >= 4 && moves.rules.length <= 6, name)
+    assert.ok(moves.never && moves.check, name)
+    // Agents cut lines at about 80 characters.
+    for (const line of rules) assert.ok(line.length <= 80, `${name}: ${line}`)
+    for (const line of lines) assert.ok(line.length <= 110, `${name}: ${line}`)
+    for (const color of [moves.bg, moves.ink, moves.accent])
+      assert.match(color, /^#[0-9a-f]{6}$/i, name)
+    const [a, b] = [light(moves.bg), light(moves.ink)]
+    assert.ok(Math.max(a, b) / Math.min(a, b) >= 4.5, `${name} is hard to read`)
+    assert.ok(fonts.includes(moves.font), `${name}: ${moves.font}`)
+    // The code is the inside of one clip, so it can't change another part.
+    const [markup, script, rest] = moves.code.split(/<script>|<\/script>/)
+    assert.ok(script && !rest?.trim(), name)
+    new Function(script)
+    const css = (markup.match(/<style>([\s\S]*)<\/style>/)?.[1] ?? "").replace(
+      /\/\*[\s\S]*?\*\//g,
+      ""
+    )
+    for (const [, selector] of css.matchAll(/([^{}]+)\{[^{}]*\}/g))
+      for (const one of selector.split(/,(?![^(]*\))/))
+        assert.match(one.trim(), /^#part\b/, name)
+    assert.doesNotMatch(
+      moves.code,
+      /Math\.random|Date\.now|setTimeout|@keyframes|transition:|https?:\/\/(?!www\.w3)|["'`](steps|cubicBezier|irregular|linear)\(/,
+      name
+    )
+    if (!script.includes("scene3d(")) assert.match(script, /\bat\b/, name)
+    const shown = await looksModule.command(["show", name.toLowerCase()])
+    assert.ok(shown.startsWith(name + " ("))
+    assert.ok(shown.indexOf(moves.rules[0]) < 160 && shown.includes(moves.code))
+    assert.doesNotMatch(shown, /undefined/)
+  }
+  assert.match(await looksModule.command([]), /^looks list/)
+  await assert.rejects(looksModule.command(["show", "Nope"]), /no look called/)
+})
+
 test("every built-in look has direction, an example and a preview", async () => {
   const all = await looksModule.looks()
   assert.equal(all.length, 40)
@@ -594,6 +664,7 @@ test("every built-in look has direction, an example and a preview", async () => 
       /Math\.random|Date\.now|https?:\/\/(?!www\.w3)/
     )
   }
+  assert.equal(looksModule.lookFile("/SwissGrid/moves.md"), undefined)
   assert.equal(looksModule.lookFile("/SwissGrid/look.md"), undefined)
   assert.equal(looksModule.lookFile("/../preview.mp4"), undefined)
 })
@@ -807,13 +878,23 @@ test("a scene can have its own look, shots and effects", async (t) => {
     ]
   )
   // Approved shots come with the command that adds them at the right time.
-  const [, two, three] = made.scenes
-  assert.equal(made.scenes[0].run, undefined)
+  const [one, two, three] = made.scenes
+  // How a look moves comes before the first scene that has it.
+  assert.deepEqual(one.run, ["looks show SwissGrid"])
+  assert.equal(two.run[0], "looks show Blueprint")
   assert.match(
-    two.run.join(),
+    two.run[1],
     new RegExp(`^shots add BarRise --at ${two.start} --for ${two.duration} --`)
   )
+  // The scene's own colours, with the accent and font of the main look.
+  const { accent, font } = await looksModule.palette("SwissGrid")
+  assert.ok(
+    two.run[1].includes(
+      ` --look Blueprint --accent "${accent}" --font "${font}" (`
+    )
+  )
   assert.equal(three.run.length, 1)
+  assert.match(three.run[0], /^shots add EndCard .* --look SwissGrid \(/)
   assert.match(storyboards.summary(made), /\n {2}shots add BarRise --at/)
   assert.equal((await storyboards.status(dir)).approved, true)
   // Reading what was saved changes nothing, or the approval would be lost.
@@ -1265,6 +1346,40 @@ test("shots follow each other, share colours and can be replaced", async (t) => 
   assert.doesNotMatch(next, /84%/)
   await shotsModule.remove(dir, "shape-wipe-1")
   assert.doesNotMatch(await read(), /shape-wipe-1/)
+})
+
+test("a shot takes a look's colours, and a number its start", async (t) => {
+  const { dir, read } = await blankVideo(t)
+  const { bg, ink, font } = await looksModule.palette("blueprint")
+  const add = (args) => shotsModule.command([...args, "--video", dir])
+  const words = ["--title", "Today", "--text", "4,250|books"]
+  await add(
+    ["add", "BigCount", ...words, "--from", "40", "--look", "Blueprint"].concat(
+      "--accent",
+      "#ff0000"
+    )
+  )
+  const html = await read()
+  for (const value of [
+    `data-bg="${bg}"`,
+    `data-ink="${ink}"`,
+    `data-font="${font}"`,
+    `data-accent="#ff0000"`,
+    `data-title="Today"`,
+    `data-from="40"`,
+  ])
+    assert.ok(html.includes(value), value)
+  // New words keep the start of the count.
+  await add(["add", "BigCount", "--id", "big-count-1", "--text", "5,000|books"])
+  assert.match(await read(), /data-from="40"[^>]*>5,000/)
+  await assert.rejects(
+    add(["add", "BigCount", ...words, "--from", "few"]),
+    /plain number/
+  )
+  await assert.rejects(
+    add(["add", "BigCount", ...words, "--look", "Nope"]),
+    /no look called Nope.*Blueprint/
+  )
 })
 
 test("shots go above footage and under captions", async (t) => {

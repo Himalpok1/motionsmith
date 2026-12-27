@@ -11,4 +11,4 @@ Type: Inter 700 at 108 to 144px, one short sentence per scene.
 Depth: use CSS perspective of 1600px. Tilt panels 8 to 14 degrees and let the camera move past them.
 Motion: slow and continuous, 1.2 to 2s per move on inOutCubic or outQuint. One idea at a time: cursor arrives, control responds, result appears. Overlap the end of one move with the start of the next.
 
-A working example of this look is in the studio kit at looks/GlassProduct/example.html. Read it for the technique, then design a new composition for the actual subject instead of reusing its layout or words.
+Run `looks show GlassProduct` first: it prints how this look moves, with code. A working example is in the studio kit at looks/GlassProduct/example.html. Take the technique from them, then design a new composition for the actual subject instead of reusing its layout or words.

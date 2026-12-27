@@ -1,0 +1,8 @@
+#!/bin/sh
+# Shows how a motion look moves. Run `looks list` to see them.
+app="$(cd "$(dirname "$0")/../.." && pwd)"
+if [ -n "$MOTIONSMITH_NODE" ]; then
+  export ELECTRON_RUN_AS_NODE=1
+  exec "$MOTIONSMITH_NODE" "$app/looks.cjs" "$@"
+fi
+exec node "$app/looks.cjs" "$@"

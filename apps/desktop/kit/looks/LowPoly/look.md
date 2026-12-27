@@ -11,4 +11,4 @@ Light: one warm low sun with real shadows and a cool sky fill. The angle of the 
 Type: Outfit 700 as HTML text beside the island, in a dark tone of the sky colour.
 Motion: the island turns slowly the whole time. Things grow out of the ground with a small overshoot, 40 to 80ms apart from the centre outwards. Water moves by shifting its corners on a slow sine. Clouds drift. The camera stays level and keeps its distance.
 
-A working example of this look is in the studio kit at looks/LowPoly/example.html. Read it for the technique, then design a new composition for the actual subject instead of reusing its layout or words.
+Run `looks show LowPoly` first: it prints how this look moves, with code. A working example is in the studio kit at looks/LowPoly/example.html. Take the technique from them, then design a new composition for the actual subject instead of reusing its layout or words.

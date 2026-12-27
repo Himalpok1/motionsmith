@@ -12,4 +12,4 @@ Shadow: very soft and low, never dark.
 Type: Inter 700 to 900, tight. Labels at least 34px at 1080p. No paragraph text.
 Motion: tiles arrive from slightly below at 92 percent size, 60 to 80ms apart, on outExpo. Then each tile does its own small action in turn while the others rest. To go deeper, one tile grows to fill the frame. No spinning and no bouncing.
 
-A working example of this look is in the studio kit at looks/AppCards/example.html. Read it for the technique, then design a new composition for the actual subject instead of reusing its layout or words.
+Run `looks show AppCards` first: it prints how this look moves, with code. A working example is in the studio kit at looks/AppCards/example.html. Take the technique from them, then design a new composition for the actual subject instead of reusing its layout or words.

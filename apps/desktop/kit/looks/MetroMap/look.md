@@ -11,4 +11,4 @@ Stops: white circles with a thick ink ring. An interchange is a long white capsu
 Type: Inter 700 for stop names, 44px or larger, always level and beside its stop, never on a line. One big number or letter badge names a line.
 Motion: a line grows at an even speed and its stops pop open as it passes them. Then a train, a short white capsule, runs along it. The camera may follow the train by moving the whole map. No fades.
 
-A working example of this look is in the studio kit at looks/MetroMap/example.html. Read it for the technique, then design a new composition for the actual subject instead of reusing its layout or words.
+Run `looks show MetroMap` first: it prints how this look moves, with code. A working example is in the studio kit at looks/MetroMap/example.html. Take the technique from them, then design a new composition for the actual subject instead of reusing its layout or words.

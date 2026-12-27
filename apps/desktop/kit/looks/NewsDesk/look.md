@@ -11,4 +11,4 @@ Type: Oswald 700 in capitals for headlines, Inter 700 for everything else. Headl
 Truth: never use the name, logo or look of a real broadcaster, and never invent quotes or figures. For a joke, let the subject be obviously harmless.
 Motion: panels slide in along the cut angle, 0.35 to 0.5s on outExpo, one after another within a second. A thin light runs over a panel after it lands. The ticker moves at a constant speed and never stops. Scenes change with two or three angled bars that sweep across.
 
-A working example of this look is in the studio kit at looks/NewsDesk/example.html. Read it for the technique, then design a new composition for the actual subject instead of reusing its layout or words.
+Run `looks show NewsDesk` first: it prints how this look moves, with code. A working example is in the studio kit at looks/NewsDesk/example.html. Take the technique from them, then design a new composition for the actual subject instead of reusing its layout or words.

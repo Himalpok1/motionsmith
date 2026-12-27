@@ -99,6 +99,7 @@ function describe(comp, assets) {
       return {
         id: el.scopedId,
         domId: attrs.id,
+        shot: attrs["data-shot"],
         kind,
         name:
           asset?.name ||
@@ -470,7 +471,15 @@ async function edit(comp, assets, html, duration, change, record, signal) {
           : nextEnd
   }
   comp.setAttribute(root.id, "data-duration", String(duration))
-  return { next: comp.serialize(), selectedId }
+  return { next: shotLines(comp.serialize()), selectedId }
+}
+
+// A shot reads its words line by line, and new text is saved with <br>.
+function shotLines(html) {
+  return html.replace(
+    /(<\w+(?:"[^"]*"|[^">])*?\sdata-shot="[^"]*"(?:"[^"]*"|[^">])*>)((?:[^<]|<br\s*\/?>)*)/g,
+    (_, open, words) => open + words.replace(/<br\s*\/?>/g, "\n")
+  )
 }
 
 async function timeline(record, change, signal) {

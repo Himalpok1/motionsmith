@@ -164,9 +164,9 @@
   {
     "name": "BigCount",
     "title": "Big number",
-    "summary": "One huge number counts up",
+    "summary": "One huge number counts up, with a line above and what it means below",
     "group": "Numbers",
-    "words": "The number with its symbols, such as 84% or $1,250. Then what it means.",
+    "words": "The number with its symbols, such as 84% or $1,250. Then what it means. The title is a line above it, and from is where the count starts, such as 40",
     "duration": 3,
     "example": [
       "84%",

@@ -135,6 +135,7 @@ async function shot({ name, duration, example, transition, ...rest }) {
   )
 }
 const headings = {
+  BigCount: "In the whole country",
   BarRise: "Visits this week",
   LineClimb: "Orders per month",
   DonutShare: "What people post",

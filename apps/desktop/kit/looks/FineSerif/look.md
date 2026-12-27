@@ -11,4 +11,4 @@ Picture: one still object in soft side light, inside an arch, a tall rectangle o
 Layout: uneven columns, a thin 2px rule, and at least a third of the frame empty.
 Motion: slow and never springy. Lines of type rise from behind their own baseline over 1.2 to 1.6s on outQuart, 200ms apart. The picture opens like a curtain while the image inside settles from 118 to 100 percent. Light and shadow drift across it for the whole shot. At most two things move at once. Change shots by letting the picture's frame grow until it fills the screen.
 
-A working example of this look is in the studio kit at looks/FineSerif/example.html. Read it for the technique, then design a new composition for the actual subject instead of reusing its layout or words.
+Run `looks show FineSerif` first: it prints how this look moves, with code. A working example is in the studio kit at looks/FineSerif/example.html. Take the technique from them, then design a new composition for the actual subject instead of reusing its layout or words.

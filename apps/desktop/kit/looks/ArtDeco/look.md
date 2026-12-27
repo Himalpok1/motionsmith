@@ -10,4 +10,4 @@ Ornament: fans, sunbursts, stepped corners, chevrons and parallel lines in group
 Type: League Gothic in capitals with wide spacing (0.08em) for the title, Playfair Display 700 for one short line. Centred. Long thin rules on both sides of small text.
 Motion: everything opens from the centre outwards and both halves mirror each other. Lines draw first, fills follow. Rays unfold like a hand fan. Slow and even: 0.8 to 1.2s on inOutCubic or outQuint, then hold. No bounce, no tilt, nothing off the axis.
 
-A working example of this look is in the studio kit at looks/ArtDeco/example.html. Read it for the technique, then design a new composition for the actual subject instead of reusing its layout or words.
+Run `looks show ArtDeco` first: it prints how this look moves, with code. A working example is in the studio kit at looks/ArtDeco/example.html. Take the technique from them, then design a new composition for the actual subject instead of reusing its layout or words.

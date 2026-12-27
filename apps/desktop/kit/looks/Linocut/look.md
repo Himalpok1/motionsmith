@@ -11,4 +11,4 @@ Edges: a small displacement filter roughens every edge, and a fine speckle leave
 Type: Archivo Black in capitals, cut out of a black block or printed solid. Tight, and part of the picture.
 Motion: animate on twos (12 steps a second). Prints arrive in one press: a quick drop from 104 to 100 percent, then they stay. Cuts appear one after another in the direction of the carving. Waves and rays shift by one step in a loop. No blur, no fades and no soft shadows.
 
-A working example of this look is in the studio kit at looks/Linocut/example.html. Read it for the technique, then design a new composition for the actual subject instead of reusing its layout or words.
+Run `looks show Linocut` first: it prints how this look moves, with code. A working example is in the studio kit at looks/Linocut/example.html. Take the technique from them, then design a new composition for the actual subject instead of reusing its layout or words.

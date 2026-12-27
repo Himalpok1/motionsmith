@@ -11,4 +11,4 @@ Sprites: write them as rows of letters, one letter for each pixel, 8 to 16 pixel
 Type: headlines are built from blocks of the same grid with a one-pixel shadow. Longer text goes in a dark box in Space Mono 700 at 44px or more.
 Motion: every move uses steps, one step for each pixel. A walk has two poses at 8 changes a second. Jumps are quick up and quick down. Layers in the distance scroll more slowly. When something is collected it hops 7 pixels and vanishes, and a counter goes up. Blink a finished title twice in hard cuts. No blur, fades or easing curves.
 
-A working example of this look is in the studio kit at looks/PixelQuest/example.html. Read it for the technique, then design a new composition for the actual subject instead of reusing its layout or words.
+Run `looks show PixelQuest` first: it prints how this look moves, with code. A working example is in the studio kit at looks/PixelQuest/example.html. Take the technique from them, then design a new composition for the actual subject instead of reusing its layout or words.

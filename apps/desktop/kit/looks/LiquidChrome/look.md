@@ -11,4 +11,4 @@ Form: a sphere pushed around by a few slow sine waves of direction and time, wit
 Type: Archivo Black, 500px and up, tight and flat, filling the frame behind the metal. The metal may cover parts of letters, but every word must stay readable. Mark such words with data-layout-allow-occlusion, so the check knows that it is meant.
 Motion: the metal swells out of nothing with one soft overshoot, then keeps flowing and turning slowly. Type slides in from opposite sides in about a second and drifts a little. To change scene, let the metal grow until it covers the frame.
 
-A working example of this look is in the studio kit at looks/LiquidChrome/example.html. Read it for the technique, then design a new composition for the actual subject instead of reusing its layout or words.
+Run `looks show LiquidChrome` first: it prints how this look moves, with code. A working example is in the studio kit at looks/LiquidChrome/example.html. Take the technique from them, then design a new composition for the actual subject instead of reusing its layout or words.

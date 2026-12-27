@@ -11,4 +11,4 @@ Type: Outfit 900 at 110 to 140px, flat on the screen in a free corner, never til
 Layout: one platform fills at least two thirds of the frame. Measure the tallest thing at its full height: every roof stays 60px inside the frame, and nothing passes behind the title. In a vertical frame, stack two or three platforms and join them.
 Motion: things move only along the three axes. Blocks grow out of the ground, their walls stretching while the roof rides up, 60 to 150ms apart. Then one object travels through the scene and explains the order of the steps. For the next step, slide the whole world along an axis.
 
-A working example of this look is in the studio kit at looks/Isometric/example.html. Read it for the technique, then design a new composition for the actual subject instead of reusing its layout or words.
+Run `looks show Isometric` first: it prints how this look moves, with code. A working example is in the studio kit at looks/Isometric/example.html. Take the technique from them, then design a new composition for the actual subject instead of reusing its layout or words.

@@ -175,6 +175,39 @@ try {
         path: join(process.env.CHOP_SHOTS, "shots-preview.png"),
         scale: "css",
       })
+    // The timeline keeps the lines of a shot apart, touched or edited.
+    // The app locks a cut it didn't write. An edit and its undo take it in.
+    await p.evaluate(async (id) => {
+      const { timeline } = window.chop
+      const { preview } = await timeline(id, {
+        revision: (await timeline(id)).revision,
+        add: { start: 0 },
+      })
+      await timeline(id, { revision: preview.revision, action: "undo" })
+    }, new URL(find().url()).hostname)
+    await p.reload()
+    await p.locator("aside").getByText("Orbit · Sample").first().click()
+    await expect.poll(() => Boolean(find())).toBe(true)
+    await p.keyboard.press("Meta+Shift+e")
+    await p.locator(".track-clip", { hasText: "84%" }).click()
+    const words = p.getByLabel("Text", { exact: true })
+    await expect(words).toHaveValue("84%\nof orders")
+    if (process.env.CHOP_SHOTS)
+      await p.screenshot({
+        path: join(process.env.CHOP_SHOTS, "shot-lines.png"),
+        scale: "css",
+      })
+    await words.focus()
+    await p.locator(".clip-fields h3").first().click()
+    const saved = () => readFileSync(join(dir, "index.html"), "utf8")
+    expect(saved()).toContain(">84%\nof orders<")
+    await words.fill("91%\nof orders")
+    await words.press("Enter")
+    await expect.poll(saved).toContain(">91%\nof orders<")
+    await expect(words).toHaveValue("91%\nof orders")
+    await expect
+      .poll(async () => (await drawn())[0])
+      .toMatch(/^91%\s+of orders$/)
   }
   console.log(
     "Passed previews with linked styles, scripts, SVGs, effects and shots"

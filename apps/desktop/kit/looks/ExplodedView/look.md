@@ -11,4 +11,4 @@ Light: a large soft key, a rim light to separate dark parts, and a floor shadow 
 Labels: Inter 700, at least 32px at 1080p, all in one column, joined to their part by a thin level line. Take the anchor points from the camera projection, so they stay attached.
 Motion: the closed product turns slowly for a second. Then the parts separate along the axis at the same moment, each to its own distance, on inOutQuint over 1.1s. Lines draw and labels follow from top to bottom. While a part is named, the others dim slightly. At the end everything closes again with a firm stop.
 
-A working example of this look is in the studio kit at looks/ExplodedView/example.html. Read it for the technique, then design a new composition for the actual subject instead of reusing its layout or words.
+Run `looks show ExplodedView` first: it prints how this look moves, with code. A working example is in the studio kit at looks/ExplodedView/example.html. Take the technique from them, then design a new composition for the actual subject instead of reusing its layout or words.

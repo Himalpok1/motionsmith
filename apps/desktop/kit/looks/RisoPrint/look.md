@@ -11,4 +11,4 @@ Type: Archivo Black or a heavy condensed face, printed in one ink with an offset
 Shapes: simple geometry, big crops, bold negative space.
 Motion: print passes. The first ink sweeps in, then the second lands on top and jumps slightly into place. Jitter the registration every 4 to 6 frames with a seeded sequence. Avoid smooth floating. Use steps or hard cuts.
 
-A working example of this look is in the studio kit at looks/RisoPrint/example.html. Read it for the technique, then design a new composition for the actual subject instead of reusing its layout or words.
+Run `looks show RisoPrint` first: it prints how this look moves, with code. A working example is in the studio kit at looks/RisoPrint/example.html. Take the technique from them, then design a new composition for the actual subject instead of reusing its layout or words.

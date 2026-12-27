@@ -12,4 +12,4 @@ Layout: plenty of air. The line enters at one edge and leaves at the other, so s
 Type: Outfit 400 or 700 in small, calm sentences, placed where the line has just been.
 Motion: the line moves at a steady walking pace, slower in tight turns, and rests for half a second after each object. For a new scene, the camera follows the tip sideways instead of cutting. The start of the line may be erased while the end goes on. No fills that fade in and no other elements.
 
-A working example of this look is in the studio kit at looks/OneLine/example.html. Read it for the technique, then design a new composition for the actual subject instead of reusing its layout or words.
+Run `looks show OneLine` first: it prints how this look moves, with code. A working example is in the studio kit at looks/OneLine/example.html. Take the technique from them, then design a new composition for the actual subject instead of reusing its layout or words.
