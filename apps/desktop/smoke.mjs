@@ -226,9 +226,7 @@ try {
     expect(app.windows()).toHaveLength(1)
     await p.waitForTimeout(250)
     const report = await prefs("capture")
-    expect(report.toolbar).toBe(true)
-    expect(report.rows).toBe(6)
-    expect(report.selected).toBe(0)
+    expect(report.font).toBe(true)
   }
   await preferences()
   expect((await prefs()).state.theme).toBe("system")

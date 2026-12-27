@@ -121,7 +121,7 @@ try {
     FFmpeg: true,
     FFprobe: true,
     Chrome: true,
-    Whisper: true,
+    "Speech model": true,
   }
   await fixture(tools, "Sign in")
   await button("Check again").click()

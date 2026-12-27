@@ -45,7 +45,7 @@ function taskFor(tool, input, media) {
   if (tool === "Bash" || tool === "commandExecution") {
     const actions = [
       [
-        /\bhyperframes\s+transcribe\b|\bwhisper(?:-cli)?\b/,
+        /\bspeech["']?\s+read\b|\bhyperframes\s+transcribe\b|\bwhisper(?:-cli)?\b/,
         "Transcribing speech",
       ],
       [/\bhyperframes\s+render\b/, "Rendering video"],

@@ -283,9 +283,13 @@ function register(testing) {
             event.sender.send("chop:speechProgress", id, media, percent)
         }
       )
-    } catch {
+    } catch (error) {
       if (controller.signal.aborted) return []
-      throw Error("Couldn’t transcribe this clip.")
+      throw Error(
+        error.message === "No speech detected."
+          ? error.message
+          : "Couldn’t transcribe this clip."
+      )
     } finally {
       speech.delete(id)
     }
@@ -555,7 +559,7 @@ function register(testing) {
       return e.code === 1 ? "Sign in" : "Check in Terminal"
     }
   })
-  handle("tools", () => {
+  handle("tools", async () => {
     const exists = require("node:fs").existsSync
     const folders = [
       ...process.env.PATH.split(":"),
@@ -568,7 +572,7 @@ function register(testing) {
     return {
       Codex: has("codex"),
       "Claude Code": has("claude"),
-      Whisper: has("whisper-cli"),
+      "Speech model": await require("./speech.cjs").installed(),
       FFmpeg: has("ffmpeg"),
       FFprobe: has("ffprobe"),
 

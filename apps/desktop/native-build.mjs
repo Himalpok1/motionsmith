@@ -1,4 +1,5 @@
 import { execFileSync } from "node:child_process"
+import { createRequire } from "node:module"
 import { Resvg } from "@resvg/resvg-js"
 import {
   CommandIcon,
@@ -8,10 +9,13 @@ import {
   HardDriveIcon,
   WrenchIcon,
   ArrowDown01Icon,
+  ArrowLeft01Icon,
+  ArrowRight01Icon,
   Search01Icon,
   Cancel01Icon,
 } from "@hugeicons/core-free-icons"
 import {
+  copyFileSync,
   writeFileSync,
   existsSync,
   mkdirSync,
@@ -42,6 +46,8 @@ if (process.platform === "darwin") {
       Tools: WrenchIcon,
       Shortcuts: CommandIcon,
       disclosure: ArrowDown01Icon,
+      back: ArrowLeft01Icon,
+      forward: ArrowRight01Icon,
       search: Search01Icon,
       clearSearch: Cancel01Icon,
     }
@@ -74,6 +80,20 @@ if (process.platform === "darwin") {
         .asPng()
       return '"' + name + '":"' + png.toString("base64") + '"'
     })
+    // The type of the workspace, for the Settings window.
+    const type = dirname(
+      createRequire(
+        join(import.meta.dirname, "../../packages/ui/index.js")
+      ).resolve("@fontsource-variable/figtree/package.json")
+    )
+    for (const [set, name] of [
+      ["latin", "figtree"],
+      ["latin-ext", "figtree-ext"],
+    ])
+      copyFileSync(
+        join(type, `files/figtree-${set}-wght-normal.woff2`),
+        `dist/${name}.woff2`
+      )
     writeFileSync(
       join(tmp, "Icons.swift"),
       "let iconData = [" + source.join(",") + "]\n"

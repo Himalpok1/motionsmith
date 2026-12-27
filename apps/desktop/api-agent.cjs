@@ -144,6 +144,19 @@ const definitions = {
     label: ["Bash", () => ({ command: "site capture" })],
     writes: true,
   },
+  read_speech: {
+    description:
+      "Write down what is said in a clip or recording, with the exact time of every word. It also lists the pauses, filler words such as um, and lines said twice. Use it before you cut, caption or add graphics to someone talking. The words are saved in Transcripts/.",
+    input: object(
+      {
+        clip: text("The clip, such as assets/clip.mp4."),
+        video: text("Video folder. Leave out for the default video."),
+      },
+      ["clip"]
+    ),
+    label: ["Bash", () => ({ command: "speech read" })],
+    writes: true,
+  },
   find_beats: {
     description:
       "Find the tempo, beats, bars and loud parts of a song in the video's folder.",
@@ -742,6 +755,10 @@ function createTools({ files, sees, signal }) {
       const { capture, summary } = require("./site.cjs")
       return summary(await capture(await files.video(video), url, { signal }))
     },
+    async read_speech({ clip, video = "." }) {
+      const { read } = require("./speech.cjs")
+      return read(await files.video(video), clip, { signal })
+    },
     async find_beats({ song, video = "." }) {
       const { describe, find } = require("./beats.cjs")
       return describe(await find(await files.video(video), song, { signal }))
@@ -986,13 +1003,20 @@ function launchApi(
           edit_file: "Edit file\n",
           copy_file: "Copy file\n",
           capture_site: "Open website\n",
+          read_speech: "Read speech\n",
           find_beats: "Find beats\n",
           cut_to_beat: "Cut to beat\n",
           add_shot: "Add shot\n",
           add_effect: "Add effect\n",
           make_voiceover: "Record voice\n",
         }[name] +
-        (input.path ?? input.to ?? input.name ?? input.url ?? input.song ?? "")
+        (input.path ??
+          input.to ??
+          input.name ??
+          input.url ??
+          input.song ??
+          input.clip ??
+          "")
     return new Promise((done) => {
       approvals.push({
         id: randomUUID(),

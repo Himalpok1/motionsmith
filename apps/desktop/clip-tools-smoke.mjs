@@ -61,7 +61,6 @@ try {
     expect(await p.evaluate(() => window.chop.tools())).toMatchObject({
       FFmpeg: true,
       FFprobe: true,
-      Whisper: true,
       "yt-dlp": true,
     })
   }

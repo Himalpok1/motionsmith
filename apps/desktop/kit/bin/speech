@@ -1,0 +1,8 @@
+#!/bin/sh
+# Writes down what is said in a clip, with times. Run `speech` to see how.
+app="$(cd "$(dirname "$0")/../.." && pwd)"
+if [ -n "$MOTIONSMITH_NODE" ]; then
+  export ELECTRON_RUN_AS_NODE=1
+  exec "$MOTIONSMITH_NODE" "$app/speech.cjs" "$@"
+fi
+exec node "$app/speech.cjs" "$@"

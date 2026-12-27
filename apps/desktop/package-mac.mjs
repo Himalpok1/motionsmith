@@ -101,6 +101,7 @@ try {
       "smol-toml",
       "onnxruntime-node",
       "phonemizer",
+      "sherpa-onnx-node",
     ].map((name) => [
       name,
       require("./node_modules/" + name + "/package.json").version,

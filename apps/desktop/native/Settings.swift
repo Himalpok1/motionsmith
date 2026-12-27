@@ -144,24 +144,196 @@ private final class SettingsModel: ObservableObject {
   }
 }
 
+// The same ink, frame, hairlines and type as the workspace in studio.css.
+private enum Studio {
+  private static func color(_ light: UInt32, _ dark: UInt32) -> Color {
+    func make(_ v: UInt32) -> NSColor {
+      NSColor(
+        srgbRed: CGFloat(v >> 24 & 255) / 255, green: CGFloat(v >> 16 & 255) / 255,
+        blue: CGFloat(v >> 8 & 255) / 255, alpha: CGFloat(v & 255) / 255)
+    }
+    return Color(
+      nsColor: NSColor(name: nil) {
+        make($0.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua ? dark : light)
+      })
+  }
+  static let ink = color(0x1618_1dff, 0xf1f3_f7ff)
+  static let muted = color(0x565b_67ff, 0xa3a9_b7ff)
+  static let frame = color(0xe9eb_f0ff, 0x1012_17ff)
+  static let base = color(0xffff_ffff, 0x1416_1bff)
+  static let panel = color(0xffff_ffff, 0x1a1d_24ff)
+  static let hover = color(0x1618_1d0d, 0xffff_ff0f)
+  static let edge = color(0x1618_1d1f, 0xffff_ff1f)
+  static let stroke = color(0x1618_1d33, 0xffff_ff38)
+  static let cobalt = color(0x2558_eaff, 0x3d6d_ffff)
+  static let link = color(0x2150_d6ff, 0x8fad_ffff)
+  static let danger = color(0xc036_1aff, 0xff8d_72ff)
+  static let rail = color(0x1618_1dff, 0x0a0b_0fff)
+  static let amber = color(0xffc5_3dff, 0xffc5_3dff)
+  static let onAmber = color(0x1618_1dff, 0x1618_1dff)
+  static let railWidth: CGFloat = 96
+  static let bar: CGFloat = 46
+
+  private static let families: [CTFontDescriptor] = {
+    var info = Dl_info()
+    guard dladdr(#dsohandle, &info) != 0, let path = info.dli_fname else { return [] }
+    let folder = URL(fileURLWithPath: String(cString: path)).deletingLastPathComponent()
+    return ["figtree.woff2", "figtree-ext.woff2"].compactMap {
+      let list = CTFontManagerCreateFontDescriptorsFromURL(
+        folder.appendingPathComponent($0) as CFURL)
+      return (list as? [CTFontDescriptor])?.first
+    }
+  }()
+  static var loaded: Bool { !families.isEmpty }
+  static func font(_ size: CGFloat, _ weight: Int = 450) -> Font {
+    guard let first = families.first else {
+      return .system(size: size, weight: weight >= 600 ? .semibold : .regular)
+    }
+    let axis = [0x7767_6874: weight]
+    let rest = families.dropFirst().map {
+      CTFontDescriptorCreateCopyWithAttributes(
+        $0, [kCTFontVariationAttribute: axis] as CFDictionary)
+    }
+    let described = CTFontDescriptorCreateCopyWithAttributes(
+      first,
+      [kCTFontVariationAttribute: axis, kCTFontCascadeListAttribute: rest] as CFDictionary)
+    return Font(CTFontCreateWithFontDescriptor(described, size, nil))
+  }
+}
+
+private struct Diamond: Shape {
+  func path(in rect: CGRect) -> Path {
+    Path { p in
+      p.move(to: CGPoint(x: rect.midX, y: rect.minY))
+      p.addLine(to: CGPoint(x: rect.maxX, y: rect.midY))
+      p.addLine(to: CGPoint(x: rect.midX, y: rect.maxY))
+      p.addLine(to: CGPoint(x: rect.minX, y: rect.midY))
+      p.closeSubpath()
+    }
+  }
+}
+
+private struct StudioButton: ButtonStyle {
+  enum Kind { case plain, primary, danger, link }
+  var kind = Kind.plain
+  @Environment(\.isEnabled) private var enabled
+  func makeBody(configuration: Configuration) -> some View {
+    let ink: Color =
+      switch kind {
+      case .plain: Studio.ink
+      case .primary: .white
+      case .danger: Studio.danger
+      case .link: Studio.link
+      }
+    configuration.label
+      .font(Studio.font(13, 550)).foregroundStyle(ink).lineLimit(1)
+      .padding(.horizontal, kind == .link ? 0 : 12).frame(height: kind == .link ? 20 : 28)
+      .background(
+        kind == .primary ? Studio.cobalt : kind == .link ? .clear : Studio.panel,
+        in: RoundedRectangle(cornerRadius: 6)
+      )
+      .overlay {
+        if kind == .plain || kind == .danger {
+          RoundedRectangle(cornerRadius: 6).strokeBorder(Studio.stroke, lineWidth: 1)
+        }
+      }
+      .contentShape(Rectangle())
+      .opacity(!enabled ? 0.45 : configuration.isPressed ? 0.7 : 1)
+      .fixedSize()
+  }
+}
+
+// One card of rows. Each row draws the line under it, and the card hides the last.
+private struct Card<Content: View, Footer: View>: View {
+  var title: String?
+  @ViewBuilder var content: Content
+  @ViewBuilder var footer: Footer
+  var body: some View {
+    VStack(alignment: .leading, spacing: 8) {
+      if let title {
+        Text(title).font(Studio.font(13, 650)).foregroundStyle(Studio.ink)
+          .accessibilityAddTraits(.isHeader)
+      }
+      VStack(spacing: 0) { content }
+        .padding(.bottom, -1)
+        .background(Studio.panel)
+        .clipShape(RoundedRectangle(cornerRadius: 8))
+        .overlay { RoundedRectangle(cornerRadius: 8).strokeBorder(Studio.edge, lineWidth: 1) }
+      VStack(alignment: .leading, spacing: 6) { footer }
+        .font(Studio.font(12)).foregroundStyle(Studio.muted)
+        .fixedSize(horizontal: false, vertical: true)
+    }
+    .frame(maxWidth: .infinity, alignment: .leading)
+  }
+}
+extension Card where Footer == EmptyView {
+  init(title: String? = nil, @ViewBuilder content: () -> Content) {
+    self.init(title: title, content: content, footer: { EmptyView() })
+  }
+}
+private struct Row<Content: View>: View {
+  @ViewBuilder var content: Content
+  var body: some View {
+    HStack(spacing: 12) { content }
+      .font(Studio.font(13)).foregroundStyle(Studio.ink)
+      .padding(.horizontal, 14).padding(.vertical, 8)
+      .frame(maxWidth: .infinity, minHeight: 45, alignment: .leading)
+      .overlay(alignment: .bottom) { Studio.edge.frame(height: 1) }
+  }
+}
+private struct Fact: View {
+  let name, value: String
+  var body: some View {
+    Row {
+      Text(name)
+      Spacer()
+      Text(value).foregroundStyle(Studio.muted)
+    }
+    .accessibilityElement(children: .combine)
+  }
+}
+private struct Choice<Items: View>: View {
+  let name, value: String
+  @ViewBuilder var items: Items
+  var body: some View {
+    Row {
+      Text(name).accessibilityHidden(true)
+      Spacer()
+      Menu {
+        items
+      } label: {
+        HStack(spacing: 7) {
+          Text(value).truncationMode(.middle)
+          Image(nsImage: icon("disclosure", size: 13)).foregroundStyle(Studio.muted)
+        }
+      }
+      .menuStyle(.button).menuIndicator(.hidden).buttonStyle(StudioButton())
+      .accessibilityLabel(name).accessibilityValue(value)
+    }
+  }
+}
+
 private struct DownloadSettings: View {
   @ObservedObject var model: SettingsModel
   @State private var confirming = false
   private var storage: Storage { model.state.storage }
+  private static let ages = [
+    ("7", "After 7 days"), ("30", "After 30 days"), ("90", "After 90 days"), ("0", "Never"),
+  ]
   private func bytes(_ n: Int64) -> String {
     n == 0 ? "0 bytes" : ByteCountFormatter.string(fromByteCount: n, countStyle: .file)
   }
   private func row(_ item: DownloadItem) -> some View {
-    HStack(spacing: 12) {
-      VStack(alignment: .leading, spacing: 3) {
+    Row {
+      VStack(alignment: .leading, spacing: 1) {
         Text(item.name).lineLimit(1).truncationMode(.middle).help(item.name)
         HStack(spacing: 8) {
           Button(URL(string: item.url)?.host ?? "Open link") {
             model.send("storage.open", item.id)
-          }.buttonStyle(.link).lineLimit(1).help(item.url)
+          }.buttonStyle(StudioButton(kind: .link)).help(item.url)
           if item.present { Text(bytes(item.size)).fixedSize() }
           if item.inUse { Text("In use").fixedSize() }
-        }.font(.callout).foregroundStyle(.secondary).lineLimit(1)
+        }.font(Studio.font(12)).foregroundStyle(Studio.muted).lineLimit(1)
       }.frame(maxWidth: .infinity, alignment: .leading)
       if item.present {
         Text("Keep offline").fixedSize()
@@ -171,7 +343,7 @@ private struct DownloadSettings: View {
             get: { item.keep },
             set: { model.send($0 ? "storage.keep" : "storage.release", item.id) }
           )
-        ).labelsHidden().toggleStyle(.switch).fixedSize()
+        ).labelsHidden().toggleStyle(.switch).controlSize(.small).fixedSize()
       } else if storage.pending == item.id {
         ProgressView().controlSize(.small)
         Button("Cancel") { model.send("storage.cancel", item.id) }
@@ -190,55 +362,145 @@ private struct DownloadSettings: View {
     let cleared = storage.items.filter { !$0.present }
     let unused = local.filter { !$0.keep && !$0.inUse }
     let ids = unused.map(\.id).joined(separator: ",")
-    Section {
-      Picker(
-        "Move unused downloads to Trash", selection: model.choice("storage.days", \.storage.days)
+    Card(title: "Downloads") {
+      Choice(
+        name: "Move unused downloads to Trash",
+        value: Self.ages.first { $0.0 == storage.days }?.1 ?? "Never"
       ) {
-        Text("After 7 days").tag("7")
-        Text("After 30 days").tag("30")
-        Text("After 90 days").tag("90")
-        Text("Never").tag("0")
+        Picker("", selection: model.choice("storage.days", \.storage.days)) {
+          ForEach(Self.ages, id: \.0) { Text($0.1).tag($0.0) }
+        }.pickerStyle(.inline).labelsHidden()
       }
-      LabeledContent("Downloaded files", value: bytes(local.reduce(0) { $0 + $1.size }))
-      HStack {
-        Text(bytes(unused.reduce(0) { $0 + $1.size }) + " unused")
+      Fact(name: "Downloaded files", value: bytes(local.reduce(0) { $0 + $1.size }))
+      Row {
+        Text("Unused")
+        Text(bytes(unused.reduce(0) { $0 + $1.size })).foregroundStyle(Studio.muted)
         Spacer()
         if confirming {
           Button("Cancel") { confirming = false }
           Button("Move to Trash", role: .destructive) {
             confirming = false
             model.send("storage.clear", ids)
-          }
+          }.buttonStyle(StudioButton(kind: .danger))
         } else {
           Button("Clear unused downloads…") { confirming = true }
             .disabled(unused.isEmpty || !storage.pending.isEmpty)
         }
       }.onChange(of: ids) { confirming = false }
-    } header: {
-      Text("Downloads")
     } footer: {
+      if !storage.message.isEmpty { Text(storage.message).foregroundStyle(Studio.ink) }
       Text(
         "Cleanup skips drafts and files kept offline. Project media, saved styles and originals stay in place. Shared files may free less space than shown."
       )
-      if !storage.message.isEmpty { Text(storage.message).foregroundStyle(.primary) }
     }
-    Section("In this library") {
+    Card(title: "In this library") {
       if local.isEmpty {
-        Text("No downloaded files in this library.").foregroundStyle(.secondary)
+        Row { Text("No downloaded files in this library.").foregroundStyle(Studio.muted) }
       }
       ForEach(local) { item in row(item) }
     }
     if !cleared.isEmpty {
-      Section {
+      Card(title: "Previous downloads") {
         ForEach(cleared) { item in row(item) }
-      } header: {
-        Text("Previous downloads")
       } footer: {
         Text(
           "Links are saved on this Mac. A download may become unavailable if the original is removed."
         )
       }
     }
+  }
+}
+
+// A small drawing of the workspace in the colours of each appearance.
+private struct Miniature: View {
+  let dark: Bool
+  var body: some View {
+    let frame = dark ? Color(white: 0.07) : Color(red: 0.91, green: 0.92, blue: 0.94)
+    let panel = dark ? Color(red: 0.12, green: 0.14, blue: 0.17) : .white
+    let line = dark ? Color(white: 0.45) : Color(white: 0.62)
+    HStack(spacing: 0) {
+      ZStack(alignment: .top) {
+        Color(red: 0.086, green: 0.094, blue: 0.114)
+        Diamond().fill(Studio.amber).frame(width: 9, height: 9).padding(.top, 12)
+      }.frame(width: 17)
+      ZStack {
+        frame
+        RoundedRectangle(cornerRadius: 2).fill(panel).padding(11)
+        Diamond().fill(Studio.cobalt).frame(width: 11, height: 11)
+      }
+      VStack(alignment: .leading, spacing: 5) {
+        ForEach([24, 17, 21], id: \.self) { width in
+          Capsule().fill(line).frame(width: CGFloat(width), height: 2.5)
+        }
+        Spacer()
+      }.padding(8).frame(width: 40).background(panel)
+    }
+  }
+}
+private struct Appearance: View {
+  @ObservedObject var model: SettingsModel
+  private let options = [("system", "System"), ("light", "Light"), ("dark", "Dark")]
+  var body: some View {
+    HStack(spacing: 14) {
+      ForEach(options, id: \.0) { id, name in
+        let chosen = model.state.theme == id
+        Button {
+          model.send("theme", id)
+        } label: {
+          VStack(spacing: 9) {
+            ZStack {
+              Miniature(dark: id == "dark")
+              if id == "system" {
+                Miniature(dark: true).mask(alignment: .trailing) {
+                  GeometryReader { g in
+                    Rectangle().frame(width: g.size.width / 2).offset(x: g.size.width / 2)
+                  }
+                }
+              }
+            }
+            .frame(height: 96).clipShape(RoundedRectangle(cornerRadius: 7))
+            .overlay {
+              RoundedRectangle(cornerRadius: 7)
+                .strokeBorder(chosen ? Studio.link : Studio.stroke, lineWidth: chosen ? 2 : 1)
+            }
+            HStack(spacing: 6) {
+              if chosen { Diamond().fill(Studio.link).frame(width: 8, height: 8) }
+              Text(name).font(Studio.font(13, chosen ? 650 : 500))
+            }.foregroundStyle(chosen ? Studio.ink : Studio.muted)
+          }.contentShape(Rectangle())
+        }
+        .buttonStyle(.plain).frame(maxWidth: .infinity)
+        .accessibilityLabel(name).accessibilityAddTraits(chosen ? .isSelected : [])
+      }
+    }
+  }
+}
+
+private struct RailButton: View {
+  let page: String
+  let current: Bool
+  let action: () -> Void
+  @State private var over = false
+  var body: some View {
+    Button(action: action) {
+      VStack(spacing: 5) {
+        Image(nsImage: icon(page, size: 20))
+        Text(page).font(Studio.font(11, 550))
+      }
+      .foregroundStyle(.white.opacity(current || over ? 1 : 0.72))
+      .frame(maxWidth: .infinity).frame(height: 56)
+      .background(
+        .white.opacity(current ? 0.12 : over ? 0.08 : 0), in: RoundedRectangle(cornerRadius: 6)
+      )
+      .overlay(alignment: .leading) {
+        if current {
+          Diamond().fill(Studio.amber).frame(width: 9, height: 9).offset(x: -4.5)
+        }
+      }
+      .contentShape(Rectangle())
+    }
+    .buttonStyle(.plain).onHover { over = $0 }
+    .accessibilityAddTraits(current ? .isSelected : [])
   }
 }
 
@@ -268,73 +530,91 @@ private struct SettingsContent: View {
         set: { _ in self.model.send("model", value) }
       ))
   }
+  private static let agentNames = [
+    ("codex", "Codex"), ("claude", "Claude Code"), ("api", "Local or custom API"),
+  ]
+  private var modes: [(String, String)] {
+    [
+      ("ask", "Ask first"), ("edit", "Auto-accept edits"), ("auto", "Auto"),
+      ("full", "Full access"),
+    ]
+      // Kept for anyone who chose it before the modes above.
+      + (state.permissions == "quiet" ? [("quiet", "Edits only, deny the rest")] : [])
+  }
+  private func options(_ items: [(String, String)], _ selection: Binding<String>) -> some View {
+    Picker("", selection: selection) {
+      ForEach(items, id: \.0) { Text($0.1).tag($0.0) }
+    }.pickerStyle(.inline).labelsHidden()
+  }
+  private func name(_ items: [(String, String)], _ id: String) -> String {
+    items.first { $0.0 == id }?.1 ?? id
+  }
   @ViewBuilder private var agents: some View {
     let reasoning = state.reasoning
-    Section {
-      Picker("Default agent", selection: model.choice("provider", \.provider)) {
-        Text("Codex").tag("codex")
-        Text("Claude Code").tag("claude")
-        Text("Local or custom API").tag("api")
+    let inherited =
+      reasoning.defaultModel.isEmpty
+      ? reasoning.automatic : "Automatic · " + reasoning.defaultModel
+    let levels =
+      [
+        (
+          "",
+          reasoning.defaultEffort.isEmpty
+            ? reasoning.automatic : "Automatic · " + effort(reasoning.defaultEffort)
+        )
+      ] + reasoning.options.map { ($0, effort($0)) }
+    Card(title: "New threads") {
+      Choice(name: "Default agent", value: name(Self.agentNames, state.provider)) {
+        options(Self.agentNames, model.choice("provider", \.provider))
       }.onChange(of: state.provider) {
         custom = ""
         showCustom = false
       }
-      LabeledContent("Default model") {
-        let inherited =
-          reasoning.defaultModel.isEmpty
-          ? reasoning.automatic : "Automatic · " + reasoning.defaultModel
-        Menu(state.model.isEmpty ? inherited : label(state.model)) {
-          if state.provider != "api" { modelItem("", inherited) }
-          ForEach(state.choices, id: \.self) { modelItem($0, label($0)) }
-          if !state.older.isEmpty {
-            Menu("Older models") {
-              ForEach(state.older, id: \.self) { modelItem($0, label($0)) }
-            }
+      Choice(name: "Default model", value: state.model.isEmpty ? inherited : label(state.model)) {
+        if state.provider != "api" { modelItem("", inherited) }
+        ForEach(state.choices, id: \.self) { modelItem($0, label($0)) }
+        if !state.older.isEmpty {
+          Menu("Older models") {
+            ForEach(state.older, id: \.self) { modelItem($0, label($0)) }
           }
-          if state.provider != "api" {
-            Divider()
-            Button("Other model…") { showCustom = true }
-          }
+        }
+        if state.provider != "api" {
+          Divider()
+          Button("Other model…") { showCustom = true }
         }
       }
       if state.provider == "api" {
-        Button("Manage connections…") { model.send("connections", "") }
-      }
-      if showCustom {
-        HStack {
-          TextField("Custom model ID", text: $custom, prompt: Text("CLI model ID")).onSubmit(
-            applyModel)
-          Button("Cancel") { showCustom = false }
-          Button("Use model", action: applyModel).disabled(!valid)
+        Row {
+          Text("Servers and API keys")
+          Spacer()
+          Button("Manage connections…") { model.send("connections", "") }
         }
       }
-      Picker("Default reasoning", selection: model.choice("effort", \.reasoning.effort)) {
-        Text(
-          reasoning.defaultEffort.isEmpty
-            ? reasoning.automatic : "Automatic · " + effort(reasoning.defaultEffort)
-        ).tag("")
-        ForEach(reasoning.options, id: \.self) { Text(effort($0)).tag($0) }
+      if showCustom {
+        Row {
+          TextField("Custom model ID", text: $custom, prompt: Text("CLI model ID"))
+            .textFieldStyle(.plain).padding(.horizontal, 10).frame(height: 28)
+            .background(Studio.base, in: RoundedRectangle(cornerRadius: 6))
+            .overlay {
+              RoundedRectangle(cornerRadius: 6).strokeBorder(Studio.stroke, lineWidth: 1)
+            }
+            .onSubmit(applyModel)
+          Button("Cancel") { showCustom = false }
+          Button("Use model", action: applyModel).disabled(!valid)
+            .buttonStyle(StudioButton(kind: .primary))
+        }
       }
-    } header: {
-      Text("New threads")
+      Choice(name: "Default reasoning", value: name(levels, reasoning.effort)) {
+        options(levels, model.choice("effort", \.reasoning.effort))
+      }
     } footer: {
       Text("Use the picker in chat to change the model for just that thread.")
     }
-    Section {
-      Picker("Permission mode", selection: model.choice("permissions", \.permissions)) {
-        Text("Ask first").tag("ask")
-        Text("Auto-accept edits").tag("edit")
-        Text("Auto").tag("auto")
-        Text("Full access").tag("full")
-        // Kept for anyone who chose it before the modes above.
-        if state.permissions == "quiet" {
-          Text("Edits only, deny the rest").tag("quiet")
-        }
+    Card(title: "Permissions") {
+      Choice(name: "Permission mode", value: name(modes, state.permissions)) {
+        options(modes, model.choice("permissions", \.permissions))
       }
-    } header: {
-      Text("Permissions")
     } footer: {
-      Text(permissionDetail)
+      Text(permissionDetail).foregroundStyle(Studio.ink)
       Text(
         "Changes apply on the next message. Codex and Claude Code can read local files in every mode. Only open trusted projects."
       )
@@ -352,31 +632,39 @@ private struct SettingsContent: View {
     }
   }
   private func shortcuts(_ title: String, playback: Bool) -> some View {
-    Section(title) {
+    Card(title: title) {
       ForEach(state.shortcuts.filter { $0.playback == playback }) { item in
         let active = model.recording == item.id
-        VStack(alignment: .leading, spacing: 5) {
-          HStack {
+        Row {
+          VStack(alignment: .leading, spacing: 2) {
             Text(item.label)
-            Spacer()
-            if item.modified && !active {
-              Button("Reset") { model.reset(item.id) }
-                .buttonStyle(.link)
-                .accessibilityLabel("Reset " + item.label)
-                .help("Restore " + item.standard)
+            if active {
+              Text(model.warning.isEmpty ? "Press Escape to cancel." : model.warning)
+                .font(Studio.font(12)).foregroundStyle(Studio.muted)
             }
-            Button {
-              model.record(active ? nil : item.id)
-            } label: {
-              Text(active ? "Press keys…" : item.keys).frame(minWidth: 84)
-            }
-            .accessibilityLabel("Change " + item.label)
-            .accessibilityValue(active ? "Recording" : item.keys)
           }
-          if active {
-            Text(model.warning.isEmpty ? "Press Escape to cancel." : model.warning)
-              .font(.callout).foregroundStyle(.secondary)
+          Spacer()
+          if item.modified && !active {
+            Button("Reset") { model.reset(item.id) }
+              .buttonStyle(StudioButton(kind: .link))
+              .accessibilityLabel("Reset " + item.label)
+              .help("Restore " + item.standard)
           }
+          Button {
+            model.record(active ? nil : item.id)
+          } label: {
+            Text(active ? "Press keys…" : item.keys)
+              .font(Studio.font(13, 600))
+              .foregroundStyle(active ? Studio.onAmber : Studio.ink)
+              .padding(.horizontal, 10).frame(minWidth: 84).frame(height: 26)
+              .background(
+                active ? Studio.amber : Studio.hover, in: RoundedRectangle(cornerRadius: 5)
+              )
+              .contentShape(Rectangle())
+          }
+          .buttonStyle(.plain)
+          .accessibilityLabel("Change " + item.label)
+          .accessibilityValue(active ? "Recording" : item.keys)
         }
       }
     }
@@ -384,90 +672,121 @@ private struct SettingsContent: View {
   @ViewBuilder private var details: some View {
     switch model.page {
     case "General":
-      Section {
-        Picker("Appearance", selection: model.choice("theme", \.theme)) {
-          Text("System").tag("system")
-          Text("Dark").tag("dark")
-          Text("Light").tag("light")
-        }
+      VStack(alignment: .leading, spacing: 12) {
+        Text("Appearance").font(Studio.font(13, 650)).foregroundStyle(Studio.ink)
+          .accessibilityAddTraits(.isHeader)
+        Appearance(model: model)
       }
     case "Agents": agents
     case "Storage": DownloadSettings(model: model)
     case "Tools":
-      Section {
+      Card(title: "Local tools") {
         ForEach(state.tools.keys.sorted(), id: \.self) { name in
-          LabeledContent(name, value: state.tools[name] == true ? "Found" : "Not found")
+          let found = state.tools[name] == true
+          Row {
+            Diamond().fill(found ? Studio.link : .clear)
+              .overlay { Diamond().stroke(found ? Studio.link : Studio.muted, lineWidth: 1.2) }
+              .frame(width: 9, height: 9)
+            Text(name)
+            Spacer()
+            Text(
+              found ? "Found" : name == "Speech model" ? "Downloads on first use" : "Not found"
+            ).foregroundStyle(Studio.muted)
+          }.accessibilityElement(children: .combine)
         }
-        Button("Check again") { model.send("tools", "") }
-      } header: {
-        Text("Local tools")
       } footer: {
         Text(
-          "Motionsmith uses Chrome for MP4 export or downloads a private renderer on first export. Local transcription downloads an English speech model on first use. Agent detection doesn’t check sign-in."
+          "Motionsmith uses Chrome for MP4 export or downloads a private renderer on first export. Transcribing downloads a 670 MB speech model on first use. Agent detection doesn’t check sign-in."
         )
       }
+      Button("Check again") { model.send("tools", "") }
     case "Library":
-      Section {
-        Text(state.root).textSelection(.enabled)
-        HStack {
+      Card(title: "Library folder") {
+        Row {
+          Text(state.root).textSelection(.enabled).lineLimit(3).truncationMode(.middle)
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        Row {
           Button("Show in Finder") { model.send("reveal", "") }
           Spacer()
           Button("Switch folder…") { model.send("choose", "") }
         }
-      } header: {
-        Text("Library folder")
       } footer: {
+        if !state.folderError.isEmpty { Text(state.folderError).foregroundStyle(Studio.danger) }
         Text("Switching leaves projects and saved styles in their current folder.")
-        if !state.folderError.isEmpty { Text(state.folderError).foregroundStyle(.red) }
       }
     default:
-      Section {
-        HStack {
-          Text("Select a shortcut, then press new keys.")
-          Spacer()
-          Button("Reset All") { model.reset("all") }
-            .disabled(!state.shortcuts.contains(where: \.modified))
-        }
+      HStack {
+        Text("Select a shortcut, then press new keys.")
+          .font(Studio.font(13)).foregroundStyle(Studio.muted)
+        Spacer()
+        Button("Reset all") { model.reset("all") }
+          .disabled(!state.shortcuts.contains(where: \.modified))
       }
       shortcuts("Workspace", playback: false)
       shortcuts("Playback", playback: true)
-      Section("Other controls") {
-        LabeledContent("Settings", value: "⌘,")
-        LabeledContent("Recent tabs", value: "⌃Tab")
-        LabeledContent("Reverse tab order", value: "⌃⇧Tab")
-        LabeledContent("Line break", value: "⇧Return")
-        LabeledContent("Select a range", value: "⇧Drag")
+      Card(title: "Other controls") {
+        Fact(name: "Settings", value: "⌘,")
+        Fact(name: "Recent tabs", value: "⌃Tab")
+        Fact(name: "Reverse tab order", value: "⌃⇧Tab")
+        Fact(name: "Line break", value: "⇧Return")
+        Fact(name: "Select a range", value: "⇧Drag")
       }
     }
   }
-  var body: some View {
-    NavigationSplitView {
-      List(pages, id: \.self, selection: Binding<String?>(get: { model.page }, set: model.visit)) {
-        page in
-        Label {
-          Text(page)
-        } icon: {
-          Image(nsImage: icon(page))
-        }.tag(page)
-      }
-      .listStyle(.sidebar)
-      .toolbar(removing: .sidebarToggle)
-      .navigationSplitViewColumnWidth(min: 170, ideal: 196, max: 235)
-    } detail: {
-      Form { details }.formStyle(.grouped).id(model.page)
-        .onAppear { if model.page == "Storage" { model.send("storage.refresh", "") } }
-        .frame(minWidth: 470, minHeight: 410)
-        .navigationTitle(model.page)
-        .toolbar {
-          ToolbarItemGroup(placement: .navigation) {
-            Button("Back", systemImage: "chevron.backward") { model.step(-1) }
-              .keyboardShortcut("[", modifiers: .command).disabled(model.index == 0)
-            Button("Forward", systemImage: "chevron.forward") { model.step(1) }
-              .keyboardShortcut("]", modifiers: .command).disabled(
-                model.index + 1 >= model.history.count)
-          }
-        }
+  private func move(_ direction: MoveCommandDirection) {
+    guard let at = pages.firstIndex(of: model.page) else { return }
+    let next = direction == .up ? at - 1 : direction == .down ? at + 1 : at
+    if pages.indices.contains(next) { model.visit(pages[next]) }
+  }
+  private func step(_ name: String, _ image: String, _ delta: Int, _ enabled: Bool) -> some View {
+    Button {
+      model.step(delta)
+    } label: {
+      Image(nsImage: icon(image, size: 18)).foregroundStyle(Studio.ink)
+        .frame(width: 30, height: 30).contentShape(Rectangle())
     }
+    .buttonStyle(.plain).disabled(!enabled).opacity(enabled ? 1 : 0.35)
+    .accessibilityLabel(name).help(name)
+  }
+  var body: some View {
+    HStack(spacing: 0) {
+      VStack(spacing: 4) {
+        ForEach(pages, id: \.self) { page in
+          RailButton(page: page, current: page == model.page) { model.visit(page) }
+        }
+        Spacer()
+      }
+      .onMoveCommand(perform: move)
+      .padding(.top, Studio.bar + 6).padding(.horizontal, 8)
+      .frame(width: Studio.railWidth).frame(maxHeight: .infinity)
+      .background(Studio.rail)
+      .accessibilityElement(children: .contain).accessibilityLabel("Settings pages")
+      VStack(spacing: 0) {
+        HStack(spacing: 2) {
+          step("Back", "back", -1, model.index > 0)
+          step("Forward", "forward", 1, model.index + 1 < model.history.count)
+          Spacer()
+        }
+        .padding(.horizontal, 12).frame(height: Studio.bar).background(Studio.base)
+        .overlay(alignment: .bottom) { Studio.edge.frame(height: 1) }
+        ScrollView {
+          VStack(alignment: .leading, spacing: 26) {
+            Text(model.page).font(Studio.font(27, 750)).tracking(-0.6)
+              .foregroundStyle(Studio.ink).accessibilityAddTraits(.isHeader)
+            details
+          }
+          .frame(maxWidth: 620, alignment: .leading)
+          .padding(.horizontal, 32).padding(.vertical, 28)
+          .frame(maxWidth: .infinity)
+        }
+        .id(model.page)
+        .onAppear { if model.page == "Storage" { model.send("storage.refresh", "") } }
+      }
+      .frame(minWidth: 520, minHeight: 440).background(Studio.frame)
+    }
+    .buttonStyle(StudioButton()).tint(Studio.cobalt)
+    .ignoresSafeArea()
   }
 }
 
@@ -491,7 +810,10 @@ private final class Panel: NSWindow, NSWindowDelegate {
     isReleasedWhenClosed = false
     title = "Settings"
     collectionBehavior = [.moveToActiveSpace, .fullScreenAuxiliary]
-    toolbarStyle = .unified
+    // The rail runs to the top of the window, under its buttons.
+    titlebarAppearsTransparent = true
+    titleVisibility = .hidden
+    isMovableByWindowBackground = true
     contentViewController = NSHostingController(rootView: SettingsContent(model: model))
     setContentSize(NSSize(width: 778, height: 600))
   }
@@ -583,19 +905,27 @@ public func preferences(
     }
     let model = panel.model
     let args = request.test
-    func sidebar(_ view: NSView?) -> NSTableView? {
-      guard let view else { return nil }
-      if let table = view as? NSTableView, table.numberOfRows == pages.count { return table }
-      for child in view.subviews {
-        if let table = sidebar(child) { return table }
-      }
-      return nil
-    }
-    let table = sidebar(panel.contentView)
     switch args.first {
     case "select":
+      // A real click in the middle of the page's button in the rail. Only a
+      // window on the screen takes clicks, so show it unseen for a moment.
       if let index = pages.firstIndex(of: args.last ?? "") {
-        table?.selectRowIndexes(IndexSet(integer: index), byExtendingSelection: false)
+        panel.alphaValue = 0
+        panel.orderBack(nil)
+        panel.displayIfNeeded()
+        let down = Studio.bar + 6 + CGFloat(index) * 60 + 28
+        for type in [NSEvent.EventType.leftMouseDown, .leftMouseUp] {
+          if let event = NSEvent.mouseEvent(
+            with: type, location: NSPoint(x: Studio.railWidth / 2, y: panel.frame.height - down),
+            modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
+            windowNumber: panel.windowNumber, context: nil, eventNumber: 0, clickCount: 1,
+            pressure: 1)
+          {
+            panel.sendEvent(event)
+          }
+        }
+        panel.orderOut(nil)
+        panel.alphaValue = 1
       }
     case "record": model.record(args.last)
     case "reset": model.reset(args.last ?? "all")
@@ -622,9 +952,6 @@ public func preferences(
       if let v = panel.contentView?.superview {
         let name = "settings-" + model.page + "-" + model.state.theme
         capture(v, name)
-        if let table {
-          capture(table, name + "-list")
-        }
       }
     default: break
     }
@@ -633,9 +960,7 @@ public func preferences(
       "recording": model.recording ?? "", "warning": model.warning,
       "page": model.page, "visible": panel.isVisible,
       "onScreen": NSScreen.screens.contains { $0.visibleFrame.contains(panel.frame) },
-      "rows": table?.numberOfRows ?? 0,
-      "selected": table?.selectedRow ?? -1,
-      "toolbar": panel.toolbar != nil,
+      "font": Studio.loaded,
       "state": try! JSONSerialization.jsonObject(with: data),
     ]
     send(

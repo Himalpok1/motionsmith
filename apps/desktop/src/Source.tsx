@@ -147,9 +147,11 @@ export function Source({
         setModelProgress
       )
       if (transcript.length) set(transcript)
-    } catch {
+    } catch (e) {
       warn(
-        "Couldn’t transcribe this clip. Check for English speech and an internet connection for the first download, then try again."
+        e instanceof Error && e.message.includes("No speech")
+          ? "No speech was found in this clip."
+          : "Couldn’t transcribe this clip. The first use needs an internet connection and 670 MB of space. Try again."
       )
     } finally {
       setModelProgress(null)
@@ -185,7 +187,7 @@ export function Source({
         {speech && !words.length && (
           <button
             className="pill"
-            title="Transcribe English on this Mac. The first use downloads a 488 MB speech model."
+            title="Write down what is said, on this Mac. English and 24 other European languages. The first use downloads a 670 MB speech model."
             data-command={busy ? "Cancel transcription" : "Transcribe locally"}
             onClick={transcribe}
           >

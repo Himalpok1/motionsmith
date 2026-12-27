@@ -307,6 +307,32 @@ test("commands ask first and a thread grant covers only that program", async (t)
   assert.match(results[3], /declined/)
 })
 
+test("a model reads the words, pauses and filler of a clip", async (t) => {
+  const at = await folder(t)
+  await fs.mkdir(join(at.cwd, "Transcripts"), { recursive: true })
+  await fs.writeFile(
+    join(at.cwd, "Transcripts/clip.txt.json"),
+    JSON.stringify([
+      { text: "Hello.", start: 0, end: 0.4 },
+      { text: "Um,", start: 1.4, end: 1.7 },
+      { text: "welcome.", start: 1.8, end: 2.3 },
+    ])
+  )
+  const { mock } = await run(
+    t,
+    [
+      [["read_speech", { clip: "assets/clip.txt" }]],
+      [["read_speech", { clip: "../../secret.mp4" }]],
+      "Done",
+    ],
+    { at }
+  )
+  const results = toolResults(mock)
+  assert.match(results[0], /0\.40–1\.40 \(1\.0s\) after “Hello\.”/)
+  assert.match(results[0], /1\.40–1\.70 “Um,”/)
+  assert.match(results[1], /Can’t find/)
+})
+
 test("a website is opened only after a yes, whatever the mode", async (t) => {
   const asked = []
   const { mock, cwd } = await run(

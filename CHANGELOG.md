@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **Transcripts you can cut on.** Transcribe locally now keeps filler words such as “um”, finds pauses and lines said twice, and places each word where its sound starts and stops. Before, filler words were left out and most pauses were hidden, so agents could not remove them. It covers 25 European languages instead of English only. The speech model is a new 670 MB download.
+- **Settings to match.** The Settings window has the same dark rail, type and flat cards as the rest of the app. Pick light or dark from small pictures of each.
 - **A look of its own.** Motionsmith no longer shares Chop's design. A dark rail holds New video, Library, Styles and Settings, the video sits on a stage at the left and the chat is docked at the right. New colours, type, icons, welcome art and installer art follow the keyframe curve in the app icon, in light and dark.
 - **Nine more looks.** Isometric, Chalkboard, Comic pop, Fine serif, Pixel quest, Film title, Liquid chrome, Stitch and Trail map make 20 in all. Each has a moving preview and an example that agents can read.
 - **Example prompts.** Try an example on the New video page fills in a look and a prompt that shows what it can do. Press it again for another. Every look has one.

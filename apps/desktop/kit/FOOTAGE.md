@@ -6,14 +6,16 @@ Read this before cutting, captioning or putting graphics on real video. `KIT` me
 
 1. Run `ffprobe` on each source for its length, size, frame rate and audio.
 2. Look at frames from the start, middle and end. Note where the speaker's face is, where the empty space is, and any text already burned in.
-3. If there is speech, use the video's `Transcripts/*.json`. If there is none, the user can transcribe the clip in the app, or you can run `hyperframes transcribe assets/clip.mp4 --model small.en --json`. Use `--model small --language <code>` for other languages: the English model translates instead of transcribing. The first run downloads the speech model.
+3. If someone speaks, read the words. Use the read_speech tool if you have it. Otherwise run `speech read assets/clip.mp4` in the video's folder (the program is on your PATH, or at `KIT/bin/speech`). It prints every line with its times, then the pauses, filler words and lines said twice, and saves every word in `Transcripts/clip.mp4.json`. It covers English and 24 other European languages and finds the language itself.
+4. For another language, such as Japanese or Hindi, run `hyperframes transcribe assets/clip.mp4 --engine whisper --model small --language ja --json`. Those times hide pauses and can be a second off, so check each cut against `ffmpeg -af silencedetect`.
 
 Never change the original files in `assets/`.
 
 ## Cutting
 
 - Work from words. Cut in the gap between words, leaving about 0.05s before the first word and 0.12s after the last.
-- Remove false starts, repeats and pauses over 0.6s. Keep the pauses that carry meaning.
+- When asked to tighten or clean up a talking video, remove false starts, repeats, filler words and pauses over 0.6s. `speech read` lists them with their times. Shorten a pause to about 0.2s instead of closing it. Keep the pauses that carry meaning, and a repeat that is meant, such as "very, very".
+- Write the list of source ranges you keep before you write any HTML. Work out each clip's start by adding up the lengths before it, with a small script, never in your head.
 - Hide a jump cut by changing the framing: go between 100% and 112% scale, or cover it with another shot or a graphic.
 - Let audio lead or trail a cut by 0.1 to 0.3s when you change subject.
 - Check that each clip's source range stays inside the real length of the file.
@@ -44,7 +46,7 @@ A cut clip:
 ></audio>
 ```
 
-`data-media-start` is where to begin inside the source file. Follow the way existing clips in the composition are written.
+Give every piece its own `<video>` and `<audio>` from the original file, as here. Don't join the voice into a new sound file: the user could no longer cut it by word or move it in the app. `data-media-start` is where to begin inside the source file. Follow the way existing clips in the composition are written.
 
 ## Captions
 

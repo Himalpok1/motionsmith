@@ -2,13 +2,11 @@
 // publish what it reads. The app downloads it once. Speech is made in a process
 // of its own: the model needs a lot of memory for a moment, and the phonemizer
 // installs handlers that would take the app down with it.
-const { createReadStream, createWriteStream, promises: fs } = require("node:fs")
+const { promises: fs } = require("node:fs")
 const { spawn } = require("node:child_process")
-const { createHash } = require("node:crypto")
 const { homedir } = require("node:os")
 const { join } = require("node:path")
-const { Readable, Transform } = require("node:stream")
-const { pipeline } = require("node:stream/promises")
+const { complete, download } = require("./model-files.cjs")
 
 const release =
   "https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0/"
@@ -42,24 +40,8 @@ const voices = Object.entries(names).flatMap(([accent, list]) =>
   }))
 )
 
-async function installed() {
-  if (process.arch !== "arm64") return false
-  const sizes = await Promise.all(
-    [model, styles].map((file) =>
-      fs.stat(join(folder(), file.name)).then(
-        (s) => s.size === file.size,
-        () => false
-      )
-    )
-  )
-  return sizes.every(Boolean)
-}
-
-async function hash(file) {
-  const sum = createHash("sha256")
-  for await (const chunk of createReadStream(file)) sum.update(chunk)
-  return sum.digest("hex")
-}
+const installed = async () =>
+  process.arch === "arm64" && complete(folder(), [model, styles])
 async function install({
   signal,
   progress,
@@ -68,50 +50,7 @@ async function install({
 } = {}) {
   if (process.arch !== "arm64")
     throw Error("Kokoro needs a Mac with Apple silicon.")
-  const dir = folder()
-  await fs.mkdir(dir, { recursive: true })
-  const total = files.reduce((n, f) => n + f.size, 0)
-  let done = 0
-  for (const file of files) {
-    const path = join(dir, file.name)
-    const had = await fs.stat(path).catch(() => null)
-    if (had?.size === file.size && (await hash(path)) === file.sha256) {
-      progress?.((done += file.size), total)
-      continue
-    }
-    const part = path + ".part"
-    const before = done
-    try {
-      const response = await fetch(from + file.name, { signal })
-      if (!response.ok || !response.body)
-        throw Error("The voices could not be downloaded. Try again later.")
-      const sum = createHash("sha256")
-      await pipeline(
-        Readable.fromWeb(response.body),
-        new Transform({
-          transform(chunk, _, next) {
-            done += chunk.length
-            sum.update(chunk)
-            progress?.(done, total)
-            // Never fill the disk with something that isn't the file.
-            next(
-              done - before > file.size
-                ? Error("The download was not the file it should be.")
-                : null,
-              chunk
-            )
-          },
-        }),
-        createWriteStream(part),
-        { signal }
-      )
-      if (sum.digest("hex") !== file.sha256)
-        throw Error("The download was damaged. Try again.")
-      await fs.rename(part, path)
-    } finally {
-      await fs.rm(part, { force: true })
-    }
-  }
+  await download({ dir: folder(), from, files, signal, progress })
 }
 
 // Read a passage into a WAV file. Returns when each word is said.
