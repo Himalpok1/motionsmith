@@ -18,6 +18,6 @@ The first version of Motionsmith, based on [Chop](https://github.com/ReedG20/cho
 ### Known limits
 
 - Apple silicon Macs with macOS 14 or later. There is no signed download yet, so build it from source.
-- Full videos have been made with a local Qwen model. The Claude Code and Codex connections pass automated tests with simulated replies, but have not been tried with a live account in this version.
-- Editing footage with a local or API model has only been tested with simulated replies.
+- Full videos have been made with a local Qwen model and with Codex on a ChatGPT plan. The Claude Code connection passes automated tests with simulated replies, but has not been tried with a live account in this version.
+- Footage editing has been tried with a local model on a short clip without speech. Cutting by what people say has only been tested with simulated replies.
 - Results depend on the model. Small models may need a second try.

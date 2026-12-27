@@ -10,6 +10,10 @@ An open source Mac app for making motion graphics and editing footage by describ
 - **Add effects to footage.** 16 effects find you in the shot, put words behind you and keep graphics off your face.
 - **Keep your files.** Projects, footage and drafts are folders on your Mac.
 
+![Four frames: a heat pump diagram, a paper-cut explainer of liquid turning to gas, a bar chart and a stack of 3D toy blocks](docs/examples.jpg)
+
+Each of these came from one prompt with no hand editing. Codex made the top right one. A 35B Qwen model running on a Mac made the others, each in 2 to 7 minutes.
+
 ## Choose a model
 
 Open **Set up Motionsmith** and pick one. You can switch at any time, even between messages.

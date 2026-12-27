@@ -14,7 +14,9 @@ Rules for the plan:
 
 - Default to 1920 × 1080 unless the user or the video says otherwise. Use 1080 × 1920 for vertical.
 - One idea per shot. Shots last 1.5 to 4 seconds. Give text at least 0.3 seconds per word on screen, and no less than 1 second.
-- Each shot needs a different composition from the one before it: change scale, side, density or colour.
+- Each shot needs a different composition from the one before it: change scale, side, density or colour. If one diagram stays for the whole video, move in on the part each step is about, then pull back out.
+- Something visible happens at least once a second until the final hold. If a shot has nothing left to do, shorten it.
+- Every word on screen is for the viewer. Never show notes about how the video was made, such as "figures supplied by the user". Show a source only if the user named one.
 - Use the user's facts only. Never invent numbers, quotes, logos, customers or features. Ask, or leave them out.
 - Plan the ending: hold the last frame for at least 1 second.
 
@@ -111,7 +113,7 @@ What must be true:
 - Every shot is a `.clip` with an id, `data-start`, `data-duration` and `data-track-index`. Clips that overlap in time need different track indexes.
 - Never use `Math.random()`, `Date`, `setTimeout`, `setInterval`, `requestAnimationFrame` or CSS hover. Frames are drawn out of order. For random values use `const random = seeded(7)`.
 - Animate `x`, `y`, `scale`, `rotate`, `opacity`, `clipPath` and stroke drawing. Don't animate `width`, `left` or `font-size`.
-- `[from, to]` sets the start value. Elements take their first value from time 0, so nothing shows before its entrance.
+- `[from, to]` sets the start value. Elements take their first value from time 0, so nothing shows before its entrance. That also means a title that rises out of a mask from `"110%"` at time 0 is invisible in frame 0. Start the first one at `"35%"` or less.
 - Don't let two tweens change the same property of one element at the same time.
 - These fonts work by name: Inter, Montserrat, Outfit, Nunito, Oswald, League Gothic, Archivo Black, Space Mono, IBM Plex Mono, JetBrains Mono, EB Garamond, Playfair Display, Poppins, Roboto. Use weights 400, 700 and 900 (Oswald, EB Garamond and the mono fonts have 400 and 700, League Gothic and Archivo Black only 400). Any other font needs `@font-face` with a file in `edit/`.
 
@@ -131,6 +133,18 @@ tl.add(
   { value: 84, onUpdate: () => (label.textContent = Math.round(n.value)) },
   1500
 ) // count up
+const { translateX, translateY } = svg.createMotionPath("#pipe")
+tl.add(
+  ".dot", // <circle r="16"> with no cx or cy, in the same SVG as #pipe
+  {
+    translateX,
+    translateY,
+    duration: 1600,
+    ease: "linear",
+    delay: stagger(300),
+  },
+  2000
+) // travel along a path
 ```
 
 Give a text mask `padding: 0.08em 0.12em; margin: -0.08em -0.12em`. Tight letter spacing makes the box narrower than the letters, so without it the last letter loses its right edge.
@@ -164,14 +178,16 @@ Put a `<canvas>` with fixed `width` and `height` in a clip. Add the import map o
 </script>
 ```
 
-`start` is the clip's `data-start`. Never start a render loop. For scans and splats pass `splats: true` and read `KIT/looks/PointCloud/example.html`. For solid objects read `KIT/looks/SoftClay/example.html`.
+`start` is the clip's `data-start`. Never start a render loop. An object waiting out of view still casts a shadow into the picture: set `visible = false` until it enters. For scans and splats pass `splats: true` and read `KIT/looks/PointCloud/example.html`. For solid objects read `KIT/looks/SoftClay/example.html`.
 
 ## 3. Craft
 
-- **Hierarchy:** one element is clearly the largest. Headlines are at least 90px at 1080p, supporting text at least 32px.
-- **Space:** keep text 100px from the edges. Fill the frame with confidence: a small centred block on an empty background looks unfinished.
+- **Hierarchy:** one element is clearly the largest. Headlines are at least 90px at 1080p. All other text, including chart labels, diagram labels and SVG text, is at least 32px. The examples in `KIT/looks/` are 1280 wide, so multiply their sizes by 1.5 for a 1920 frame.
+- **Space:** keep text 100px from the edges. Fill the frame with confidence: a small centred block on an empty background looks unfinished. A chart or diagram takes up at least two thirds of the frame. If an area will be filled later, use it until then or start with the subject centred and move it aside.
 - **Timing:** entrances take 0.4 to 0.9s and ease out. Exits take 0.2 to 0.5s and ease in. Stagger related items by 40 to 90ms. Overlap moves, so one starts before the last one ends.
 - **Stillness:** let things settle. Constant wobble on everything reads as noise.
+- **No empty beats:** the next thing starts to arrive before the last one has left. A frame with only the background in it, between two shots, reads as a mistake.
+- **Connected parts:** in a diagram, pipes, wires and arrows stay attached to what they join, also while parts move, and whatever travels through them follows the line exactly.
 - **Transitions:** carry something across the cut: a shape that grows to fill the frame, a shared direction, a matching position. Use a fade only when it means something.
 - **Frame 0 is the thumbnail.** Have the title or main image already partly visible.
 - **Avoid the generic look:** purple gradients on dark backgrounds, three equal cards in a row, glowing orbs, emoji as icons, everything centred, everything fading up. Choose something that belongs to this subject.
@@ -199,9 +215,10 @@ Sound effects make motion feel solid. They are in `KIT/sfx/`: whoosh, transition
 ## 5. Check, look, fix
 
 1. Check the composition: use the check_composition tool, or run `hyperframes check . --json`. Fix every error. You can ignore `nested_structure_needs_subcomposition`.
-2. Look at real frames: use the look_at_frames tool, or run `hyperframes snapshot . --at 0,1.2,2.8 --no-end -o edit/frames` and open the images. Include the first frame, the middle of each shot, a moment inside each transition, and the last frame.
-3. Judge them like a demanding art director. Is anything cut off, overlapping, too small, low in contrast, empty or misaligned? Do two shots look the same? Does it match the look you chose?
-4. Name the three weakest things and fix them. Look again. Stop when what is left is a matter of taste.
+2. Look at the whole video: use the look_at_frames tool without times, or run `hyperframes snapshot . --frames 17 -o edit/frames` and open every `contact-sheet` image. Go through it frame by frame. Is the title already showing in the first frame? Is any frame empty? Do three frames in a row look the same before the final hold?
+3. Look closely at the moments that matter: use look_at_frames with times, or `--at 0,1.2,2.8 --no-end`. Include a moment inside each transition.
+4. Judge them like a demanding art director. Is anything cut off, overlapping, too small, low in contrast, empty or misaligned? Do two shots look the same? Does it match the look you chose?
+5. Name the three weakest things and fix them. Then look at the whole video again. Stop when what is left is a matter of taste.
 
 If you can't view images, say so in your reply and rely on the check.
 

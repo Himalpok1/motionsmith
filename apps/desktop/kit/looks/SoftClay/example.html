@@ -61,6 +61,8 @@ scene3d(document.querySelector("#clay"), ({ THREE, scene, camera, renderer }) =>
   return (time) => {
     for (const { group, mesh, x, h, at } of items) {
       const t = Math.max(0, time - at)
+      // Until it drops, an object above the picture would still cast a shadow.
+      group.visible = time >= at
       // A drop, then bounces that lose height and time.
       let height = 0, squash = 0
       const fall = 0.55

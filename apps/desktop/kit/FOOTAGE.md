@@ -17,6 +17,8 @@ Never change the original files in `assets/`.
 - Hide a jump cut by changing the framing: go between 100% and 112% scale, or cover it with another shot or a graphic.
 - Let audio lead or trail a cut by 0.1 to 0.3s when you change subject.
 - Check that each clip's source range stays inside the real length of the file.
+- To cut out something you can see, such as a wrong shot, find both of its edges first. `ffmpeg -i assets/clip.mp4 -vf "select='gt(scene,0.3)',showinfo" -fps_mode vfr -f null -` prints the time of every hard cut as `pts_time`. Then look at one frame 0.1s before and one 0.1s after each edge. Two frames that differ only prove that the change is somewhere between them.
+- Remove only what the user asked for. Everything else in the source stays. Before you finish, add up the lengths: source minus what you removed must equal the new length.
 
 A cut clip:
 
@@ -57,6 +59,7 @@ A cut clip:
 
 - Add a graphic when it helps: a name, a number being said, a list, a place, a comparison, a step. Aim for one every 5 to 10 seconds.
 - Bring it in within 0.2s of the word it belongs to. Keep it up long enough to read twice.
+- Text needs a calm, plain background: sky, a wall, a blurred area. Don't put it across a horizon, flowers, faces or anything else with edges. Move the text first, and add a soft shadow or a dark gradient behind it only if that isn't enough.
 - Place it in the empty side of the frame. If there isn't one, move the footage: scale it to 60% and slide it aside, then put it back.
 - Lower thirds: name large, role smaller, near the lower left, for 3 to 4 seconds.
 - Put graphics on a higher track index than the footage. Keep one set of colours and fonts across the whole video.
