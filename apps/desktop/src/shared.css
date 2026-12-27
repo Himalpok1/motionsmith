@@ -1,0 +1,226 @@
+/* Styles → Shared, signing in and the page that shares a style */
+.shared-styles {
+  display: grid;
+  gap: 28px;
+  align-content: start;
+}
+/* The grid's own gap already separates the groups. */
+.page-results .shared-styles section + section > .group-name {
+  margin-top: 0;
+}
+.sign-in .pill.primary {
+  color: var(--on-accent);
+  background: var(--cobalt);
+  box-shadow: none;
+}
+.sign-in .pill.primary:hover {
+  background: color-mix(in srgb, var(--cobalt) 86%, var(--ink));
+}
+/* Seven views fit beside the sidebar in the smallest window. */
+@media (max-width: 1000px) {
+  .style-browser .style-tabs {
+    gap: 0;
+  }
+  .style-browser .style-tabs button,
+  .style-browser .style-tabs button[aria-pressed="true"] {
+    padding-inline: 9px;
+  }
+}
+.shared-account,
+.shared-confirm {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 14px 12px 18px;
+  border-radius: 20px;
+  background: var(--panel);
+  box-shadow: inset 0 0 0 1px var(--edge);
+}
+.shared-account > p,
+.shared-confirm > p {
+  flex: 1 1 260px;
+  margin: 0;
+  font: 460 14px/20px var(--font-ui);
+}
+.shared-account .style-more {
+  padding: 7px;
+  border-radius: 50%;
+}
+.shared-styles .danger,
+.shared-detail .danger {
+  color: light-dark(#bc2424, #ff827b);
+}
+.shared-more {
+  justify-self: center;
+}
+.shared-tile {
+  min-width: 0;
+}
+.shared-tile > small {
+  display: block;
+  padding: 3px 2px 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font: 520 12.5px/17px var(--font-ui);
+  color: var(--muted);
+}
+.sign-in {
+  display: grid;
+  justify-items: start;
+  gap: 10px;
+}
+.sign-in p {
+  margin: 0;
+}
+.sign-in .row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.sign-in output {
+  padding: 8px 16px;
+  border-radius: 14px;
+  background: var(--token);
+  font:
+    700 24px/32px ui-monospace,
+    monospace;
+  letter-spacing: 0.08em;
+  user-select: text;
+}
+.sign-in small[role="alert"],
+.shared-detail small[role="alert"] {
+  color: light-dark(#b52214, #ff9d92);
+}
+.shared-note,
+.shared-hint {
+  margin: 0;
+  font: 460 13.5px/20px var(--font-ui);
+}
+.shared-hint {
+  margin: -6px 0 10px;
+  color: var(--muted);
+}
+.shared-ask {
+  display: grid;
+  gap: 10px;
+  width: 100%;
+}
+.shared-ask p {
+  margin: 0;
+}
+.shared-ask label {
+  display: grid;
+  gap: 6px;
+}
+.shared-ask input {
+  width: 100%;
+  padding: 8px 12px;
+  border: 1px solid var(--edge);
+  border-radius: 12px;
+  background: var(--panel);
+  color: var(--ink);
+}
+.shared-instructions {
+  margin: 0;
+  padding: 16px 18px;
+  border-radius: 20px;
+  background: var(--panel);
+  box-shadow: inset 0 0 0 1px var(--edge);
+  font:
+    460 13px/20px ui-monospace,
+    monospace;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  user-select: text;
+}
+.shared-pictures img {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  object-fit: contain;
+  border-radius: 14px;
+  background: var(--token);
+}
+.shared-link {
+  display: flex;
+  max-width: 100%;
+  gap: 5px;
+  padding: 4px 0;
+  color: var(--link);
+}
+.shared-link span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.share-welcome {
+  display: grid;
+  gap: 16px;
+}
+.share-welcome p,
+.share-note {
+  margin: 0;
+  font: 460 14px/21px var(--font-ui);
+}
+.share-style fieldset {
+  flex: none;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.share-style legend {
+  margin-bottom: 8px;
+  padding: 0;
+}
+.share-clip {
+  max-width: 340px;
+}
+.share-clip video {
+  display: block;
+  width: 100%;
+  border-radius: 14px;
+}
+.share-pictures {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+  gap: 10px;
+}
+.share-style .share-pictures label {
+  position: relative;
+  display: block;
+}
+.share-pictures img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  border-radius: 12px;
+}
+.share-pictures label:not(:has(:checked)) img {
+  opacity: 0.4;
+}
+.share-pictures label:has(:focus-visible) img {
+  outline: 2px solid var(--link);
+  outline-offset: 2px;
+}
+.share-pictures input {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+}
+.share-style .style-source span {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.share-style .share-agree {
+  display: flex;
+  flex-direction: row;
+  align-items: flex-start;
+  gap: 8px;
+}

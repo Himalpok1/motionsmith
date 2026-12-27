@@ -19,6 +19,7 @@ Cast Rapid is not affiliated with or endorsed by Chop or its author. The Chop na
 - Added a connection for a companion iPhone app in `apps/desktop/phone.cjs`, `phone-actions.cjs` and `progress.cjs`. They are original work. It is off by default.
 - API keys in the environment no longer replace a signed-in Claude plan.
 - Removed the Community service, accounts, export counting and Chop’s update feed.
+- Added public style sharing in `apps/desktop/community.cjs`, with its own service in `server`. Both are original work and share nothing with Chop’s Community service.
 
 ## Included work
 

@@ -223,6 +223,8 @@ contextBridge.exposeInMainWorld("chop", {
   pool: (project, items, files) =>
     transfer("chop:pool", { project, items }, files),
   saveStyle: (data, files) => transfer("chop:style", data, files),
+  community: (action, ...args) =>
+    ipcRenderer.invoke("chop:community", action, ...args),
   downloadStorage: (options) =>
     ipcRenderer.invoke("chop:downloadStorage", options),
   download: (id, url) => ipcRenderer.invoke("chop:download", id, url),

@@ -201,6 +201,18 @@ Not sure what to make? Choose **Try an example** under the prompt on the New vid
 
 **My styles** starts empty. Open **Styles** in the rail at the left to bundle instructions, files or both. A single style can cover any mix of decisions, and you can combine several styles in a prompt. You can also save a reference note or any agent reply as a style. Display names keep their punctuation. Cast Rapid collapses repeated spaces and creates a separate hyphenated handle for use in chat. Styles are available across projects by default. The project checkbox limits where a style appears in the # picker. It does not limit which styles the agent can consult. Choose **Save look** on a supported caption to capture its typography and a sample. Select it with `#` in a prompt to share its instructions and asset context with the agent. The library stores each style in its own folder under Styles with style.md, style.json and Assets.
 
+### Share a style
+
+**Styles → Shared** has styles that other people made. Search, open one to read its full instructions, then choose **Add to My styles**. You get your own copy, which you can change. None of this needs a sign-in.
+
+To share one of yours, open the menu on its card in **My styles** and choose **Share Publicly…**, or choose **Share a style** under **Shared**. The first time, sign in with GitHub: the app shows a short code to type on GitHub’s page. Cast Rapid learns your GitHub name and account number, and never gets your password, email address or repositories.
+
+The page shows exactly what others will see: the name, description, instructions, links, pictures and a silent preview of up to six seconds. Change or leave out anything you like. Your own copy stays as it is. Fonts, sounds, full videos and other files are not sent. Share only what you made or may share.
+
+Every style is reviewed before anyone else can see it. **Shared by you** shows whether it is waiting, public or declined, with the reason. Sharing a style again sends an update, and the public version stays until the update is approved. **Stop sharing** removes it from castrapid.com. Copies that people already added stay with them. The menu beside your name signs you out or deletes your account with everything you shared.
+
+### Suggestions
+
 Style suggestions appear below the latest reply, starting with the first cut. If the agent leaves the list empty, Cast Rapid can offer a draft from your reference notes and links without another agent request. This works when you reopen an older edit, too. Open **Suggestions** above the conversation to review suggestions without losing your place. The agent can refine them as you give feedback. Review a suggestion to edit the instructions, links, example files and preview before saving it. An update shows the current instructions for comparison. Closing an inline suggestion hides it for this visit. Reopen **Suggestions** to see it again or dismiss it there to skip that proposal. **Review conversation** asks Codex or Claude Code to read the saved history in a separate request on your plan. It starts with the thread’s agent. Use the menu beside it to pick the other one.
 
 The agent can consult the entire style library from any thread, including styles scoped to other projects. Project scope controls the `#` picker. You can ask the agent to create, revise, rename, move or remove styles. Review proposed changes in the conversation. Existing edits keep their copies of applied styles.

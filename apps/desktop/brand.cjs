@@ -5,5 +5,7 @@ module.exports = {
   name: "Cast Rapid",
   bundleId: "app.motionsmith.desktop",
   releases: "",
+  // Where shared styles live. Only Styles → Shared contacts it.
+  community: "https://castrapid.com/styles",
   asset: "Cast-Rapid-mac-arm64.zip",
 }

@@ -30,7 +30,7 @@ Open **Set up Cast Rapid** and pick one. You can switch at any time, even betwee
 
 Servers running on your Mac appear by themselves. **Test** checks whether a model can edit files and see images. Models that can’t use tools can’t edit videos. Models that can’t see images can edit but can’t check their own frames.
 
-API keys are encrypted with a key in the Mac Keychain and are only sent to the address you entered. Cast Rapid has no server, account or tracking of its own. Your prompts and the files an agent reads go to the model you choose.
+API keys are encrypted with a key in the Mac Keychain and are only sent to the address you entered. Cast Rapid works without an account and has no tracking. Only [sharing a style](docs/guide.md#share-a-style) needs a GitHub sign-in, and only what you choose to share goes to castrapid.com. Your prompts and the files an agent reads go to the model you choose.
 
 Cast Rapid runs the `claude` and `codex` programs you installed. It never asks for or stores those sign-ins. Whether your plan covers this is up to its provider, so check their terms before you rely on it.
 

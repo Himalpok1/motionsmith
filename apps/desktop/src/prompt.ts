@@ -114,7 +114,17 @@ export type Style = {
   group?: string
   best?: string
   words?: string
+  // Where a copy came from, and what a style on castrapid.com has besides.
   community?: { id: string; author: string }
+  shared?: {
+    id: string
+    version: string
+    author: string
+    status: "waiting" | "public" | "declined"
+    note: string
+    source: string
+    url: string
+  }
   links?: string[]
   summary?: string
   proposal?: { videoId: string; key: string }

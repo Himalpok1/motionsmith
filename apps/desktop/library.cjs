@@ -172,6 +172,7 @@ function register(testing) {
     ? join(app.getPath("userData"), "Test Library")
     : // From before the app was called Cast Rapid. Videos stay where they are.
       join(app.getPath("videos"), "Motionsmith")
+  let shared
   let library,
     queue = Promise.resolve()
   function enqueue(task) {
@@ -908,6 +909,29 @@ function register(testing) {
     await resolveSources(sources)
     return resources.storeStyle(library, input, sources)
   })
+  // The network must never hold up the library queue. Only saving a copy waits
+  // its turn there.
+  const community = require("./community.cjs").createCommunity({
+    base:
+      (testing && process.env.CHOP_COMMUNITY_URL) ||
+      require("./brand.cjs").community,
+    dir: app.getPath("userData"),
+    temp: app.getPath("temp"),
+    vault: require("./connections.cjs").keychainVault(),
+    getLibrary: () => library,
+    lastExport,
+  })
+  shared = community
+  ipcMain.handle("chop:community", async (event, action, ...args) => {
+    if (event.senderFrame !== event.sender.mainFrame)
+      throw Error("Unauthorized")
+    if (!Object.hasOwn(community.actions, action)) throw Error("Unknown action")
+    if (action !== "add") return community.actions[action](...args)
+    const style = await enqueue(() => community.actions.add(...args))
+    changed(undefined, "styles")
+    return style
+  })
+  app.on("will-quit", () => void community.close().catch(() => {}))
   handle("begin", async () => {
     const token = randomUUID()
     const path = join(app.getPath("temp"), "chop-" + token)
@@ -1066,6 +1090,14 @@ function register(testing) {
             "default-src 'none'; style-src 'unsafe-inline'; img-src data:; sandbox",
         },
       })
+    }
+    if (hostname === "shared" && shared) {
+      const file = await shared
+        .file(...pathname.slice(1).split("/"))
+        .catch(() => null)
+      return file
+        ? streamMedia(file, request)
+        : new Response(null, { status: 404 })
     }
     if (hostname === "styles" && library) {
       const [, id, media] = pathname.split("/")

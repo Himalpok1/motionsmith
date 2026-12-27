@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- **Share your styles.** Sign in with GitHub and choose **Share Publicly…** in the menu of one of your styles. You see exactly what others will get before you send it, and it appears after a review. Find styles from other people under **Styles → Shared** and add them to your own. Looking around needs no sign-in.
 - **A new name.** Motionsmith is now Cast Rapid. Your videos, settings, API keys, voices and paired iPhone stay where they are.
 - **Exports always match the video.** A changed picture, clip, font or script inside a cut now makes a new MP4. Before, an old one could be used again. History, copies and undo keep those files together too.
 - **Nothing is sent twice.** The iPhone and the Mac recognise a message that was already received, also after a lost connection.

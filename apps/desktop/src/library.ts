@@ -266,6 +266,14 @@ type Library = {
   root: string
   warnings: string[]
 }
+// Someone signed in to share styles.
+export type Member = {
+  login: string
+  admin: boolean
+  waiting: number
+  styles: Style[]
+}
+
 declare global {
   interface Window {
     chop: {
@@ -433,6 +441,44 @@ declare global {
         agent: PreviewAgent
       ): Promise<string>
       saveArtwork(id: string, version: string, png: string): Promise<string>
+      community(action: "me"): Promise<Member | null>
+      community(
+        action: "list",
+        query: { search: string; page: number }
+      ): Promise<{ styles: Style[]; more: boolean }>
+      community(action: "queue"): Promise<Style[]>
+      community(action: "style", id: string): Promise<Style>
+      community(action: "signIn"): Promise<{ code: string; url: string }>
+      community(
+        action: "finishSignIn"
+      ): Promise<"done" | "denied" | "expired" | "stopped">
+      community(action: "cancelSignIn" | "signOut" | "leave"): Promise<void>
+      community(
+        action: "clip",
+        id: string
+      ): Promise<{ token: string; src: string } | null>
+      community(
+        action: "share",
+        input: {
+          id: string
+          title: string
+          summary: string
+          detail: string
+          links: string[]
+          images: string[]
+          clip?: string
+          agreed: boolean
+        }
+      ): Promise<{ id: string }>
+      community(action: "withdraw", id: string): Promise<void>
+      community(
+        action: "decide",
+        input: { id: string; version: string; approve: boolean; note?: string }
+      ): Promise<{ id: string }>
+      community(
+        action: "add",
+        style: { id: string; version: string }
+      ): Promise<Style>
       saveStyle(
         style: Style,
         files: Record<string, File | string>

@@ -1,0 +1,31 @@
+:root { color-scheme: light dark; --ink: #16181d; --soft: #5b6070; --base: #f6f5fb; --panel: #fff; --edge: #16181d1a; --link: #2f49d8; }
+@media (prefers-color-scheme: dark) { :root { --ink: #f3f3f8; --soft: #a9adbd; --base: #14151b; --panel: #1f2029; --edge: #ffffff1f; --link: #9fb0ff; } }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--base); color: var(--ink); font: 16px/1.55 system-ui, sans-serif; }
+a { color: var(--link); }
+header, main, footer { width: min(1080px, 100% - 40px); margin: auto; }
+header { display: flex; justify-content: space-between; padding: 22px 0; }
+.brand { color: inherit; font-weight: 750; font-size: 19px; text-decoration: none; }
+main { min-height: 60vh; }
+h1 { margin: 24px 0 4px; font-size: clamp(28px, 5vw, 42px); line-height: 1.12; letter-spacing: -.03em; overflow-wrap: anywhere; }
+h2 { margin: 32px 0 8px; font-size: 19px; }
+.by, .lead { margin: 4px 0; color: var(--soft); }
+.lead { font-size: 18px; }
+.stage { border-radius: 24px; overflow: hidden; background: #0003; }
+.stage > * { display: block; width: 100%; max-height: 70vh; object-fit: contain; }
+.use { padding: 14px 18px; border-radius: 16px; background: var(--panel); box-shadow: inset 0 0 0 1px var(--edge); }
+pre { padding: 18px; border-radius: 16px; background: var(--panel); box-shadow: inset 0 0 0 1px var(--edge); font: 14px/1.55 ui-monospace, monospace; white-space: pre-wrap; overflow-wrap: anywhere; }
+ul { padding-left: 20px; overflow-wrap: anywhere; }
+.pictures, .grid { display: grid; gap: 16px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr)); margin-top: 20px; }
+.pictures img { width: 100%; border-radius: 16px; }
+.card { display: flex; flex-direction: column; padding: 8px 8px 14px; border-radius: 20px; background: var(--panel); box-shadow: inset 0 0 0 1px var(--edge); color: inherit; text-decoration: none; }
+.card:hover, .card:focus-visible { box-shadow: inset 0 0 0 2px var(--link); outline: none; }
+.card :is(img, video) { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 14px; margin-bottom: 10px; }
+.card :is(b, small, span) { padding: 0 8px; overflow-wrap: anywhere; }
+.card :is(small, span) { color: var(--soft); font-size: 14px; }
+form { display: flex; gap: 8px; margin-top: 18px; }
+input, button { min-width: 0; padding: 10px 16px; border: 1px solid var(--edge); border-radius: 99px; background: var(--panel); color: inherit; font: inherit; }
+input { flex: 0 1 340px; }
+.pages { display: flex; gap: 16px; }
+footer { margin-top: 56px; padding: 8px 0 40px; border-top: 1px solid var(--edge); color: var(--soft); font-size: 14px; }
+footer h2 { font-size: 15px; margin-top: 18px; }

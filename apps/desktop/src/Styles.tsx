@@ -40,6 +40,8 @@ import { type PreviewAgent, type StyleSuggestion } from "./library"
 import { CaptionPreview, illustrate, StylePreview } from "./StylePreview"
 import { StyleDetail } from "./StyleDetail"
 import { StyleOverview } from "./StyleOverview"
+import { SharedStyles } from "./SharedStyles"
+import { ShareStyle } from "./ShareStyle"
 import {
   byName,
   exampleMessage,
@@ -56,7 +58,7 @@ import { names } from "./providers"
 import { ManageAssets } from "./assets"
 import "./styles.css"
 
-type View = Kind | "overview"
+type View = Kind | "overview" | "shared"
 // Formats, shots and effects are used as they are. Looks and styles can be
 // edited.
 const readyMade = (s: Style) => !!(s.format || s.effect || s.shot)
@@ -113,6 +115,7 @@ export function StyleBook({
   const [scope, limit] = useState("")
   const [editing, edit] = useState<Partial<Style> | null>(null)
   const [trash, confirmTrash] = useState<Style>()
+  const [sharing, share] = useState<Style>()
   const [problem, warn] = useState("")
   const [busy, working] = useState(false)
   async function change(s: Style, next: string | null) {
@@ -253,17 +256,15 @@ export function StyleBook({
   }
   const tabs = (
     <div className="style-tabs" role="group" aria-label="Style library views">
-      {[{ id: "overview" as const, label: "Overview" }, ...kinds].map(
-        ({ id, label }) => (
-          <button
-            key={id}
-            aria-pressed={view === id}
-            onClick={() => browse(id)}
-          >
-            {label}
-          </button>
-        )
-      )}
+      {[
+        { id: "overview" as const, label: "Overview" },
+        ...kinds,
+        { id: "shared" as const, label: "Shared" },
+      ].map(({ id, label }) => (
+        <button key={id} aria-pressed={view === id} onClick={() => browse(id)}>
+          {label}
+        </button>
+      ))}
     </div>
   )
   return (
@@ -271,7 +272,14 @@ export function StyleBook({
       className="style-browser"
       ref={pane}
       onKeyDown={(e) => {
-        if (e.key !== "Escape" || editing || e.nativeEvent.isComposing) return
+        if (
+          e.key !== "Escape" ||
+          editing ||
+          sharing ||
+          view === "shared" ||
+          e.nativeEvent.isComposing
+        )
+          return
         if (trash) confirmTrash(undefined)
         else if (detail) leaveDetail()
         else if (filter || scope || group) reset()
@@ -294,9 +302,11 @@ export function StyleBook({
         <SearchField
           autoFocus
           placeholder={
-            kind && view !== "mine"
-              ? "Search " + kind.label.toLowerCase()
-              : "Search styles"
+            view === "shared"
+              ? "Search shared styles"
+              : kind && view !== "mine"
+                ? "Search " + kind.label.toLowerCase()
+                : "Search styles"
           }
           command="Search styles"
           value={filter}
@@ -330,7 +340,17 @@ export function StyleBook({
       </StyleHeader>
       <div className="page-results scroll-fade">
         {problem && <p role="alert">{problem}</p>}
-        {detail ? (
+        {view === "shared" ? (
+          <SharedStyles
+            search={filter}
+            onShare={share}
+            onAdded={(s) => {
+              reset()
+              setSaved(s.id!)
+              browse("mine")
+            }}
+          />
+        ) : detail ? (
           <StyleDetail
             style={detail}
             open={inspect}
@@ -417,6 +437,9 @@ export function StyleBook({
                         ...(readyMade(s)
                           ? []
                           : [{ id: "asset", label: "Create an Asset…" }]),
+                        ...(s.id
+                          ? [{ id: "share", label: "Share Publicly…" }]
+                          : []),
                         ...(!s.builtin && (projects.length || s.project)
                           ? [
                               {
@@ -446,6 +469,7 @@ export function StyleBook({
                       if (result === "edit") edit(s)
                       if (result === "asset")
                         manageAssets({ create: true, style: s })
+                      if (result === "share") share(s)
                       if (result === "trash") confirmTrash(s)
                       if (
                         result?.startsWith("move:") &&
@@ -621,6 +645,17 @@ export function StyleBook({
           </>
         )}
       </div>
+      {sharing && (
+        <ShareStyle
+          style={sharing}
+          close={() => share(undefined)}
+          done={() => {
+            share(undefined)
+            reset()
+            browse("shared")
+          }}
+        />
+      )}
       {editing && (
         <StyleEditor
           agent={agent}
