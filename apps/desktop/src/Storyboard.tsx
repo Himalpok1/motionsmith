@@ -717,7 +717,7 @@ export function StoryboardPage({
                     </label>
                   </div>
                   <div className="scene-actions">
-                    {scene.say.trim() ? (
+                    {spoken && scene.say.trim() ? (
                       <button
                         className="hear-line"
                         aria-label={
@@ -726,7 +726,7 @@ export function StoryboardPage({
                             : "Hear scene " + (i + 1)
                         }
                         title="Hear this line"
-                        disabled={!spoken || locked}
+                        disabled={locked}
                         onClick={() =>
                           void sample.play(
                             scene.id,
@@ -749,10 +749,15 @@ export function StoryboardPage({
                           type="number"
                           aria-label={"Seconds for scene " + (i + 1)}
                           min={0.5}
-                          max={60}
+                          max={600}
                           step={0.5}
                           disabled={locked}
-                          value={scene.seconds ?? 3}
+                          value={
+                            scene.seconds ??
+                            (scene.say.trim() && seconds[i]
+                              ? Number(seconds[i].toFixed(1))
+                              : 3)
+                          }
                           onChange={(e) =>
                             edit(i, { seconds: Number(e.target.value) })
                           }

@@ -72,7 +72,7 @@ export type Scene = {
   id: string
   say: string
   show: string
-  // Only for scenes where nobody speaks.
+  // Used when nobody speaks in the scene. Otherwise the voice decides.
   seconds?: number
 }
 export type Storyboard = {

@@ -43,8 +43,8 @@ After the first message the drop areas stay hidden until you drag files into Mot
 
 Turn on **Storyboard** beside **Style** in a new video’s message box, then describe your idea. Your agent writes a script and a list of scenes instead of the video. Asking for a voiceover, a script or a video over a minute long does the same.
 
-1. **Review** opens the storyboard. **Says** is read aloud and **Shows** is what viewers see. Edit any line, move, add or remove scenes, and set the seconds for a scene without words. Changes save as you type. To have the agent rework it, close the page and say what to change in chat.
-2. Choose a **Voice**, then press play beside it or beside a scene to hear it. **Speed**, **Shape** and **Look** apply to the whole video. Pick **No voice** to keep the timing and show the words instead.
+1. **Review** opens the storyboard. **Says** is read aloud and **Shows** is what viewers see. Edit any line, move, add or remove scenes, and set the seconds for a scene that nobody reads. Changes save as you type. To have the agent rework it, close the page and say what to change in chat.
+2. Choose a **Voice**, then press play beside it or beside a scene to hear it. **Speed**, **Shape** and **Look** apply to the whole video. Pick **No voice** to show the words instead, or to keep the voice in your own footage. You can then set the seconds for every scene.
 3. **Make video** records the voice and sends the approved storyboard to your agent with the time of every word, so graphics land on what is said. Lines you didn’t change are not recorded again.
 
 **Storyboard** at the top of the chat opens it again later. Change a line there and press **Make video** to update the video.

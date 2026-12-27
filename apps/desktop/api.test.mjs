@@ -778,6 +778,37 @@ test("an edit never overwrites a newer storyboard", async (t) => {
   assert.equal((await storyboards.status(dir)).board.title, "Mine")
 })
 
+test("a storyboard without a voice keeps the planned length of every scene", async (t) => {
+  const scenes = [
+    { id: "hook", say: "Mac Studio", show: "Logo", seconds: 2.5 },
+    { id: "box", say: "The box", show: "Box", seconds: 95 },
+    { id: "guess", say: "First look", show: "Lift" },
+    { id: "end", say: "Ready", show: "Desk", seconds: 4 },
+  ]
+  const dir = await boardFolder(t, { voice: "none", scenes })
+  const shown = await storyboards.status(dir)
+  const made = await storyboards.make(dir)
+  // Only the scene without a length is timed by its words.
+  const guess = made.scenes[2].duration
+  assert.ok(guess >= 1.2 && guess < 3)
+  assert.deepEqual(
+    made.scenes.map((s) => s.duration),
+    [2.5, 95, guess, 4]
+  )
+  assert.ok(Math.abs(made.duration - (101.5 + guess)) < 0.02)
+  // The user approves the same times they get.
+  assert.ok(Math.abs(shown.duration - made.duration) < 0.02)
+  // Words still arrive at reading speed in a long scene.
+  assert.ok(made.scenes[1].words.at(-1)[2] < made.scenes[1].start + 3)
+  for (const s of made.scenes)
+    for (const [, from, to] of s.words)
+      assert.ok(from >= s.start && to >= from && to <= s.start + s.duration)
+  // A voice decides instead, but the lengths are there if the user changes back.
+  const read = storyboards.clean({ voice: "Samantha", scenes })
+  assert.ok(storyboards.plan(read).duration < 12)
+  assert.equal(read.scenes[1].seconds, 95)
+})
+
 test("a silent storyboard still times its words", async (t) => {
   const dir = await boardFolder(t, { ...board, voice: "none" })
   const made = await storyboards.make(dir)

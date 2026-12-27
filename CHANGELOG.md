@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **Storyboards keep their length.** Without a recorded voice, a scene with words now lasts as long as the storyboard says. Before, the app threw that length away and timed the scene by its word count, so a three-minute edit of your own footage could come out at one minute. You can set the seconds for every scene of these videos.
+- **Faster exports.** Exports draw several parts of the video at once. On an M5 Max they took a third to two thirds of the time.
 - **Cleaning up a long recording starts right away.** Agents used to stop at a storyboard when a recording was longer than a minute. Now they make the edit.
 - **More of the ums go.** The transcript for agents also lists sounds that have no word, which are often an “uh” the speech model left out and showed as a pause.
 - **Readable websites in promos.** The empty sides of a wide page are left out, so its words are larger in the video.

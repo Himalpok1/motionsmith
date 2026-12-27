@@ -56,7 +56,9 @@ function clean(data) {
       2000
     ).replace(/\s+/g, " ")
     const show = text(scene.show ?? scene.visual ?? scene.visuals, 1500)
-    const seconds = Number(scene.seconds ?? scene.duration)
+    const planned = Number(scene.seconds ?? scene.duration)
+    const seconds =
+      planned > 0 ? round(Math.min(600, Math.max(0.5, planned))) : say ? 0 : 3
     const name =
       text(String(scene.id ?? ""), 40)
         .toLowerCase()
@@ -70,11 +72,10 @@ function clean(data) {
         id,
         say,
         show,
-        // The voice decides how long a spoken scene is.
-        ...(!say && {
-          seconds:
-            seconds > 0 ? round(Math.min(60, Math.max(0.5, seconds))) : 3,
-        }),
+        // A voice decides how long a spoken scene is. Without one, words are
+        // only shown, so the planned length counts. Keep it either way: the
+        // user can still change the voice.
+        ...(seconds && { seconds }),
       },
     ]
   })
@@ -98,6 +99,7 @@ const silent = (board) => /^(none|off|no)$/i.test(board.voice)
 
 // Lay the scenes end to end. Without a recording the times are an estimate.
 function plan(board, recordings = {}) {
+  const shown = silent(board)
   let at = 0
   const scenes = board.scenes.map((scene, i) => {
     const sound = recordings[scene.id]
@@ -105,9 +107,10 @@ function plan(board, recordings = {}) {
       sound?.duration ??
       (scene.say ? estimateSeconds(scene.say, board.speed) : 0)
     const last = i === board.scenes.length - 1
-    const length = scene.say
-      ? Math.max(1.2, lead + spoken + tail) + (last ? hold : 0)
-      : scene.seconds
+    const length =
+      scene.say && !(shown && scene.seconds)
+        ? Math.max(1.2, lead + spoken + tail) + (last ? hold : 0)
+        : scene.seconds
     const start = round(at)
     at = round(start + length)
     return { scene, sound, start, duration: round(at - start) }
@@ -248,7 +251,19 @@ async function make(dir, { voice, speed, store, signal, progress } = {}) {
       }),
       ...(scene.say && {
         words: (
-          sound?.words ?? estimateWords(scene.say, 0, duration - lead - tail)
+          sound?.words ??
+          // Words on screen arrive at reading speed, however long they stay.
+          estimateWords(
+            scene.say,
+            0,
+            Math.max(
+              0.1,
+              Math.min(
+                duration - lead - tail,
+                estimateSeconds(scene.say, board.speed)
+              )
+            )
+          )
         ).map((w) => [
           w.text,
           round(start + lead + w.start),
@@ -284,7 +299,7 @@ function summary(result) {
 // What the agent is told when the user turns on Storyboard or approves one.
 const steps = {
   storyboard: `The user wants to approve a storyboard before you build this video. Write ${boardFile} as section 1 of the playbook describes, then stop and reply in two or three sentences. Don't create or change index.html in this turn.`,
-  build: `The user approved the storyboard, and the voice is recorded. Read ${boardFile} and ${voiceFile} now, because the user may have edited them. Build the whole video in index.html from them: use each scene's start and duration exactly, put every line of "audio" inside #root unchanged, and land the visuals on the word times. Keep the approved words as they are.`,
+  build: `The user approved the storyboard, and its times are set. Read ${boardFile} and ${voiceFile} now, because the user may have edited them. Build the whole video in index.html from them: use each scene's start and duration exactly, put every line of "audio" inside #root unchanged, and land the visuals on the word times. Keep the approved words as they are. If "audio" is empty, nothing was recorded and the word times are only a guess for words on screen. When those words are spoken in the user’s own footage, take their times from its transcript instead.`,
 }
 
 const usage = `voice list

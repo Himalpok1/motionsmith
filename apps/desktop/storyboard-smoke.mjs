@@ -197,6 +197,27 @@ try {
   await expect(view.locator(".voice-choice")).toContainText("Heart")
   await expect(view).not.toContainText("personal videos only")
   await expect.poll(() => read().voice).toBe("kokoro/af_heart")
+
+  // Without a voice, every scene has a length the user can set.
+  writeFileSync(
+    file,
+    JSON.stringify({
+      voice: "none",
+      scenes: [
+        { id: "hook", say: "Mac Studio", show: "The logo", seconds: 6 },
+        { id: "box", say: "The box", show: "The box", seconds: 7 },
+      ],
+    })
+  )
+  await p.reload()
+  await p.locator("aside").getByText("Orbit · Sample").first().click()
+  await button("Review").click()
+  await expect(view).toContainText("2 scenes · about 0:13")
+  await expect(view.getByLabel("Seconds for scene 1")).toHaveValue("6")
+  await view.getByLabel("Seconds for scene 1").fill("9")
+  await expect.poll(() => read().scenes[0].seconds).toBe(9)
+  await expect(view).toContainText("about 0:16")
+  await shot("storyboard-no-voice")
   await expect(p.getByText("PageError")).toHaveCount(0)
   console.log("Storyboard test passed.")
 } finally {

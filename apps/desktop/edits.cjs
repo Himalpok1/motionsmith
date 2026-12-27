@@ -1,4 +1,5 @@
 const fs = require("node:fs/promises")
+const { availableParallelism, totalmem } = require("node:os")
 const { join, dirname } = require("node:path")
 const { app, dialog, BrowserWindow, shell } = require("electron")
 const { spawn } = require("node:child_process")
@@ -36,6 +37,11 @@ async function expectsAudio(record) {
   }
   return audible(parse(await fs.readFile(index(record), "utf8")))
 }
+// Each worker is a browser of its own that draws part of the video. Four is
+// quickest on a Mac with room for them. HyperFrames measures smaller Macs and
+// picks a safe number itself.
+const workers = (cores = availableParallelism(), memory = totalmem()) =>
+  cores >= 8 && memory >= 16 * 2 ** 30 ? "4" : "auto"
 function render(record, destination, notify, key) {
   const tmp = join(dirname(destination), ".chop-" + randomUUID() + ".mp4")
   const cli = join(
@@ -58,7 +64,7 @@ function render(record, destination, notify, key) {
       "--output",
       tmp,
       "--workers",
-      "1",
+      workers(),
       "--quality",
       "standard",
     ],
@@ -314,4 +320,4 @@ function edits(handle, getLibrary, jobs, testing) {
     return true
   })
 }
-module.exports = { edits }
+module.exports = { edits, workers }

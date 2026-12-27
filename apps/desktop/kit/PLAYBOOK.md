@@ -52,8 +52,8 @@ Write a storyboard instead of `edit/plan.md` when the user asks for one, wants a
 - Spell things the way they should sound. Leave out stage directions, emoji, headings and symbols such as →.
 - `show` says what is on screen, what moves and the few words that appear. Don't put the whole sentence on screen: show what the voice can't.
 - `look` is the exact name of a folder in `KIT/looks/` or of the user's style. Read its `look.md` before you write `show`, so the scenes suit it.
-- `seconds` is only for a scene where nobody speaks. The voice decides the length of the others.
-- Leave `voice` out unless the user named one. `voice list` shows who can read. The Mac's own voices are for personal videos only, so if the user will publish the video, use one of Kokoro's (such as Heart or George) or tell them. And use `"none"` for a video without a voice. Then `say` holds the words on screen.
+- `seconds` is how long a scene lasts when no voice reads it. Give it for every scene without `say`, and for **every** scene when `voice` is `"none"`. A recorded voice decides the length of the scenes it reads.
+- Leave `voice` out unless the user named one. `voice list` shows who can read. The Mac's own voices are for personal videos only, so if the user will publish the video, use one of Kokoro's (such as Heart or George) or tell them. And use `"none"` for a video without a voice. Then `say` holds the words on screen, and the video is as long as the `seconds` add up to. That includes the user's own footage with their own voice: set `"none"`, and make each scene's `seconds` the length of the footage you keep for it. Add them up before you tell the user how long the video is.
 - Use the user's facts only, as above.
 
 **Then stop.** Reply in two or three sentences: what the video says, how long it is, and that they can edit it and press Make video. Don't build anything yet.
