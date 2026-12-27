@@ -17,13 +17,14 @@ Rules for the plan:
 - One idea per shot. Shots last 1.5 to 4 seconds. Give text at least 0.3 seconds per word on screen, and no less than 1 second.
 - Each shot needs a different composition from the one before it: change scale, side, density or colour. If one diagram stays for the whole video, move in on the part each step is about, then pull back out.
 - Something visible happens at least once a second until the final hold. If a shot has nothing left to do, shorten it.
+- It is a video, not a slide deck. No scene numbers such as "03 / 10", no progress bar, and no heading in the same place on every scene, unless the user asks for them.
 - Every word on screen is for the viewer. Never show notes about how the video was made, such as "figures supplied by the user". Show a source only if the user named one.
 - Use the user's facts only. Never invent numbers, quotes, logos, customers or features. Ask, or leave them out.
 - Plan the ending: hold the last frame for at least 1 second.
 
 ### Storyboard and voice
 
-Write a storyboard instead of `edit/plan.md` when the user asks for one, wants a script, voiceover or narrator, or the video is longer than 60 seconds. The app shows it to the user, who can edit it, pick a voice and approve it. Save it as `edit/storyboard.json`:
+Write a storyboard instead of `edit/plan.md` when the user asks for one, wants a script, voiceover or narrator, or a new video made from graphics is longer than 60 seconds. Never write one to clean up, cut or caption the user's own footage, however long it is, unless they ask: make that edit right away. The app shows it to the user, who can edit it, pick a voice and approve it. Save it as `edit/storyboard.json`:
 
 ```json
 {
@@ -321,7 +322,7 @@ Sound effects make motion feel solid. They are in `KIT/sfx/`: whoosh, transition
 
 ## 5. Check, look, fix
 
-1. Check the composition: use the check_composition tool, or run `hyperframes check . --json`. Fix every error. You can ignore `nested_structure_needs_subcomposition`. Errors that say local media was "blocked by CORS policy" come from checking inside a sandbox. The video is fine, so ignore them and don't report them.
+1. Check the composition: use the check_composition tool, or run `hyperframes check . --json`. Fix every error. You can ignore `nested_structure_needs_subcomposition`. Checks and snapshots open Chrome, which a sandbox blocks. In a sandbox, ask to run `hyperframes check` and `hyperframes snapshot` outside it from the start, both in one command. Errors that say local media was "blocked by CORS policy" come from checking inside a sandbox. The video is fine, so ignore them and don't report them.
 2. Look at the whole video: use the look_at_frames tool without times, or run `hyperframes snapshot . --frames 17 -o edit/frames` and open every `contact-sheet` image. Go through it frame by frame. Is the title already showing in the first frame? Is any frame empty? Do three frames in a row look the same before the final hold?
 3. Look closely at the moments that matter: use look_at_frames with times, or `--at 0,1.2,2.8 --no-end`. Include a moment inside each transition.
 4. Judge them like a demanding art director. Is anything cut off, overlapping, too small, low in contrast, empty or misaligned? Do two shots look the same? Does it match the look you chose?

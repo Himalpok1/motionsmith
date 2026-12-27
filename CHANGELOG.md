@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- **Cleaning up a long recording starts right away.** Agents used to stop at a storyboard when a recording was longer than a minute. Now they make the edit.
+- **More of the ums go.** The transcript for agents also lists sounds that have no word, which are often an “uh” the speech model left out and showed as a pause.
+- **Readable websites in promos.** The empty sides of a wide page are left out, so its words are larger in the video.
+- **Explainers feel less like slides.** No scene counters, progress bars or a heading on every scene, and labels sit next to what they name.
+- **Word times for every Mac voice.** When a voice doesn’t say when it speaks each word, the times are estimated instead of missing.
+- **Fewer failed checks in Codex.** It opens the preview browser outside its sandbox from the start instead of failing first.
 - **Transcripts you can cut on.** Transcribe locally now keeps filler words such as “um”, finds pauses and lines said twice, and places each word where its sound starts and stops. Before, filler words were left out and most pauses were hidden, so agents could not remove them. It covers 25 European languages instead of English only. The speech model is a new 670 MB download.
 - **Settings to match.** The Settings window has the same dark rail, type and flat cards as the rest of the app. Pick light or dark from small pictures of each.
 - **A look of its own.** Motionsmith no longer shares Chop's design. A dark rail holds New video, Library, Styles and Settings, the video sits on a stage at the left and the chat is docked at the right. New colours, type, icons, welcome art and installer art follow the keyframe curve in the app icon, in light and dark.

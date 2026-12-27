@@ -807,6 +807,18 @@ test("word times follow the spelling in the script", () => {
       { text: "now!", start: 2, end: 2.5 },
     ]
   )
+  // A voice that reports no times, or few, is not treated as exact.
+  const none = { marks: [], rate: 24000, bytesPerFrame: 4, duration: 2 }
+  assert.equal(voice.heard("Your coffee is cooling.", none), undefined)
+  const all = [0, 5, 12, 15].map((at, i) => ({
+    at,
+    length: 2,
+    offset: i * 9600,
+  }))
+  const few = { ...none, marks: all.slice(0, 1) }
+  assert.equal(voice.heard("Your coffee is cooling.", few), undefined)
+  const some = voice.heard("Your coffee is cooling.", { ...none, marks: all })
+  assert.equal(some.length, 4)
   const words = voice.estimateWords("One, two. Three", 1, 3)
   assert.equal(words[0].start, 1)
   assert.equal(words[2].end, 3)
@@ -823,7 +835,9 @@ test(
   async (t) => {
     const dir = await boardFolder(t)
     const made = await storyboards.make(dir)
-    assert.equal(made.wordTimes, "exact")
+    // Older versions of macOS may not say when each word is spoken.
+    assert.match(made.wordTimes, /^(exact|estimated)$/)
+    t.diagnostic(`word times are ${made.wordTimes}`)
     assert.equal(made.audio.length, 2)
     const [first, beat, last] = made.scenes
     assert.equal(first.voice.start, 0.3)

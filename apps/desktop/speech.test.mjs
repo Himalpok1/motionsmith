@@ -84,6 +84,27 @@ test("pauses, filler words and repeated lines are found", () => {
     /0\.90–1\.80 \(0\.9s\)/
   )
 })
+test("a sound that has no word is reported, a real pause is not", () => {
+  const words = [
+    w("specifically", 0, 1),
+    w("from", 2, 2.3),
+    w("solar", 3, 3.4),
+    w("flares.", 3.5, 4),
+  ]
+  // An "uh" between the first two words, then silence between the next two.
+  const quiet = [
+    { start: 1.02, end: 1.2 },
+    { start: 1.55, end: 2 },
+    { start: 2.3, end: 3 },
+  ]
+  const sounds = speech.unheard(words, quiet)
+  assert.deepEqual(sounds, [{ after: "specifically", start: 1.2, end: 1.55 }])
+  const text = speech.describe(words, "assets/a.mp4", "x", sounds)
+  assert.match(text, /Sounds with no word/)
+  assert.match(text, /1\.20–1\.55 after “specifically”/)
+  assert.doesNotMatch(speech.describe(words, "a", "x"), /Sounds with no word/)
+  assert.deepEqual(speech.unheard(words.slice(2), quiet), [])
+})
 test("a pause is found under steady noise, and in silence", async (t) => {
   const dir = await fs.mkdtemp(join(tmpdir(), "speech-"))
   t.after(() => fs.rm(dir, { recursive: true, force: true }))

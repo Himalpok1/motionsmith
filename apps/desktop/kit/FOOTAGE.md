@@ -14,7 +14,7 @@ Never change the original files in `assets/`.
 ## Cutting
 
 - Work from words. Cut in the gap between words, leaving about 0.05s before the first word and 0.12s after the last.
-- When asked to tighten or clean up a talking video, remove false starts, repeats, filler words and pauses over 0.6s. `speech read` lists them with their times. Shorten a pause to about 0.2s instead of closing it. Keep the pauses that carry meaning, and a repeat that is meant, such as "very, very".
+- When asked to tighten or clean up a talking video, remove false starts, repeats, filler words and pauses over 0.6s. `speech read` lists them with their times. It also lists sounds with no word, which are often an “uh” the transcript missed: cut those too, unless one is a laugh or a reaction. Shorten a pause to about 0.2s instead of closing it. Keep the pauses that carry meaning, and a repeat that is meant, such as "very, very".
 - Write the list of source ranges you keep before you write any HTML. Work out each clip's start by adding up the lengths before it, with a small script, never in your head.
 - Hide a jump cut by changing the framing: go between 100% and 112% scale, or cover it with another shot or a graphic.
 - Let audio lead or trail a cut by 0.1 to 0.3s when you change subject.

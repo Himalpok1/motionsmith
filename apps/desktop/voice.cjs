@@ -213,6 +213,14 @@ function markedWords(text, { marks, rate, bytesPerFrame, duration }) {
     }))
 }
 
+// Some voices, and some versions of macOS, report few word times or none.
+// Undefined then, so the times are estimated instead of missing.
+function heard(text, marks) {
+  const words = markedWords(text, marks)
+  const said = text.split(/\s+/).filter((w) => /[\p{L}\p{N}]/u.test(w)).length
+  return words.length > said / 2 ? words : undefined
+}
+
 // Where the sound starts and stops, so words end at a pause and not after it.
 async function silences(file, signal) {
   const { notes } = await ffmpeg(
@@ -297,10 +305,8 @@ async function record(text, { voice, speed, file, store, signal }) {
         ? Math.min(length, last.start + 0.06)
         : length
     const from = gaps[0]?.start < 0.02 ? (gaps[0].end ?? 0) : 0
-    let words =
-      timed ??
-      (marks ? markedWords(script, marks) : estimateWords(script, from, end))
-    words = words
+    const marked = timed ?? (marks && heard(script, marks))
+    const words = (marked ?? estimateWords(script, from, end))
       .filter((w) => w.start < end)
       .map((w) => {
         const stop = Math.min(w.end, end)
@@ -315,7 +321,7 @@ async function record(text, { voice, speed, file, store, signal }) {
       ["-i", sound, "-t", String(end), "-c:a", "pcm_s16le", "-f", "wav", file],
       { signal }
     )
-    return { duration: round(end), words, exact: !!(timed ?? marks) }
+    return { duration: round(end), words, exact: !!marked }
   } finally {
     await Promise.all([raw, sound].map((f) => fs.rm(f, { force: true })))
   }
@@ -341,6 +347,7 @@ module.exports = {
   chooseVoice,
   estimateSeconds,
   estimateWords,
+  heard,
   markedWords,
   pace,
   record,

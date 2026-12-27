@@ -265,6 +265,27 @@ test("a page's words and colours are cleaned up for the brief", () => {
   assert.equal(site.closest(""), "Inter")
 })
 
+test("the empty sides of a wide page are left out", () => {
+  // 100 columns and 50 rows of white, with dark content between two columns.
+  const page = (from, to, rows = 50) => {
+    const pixels = Buffer.alloc(100 * 50 * 3, 255)
+    for (let y = 0; y < rows; y++)
+      pixels.fill(0, (y * 100 + from) * 3, (y * 100 + to) * 3)
+    return pixels
+  }
+  const near = (a, b) => assert.ok(Math.abs(a - b) < 1e-9, `${a} is not ${b}`)
+  near(site.column(page(15, 85), 100), 0.12)
+  near(site.column(page(15, 95), 100), 0.02)
+  near(site.column(page(40, 60), 100), 0.2)
+  near(site.column(page(0, 100), 100), 0)
+  near(site.column(page(1, 99), 100), 0)
+  near(site.column(page(0, 0), 100), 0)
+  // One thin line, such as a menu that reaches the edge, doesn't count.
+  const menu = page(15, 85)
+  menu.fill(0, (3 * 100 + 2) * 3, (3 * 100 + 98) * 3)
+  near(site.column(menu, 100), 0.12)
+})
+
 test("a site that can't be opened leaves nothing behind", async (t) => {
   const { dir, read } = await video(t)
   const before = await read()

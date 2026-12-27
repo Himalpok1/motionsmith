@@ -85,6 +85,11 @@ final class Recorder {
         )
       }
     }
+    // The word times can arrive just after the last of the sound.
+    let late = Date().addingTimeInterval(1.5)
+    while marks.isEmpty, problem == nil, Date() < late {
+      RunLoop.current.run(mode: .default, before: Date().addingTimeInterval(0.02))
+    }
     if let problem { throw problem }
     guard done, frames > 0 else { throw Failure("This voice didn’t say anything. Try another one.") }
     file = nil

@@ -304,6 +304,26 @@ function study(words, shortest = 0.5) {
     repeats: repeats(words),
   }
 }
+// The model sometimes leaves out an "uh" and shows a pause in its place. Find
+// the sounds between two words that no word covers.
+function unheard(words, quiet, shortest = 0.15) {
+  const found = []
+  words.slice(0, -1).forEach((word, i) => {
+    const next = words[i + 1]
+    if (next.start - word.end < shortest) return
+    let from = word.end
+    const inside = quiet.filter((q) => q.end > word.end && q.start < next.start)
+    for (const q of [...inside, { start: next.start, end: next.start }]) {
+      const to = Math.min(q.start, next.start)
+      // Next to a word, a short sound is the rest of that word.
+      const alone = from > word.end && to < next.start
+      if (to - from >= (alone ? shortest : 2 * shortest))
+        found.push({ after: word.text, start: round(from), end: round(to) })
+      from = Math.max(from, q.end)
+    }
+  })
+  return found
+}
 function lines(words) {
   const groups = []
   for (const word of words) {
@@ -319,7 +339,7 @@ function lines(words) {
   }
   return groups
 }
-function describe(words, path, saved) {
+function describe(words, path, saved, sounds = []) {
   const { pauses, fillers, repeats } = study(words)
   const t = (n) => n.toFixed(2)
   const list = (title, items, line) =>
@@ -345,6 +365,13 @@ function describe(words, path, saved) {
       fillers,
       (w) => `${t(w.start)}–${t(w.end)} “${w.text}”`
     ),
+    ...(sounds.length
+      ? list(
+          "Sounds with no word, often an “uh” the transcript left out, or a breath or a laugh. The pauses above can contain them. Cut them when you remove filler words",
+          sounds,
+          (s) => `${t(s.start)}–${t(s.end)} after “${s.after}”`
+        )
+      : []),
     ...list(
       "Said twice in a row. Keep the last one, unless it is meant",
       repeats,
@@ -370,7 +397,14 @@ async function read(dir, media, { signal, again } = {}) {
     words = await listen(file, { signal })
     await atomic(join(root, saved), words)
   }
-  return describe(words, path, saved)
+  // Shorter silences than between words: an "uh" sits close to both of them.
+  // The words are worth having even when the sound can't be measured.
+  const levels = await loudness(file, signal).catch((error) => {
+    if (signal?.aborted) throw error
+    return []
+  })
+  const sounds = levels.length ? unheard(words, silences(levels, 0.05)) : []
+  return describe(words, path, saved, sounds)
 }
 
 const usage = `speech read CLIP [--video FOLDER] [--again]
@@ -404,6 +438,7 @@ module.exports = {
   silences,
   study,
   transcript,
+  unheard,
 }
 if (require.main === module)
   command(process.argv.slice(2)).then(console.log, (error) => {

@@ -105,6 +105,40 @@ async function background(picture) {
       .join("")
   )
 }
+// Most pages keep their content in a middle column, and the capture is wide.
+// Leave out the empty sides, so the words are large enough to read in a video.
+// The start and end of what isn't empty, as a share of the width.
+function column(pixels, width) {
+  const height = Math.floor(pixels.length / 3 / width)
+  const busy = Array(width).fill(0)
+  for (let y = 0; y < height; y++) {
+    const row = y * width * 3
+    for (let x = 0; x < width; x++)
+      if (
+        [0, 1, 2].some(
+          (n) => Math.abs(pixels[row + x * 3 + n] - pixels[row + n]) > 20
+        )
+      )
+        busy[x]++
+  }
+  // A menu or a badge may reach into the sides. A picture there may not.
+  const used = busy.map((count) => count > height * 0.02)
+  const first = used.indexOf(true)
+  if (first < 0) return 0
+  // Trim both sides alike, keep some air, and never cut more than a fifth.
+  const side = Math.min(first, width - 1 - used.lastIndexOf(true)) / width
+  return Math.max(0, Math.min(0.2, side - 0.03))
+}
+async function margin(picture) {
+  const { stdout } = await ffmpeg(
+    ["-i", picture, "-vf"].concat(
+      "crop=iw:min(ih\\,8000):0:0,scale=192:-2:flags=area",
+      ["-f", "rawvideo", "-pix_fmt", "rgb24", "-"]
+    ),
+    { encoding: "buffer" }
+  )
+  return column(stdout, 192)
+}
 function palette(bg, stats) {
   const colors = stats
     .filter((c) => /^#[0-9a-f]{6}$/i.test(c.hex))
@@ -243,9 +277,10 @@ async function capture(dir, url, { signal } = {}) {
     const ready = join(temp, "site")
     await fs.mkdir(ready)
     // One tall picture for BrowserScroll, and one of each screen.
+    const side = await margin(join(shots, "full-page.png"))
     await ffmpeg(
       ["-i", join(shots, "full-page.png"), "-frames:v", "1", "-vf"].concat([
-        "crop=iw:min(ih\\,8000):0:0",
+        `crop=iw*${1 - 2 * side}:min(ih\\,8000):iw*${side}:0`,
         "-q:v",
         "3",
         join(ready, "page.jpg"),
@@ -395,7 +430,17 @@ async function command(args) {
   return summary(await capture(resolve(rest[1] || "."), url))
 }
 
-module.exports = { address, capture, closest, command, palette, summary, words }
+module.exports = {
+  address,
+  capture,
+  closest,
+  column,
+  command,
+  margin,
+  palette,
+  summary,
+  words,
+}
 if (require.main === module)
   command(process.argv.slice(2)).then(console.log, (error) => {
     console.error(error.message)
