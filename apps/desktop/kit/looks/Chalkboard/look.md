@@ -1,5 +1,6 @@
 title: Chalkboard
 summary: A lesson drawn by hand, one idea at a time
+try: Explain in 20 seconds why we have seasons: the Earth is tilted, so each half gets more direct sunlight for part of the year.
 
 A good teacher at a board. The drawing appears while the point is being made.
 Colour: board #27382f with faint smudges, chalk white #f4f1e6, and up to three pastel chalks such as #8fd3ff, #ff9fb0 and #ffe27a. Each colour stands for one thing and keeps that meaning in the words and the drawing.

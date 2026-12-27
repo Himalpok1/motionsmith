@@ -1,5 +1,6 @@
 title: Phosphor terminal
 summary: Green screen type, scanlines, exact timing
+try: Make a 12 second start-up screen for a space probe that checks its systems one by one and ends with Hello, Earth.
 
 An old monochrome terminal. One phosphor colour on black and nothing else.
 Colour: background #020a05, text #58ff9b, dim text at 45 percent. Amber #ffb84d is a fine alternative, never both.

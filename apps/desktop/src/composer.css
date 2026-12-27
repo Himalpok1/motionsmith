@@ -427,6 +427,13 @@ button.send-mode:is(:hover, :focus-visible) {
   color: var(--ink);
   background: light-dark(#ffffff95, #ffffff0d);
 }
+.formats .example {
+  background: none;
+}
+.formats .example:disabled {
+  opacity: 0.45;
+  pointer-events: none;
+}
 .formats button[aria-pressed="true"] {
   color: var(--ink);
   background: var(--pressed);

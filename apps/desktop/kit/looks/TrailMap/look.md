@@ -1,5 +1,6 @@
 title: Trail map
 summary: A route that draws itself across the land
+try: Show a three-day walk across made-up land in 15 seconds: Harbour, Pine ridge, Old lighthouse.
 
 A hiking map that comes alive. For journeys, places, history and anything that goes from here to there.
 Land: one height function painted once onto a canvas: a tint for each band of height, thin contour lines with every fourth one heavier, and soft light from the upper left. Paint it larger than the frame, so the camera has room.

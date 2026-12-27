@@ -1,5 +1,6 @@
 title: Kinetic bold
 summary: Full-frame words that hit on the beat
+try: Make an 8 second clip with the words: Stop waiting. Start small. Start today.
 
 Type is the only actor. One to three words on screen at a time, each filling the frame.
 Colour: two flat colours per beat, swapped on every hit. Pick a set of four that work together, such as #0a0a0a, #f6ff4a, #ff4ecd and #ffffff.

@@ -88,6 +88,8 @@ export type Style = {
   needs?: string
   start?: string
   storyboard?: boolean
+  // A whole message to try a look with.
+  example?: string
   // A ready-made effect for footage, not a look for the whole video.
   effect?: boolean
   // A ready-made scene for motion graphics.
@@ -116,6 +118,13 @@ export const formatOf = (a: Pick<Asset, "style" | "styleId" | "name">) =>
   a.style && !a.styleId
     ? samples.find((s) => s.format && s.name === a.name)
     : undefined
+
+// The look whose example fills a message, while its words are untouched.
+export const exampleOf = ({ text, assets }: Message) => {
+  const first = assets.find((a) => a.style && !a.styleId)
+  const look = first && samples.find((s) => s.example && s.name === first.name)
+  return look && text === label(first) + " " + look.example ? look : undefined
+}
 
 export const builtinKind = (
   s: Pick<Style, "builtin" | "format" | "effect" | "shot">
@@ -692,6 +701,21 @@ export function createPrompt(
     view.dispatch(tr.scrollIntoView())
     if (!chosen) events.activate(item.id)
   }
+  // Fill an empty message with a look and something to make with it.
+  function example(item: Asset) {
+    close()
+    const { doc } = view.state
+    const text = samples.find((s) => s.name === item.name)?.example
+    if (!text || (doc.textContent.trim() && !exampleOf(message(doc)))) return
+    const tr = closeHistory(view.state.tr).replaceWith(0, doc.content.size, [
+      schema.nodes.asset.create({ item }),
+      schema.text(" " + text),
+    ])
+    tr.setSelection(TextSelection.atEnd(tr.doc))
+    view.focus()
+    view.dispatch(tr.scrollIntoView())
+    events.activate(item.id)
+  }
   function choose(index: number, source = menu) {
     const option = source?.options[index]
     if (!source || !option) return
@@ -966,6 +990,7 @@ export function createPrompt(
     choose,
     insert,
     format,
+    example,
     // Put a sent message back in front of the current draft.
     load(m: Message) {
       if (busy) return

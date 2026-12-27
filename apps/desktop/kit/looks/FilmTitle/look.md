@@ -1,5 +1,6 @@
 title: Film title
 summary: Wide, slow and lit from behind
+try: Make a 12 second opening title for a film called The Last Ferry, set in a foggy harbour before sunrise.
 
 The opening titles of a feature film. One landscape or object, one line of type, and time.
 Frame: a 2.39:1 picture between black bars (138px at the top and bottom of 1920 by 1080). In a vertical video, leave the bars out and use the height for sky.

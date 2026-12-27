@@ -1,5 +1,6 @@
 title: Neon wire
 summary: Glowing lines drawing themselves in the dark
+try: Make a 10 second sign for a late-night noodle bar: a steaming bowl draws itself, then the words Open till 2.
 
 Glass tube signs on a near-black wall. Shapes are strokes only, never filled.
 Colour: background #07060d with a faint violet wall glow. Two tube colours per scene, such as hot pink #ff3d8b and cyan #35e6ff. White-hot cores.

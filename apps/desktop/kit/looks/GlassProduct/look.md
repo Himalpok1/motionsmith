@@ -1,5 +1,6 @@
 title: Glass product
 summary: Calm product film with light and depth
+try: Make a 12 second clip for a habit app that asks one question a day: Did you go outside? Show the question, a tap on Yes and a week filling up.
 
 A quiet launch film for software. The interface floats in soft coloured light.
 Colour: a slow gradient of three related hues, for example #1b1440, #5b3df5 and #ff8a5c, kept dark enough for white text.

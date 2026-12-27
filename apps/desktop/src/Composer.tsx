@@ -41,6 +41,7 @@ import {
   isMedia,
   assetType,
   builtinKind,
+  exampleOf,
   formatOf,
   samples,
   scopeIcons,
@@ -48,6 +49,7 @@ import {
   type Asset,
   type Suggestion,
   type Message,
+  type Style,
 } from "./prompt"
 import { showQuote } from "./ChatSelection"
 import { WebLink } from "./WebLink"
@@ -870,6 +872,19 @@ export function Composer({
     editor.current?.view.focus()
   }
   const formats = compact ? [] : samples.filter((s) => s.format)
+  const examples = compact ? [] : samples.filter((s) => s.example)
+  const shown = exampleOf(message)
+  // Go through every look before one comes back.
+  const upcoming = useRef<Style[]>([])
+  function tryExample() {
+    if (!upcoming.current.length)
+      upcoming.current = examples
+        .filter((s) => s !== shown)
+        .map((s) => ({ s, order: Math.random() }))
+        .sort((a, b) => a.order - b.order)
+        .map(({ s }) => s)
+    editor.current!.example(token(upcoming.current.pop()!))
+  }
   const format = assets.map(formatOf).find((s) => !!s)
   const onSend = useEffectEvent(async (m: Message, alternate: boolean) => {
     if (waiting || pending) return false
@@ -1348,7 +1363,7 @@ export function Composer({
         )}
       </div>
       {formats.length > 0 && (
-        <div className="formats" role="group" aria-label="Video formats">
+        <div className="formats" role="group" aria-label="Ways to start">
           {formats.map((s) => (
             <button
               key={s.name}
@@ -1360,6 +1375,17 @@ export function Composer({
               {s.displayName}
             </button>
           ))}
+          {examples.length > 1 && (
+            <button
+              className="example"
+              disabled={!!text.trim() && !shown}
+              title="Fill in a look and a prompt that shows what it can do"
+              data-command="Try an example prompt"
+              onClick={tryExample}
+            >
+              {shown ? "Another example" : "Try an example"}
+            </button>
+          )}
         </div>
       )}
       <div className="bins" id={listId + "-bins"} hidden={!targetsVisible}>

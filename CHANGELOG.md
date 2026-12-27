@@ -3,6 +3,9 @@
 ## Unreleased
 
 - **Nine more looks.** Isometric, Chalkboard, Comic pop, Fine serif, Pixel quest, Film title, Liquid chrome, Stitch and Trail map make 20 in all. Each has a moving preview and an example that agents can read.
+- **Example prompts.** Try an example on the New video page fills in a look and a prompt that shows what it can do. Press it again for another. Every look has one.
+- **Better vertical videos.** Agents keep words clear of the buttons and captions that TikTok, Reels and Shorts put over a video.
+- **Easier to read.** Riso print, Glass product and Soft clay have stronger colours behind and in their text.
 - **Video formats.** Four recipes for a whole video, on the New video page, in Styles or with `#`: a product promo from a website, a narrated explainer, B-roll for a talking video, and clips cut to a song. Agents can save a page’s real screenshots, logo, colours and words, and find the beats and loud parts of a song so that every cut lands on one.
 - **Shot library.** Build a video from 30 ready-made scenes in Styles or with `#`: titles, charts, steps, timelines, phone and browser screens, chats, transitions and an end card. Shots share one set of colours and a font, follow each other on the timeline, and work in wide and vertical videos.
 - **One installed copy.** `bun run install:mac` builds the app and replaces the copy in Applications.

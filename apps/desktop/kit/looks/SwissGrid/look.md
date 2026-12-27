@@ -1,5 +1,6 @@
 title: Swiss grid
 summary: Strict columns, huge grotesque type, one red
+try: Make a 12 second film about empty space with three lines: Leave room. Say one thing. Stop.
 
 International typographic style. Build every frame on a visible 12 column grid with 120px margins.
 Colour: off-white #f3efe6, near-black #111, one signal red #e63322. Never add a second accent.

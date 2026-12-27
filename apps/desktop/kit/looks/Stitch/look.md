@@ -1,5 +1,6 @@
 title: Stitch
 summary: Embroidery that sews itself onto cloth
+try: Make a 12 second birthday card where a garden grows stitch by stitch around the words Happy birthday, Nana.
 
 Everything is thread on fabric, made while you watch. Warm, patient and handmade.
 Colour: one cloth colour such as #c4573a and four or five thread colours, for example #f3dfb8, #f7b733, #2f6e5f and #22304f. Use two close tones of a thread side by side to give a shape volume.

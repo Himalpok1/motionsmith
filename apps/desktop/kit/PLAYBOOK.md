@@ -13,6 +13,7 @@ Write `edit/plan.md` with:
 Rules for the plan:
 
 - Default to 1920 × 1080 unless the user or the video says otherwise. Use 1080 × 1920 for vertical.
+- TikTok, Reels and Shorts cover the edges of a vertical video with their own buttons and captions. Keep every word between 288 and 1248px down and 120 and 888px across, and left of 780px from 840px down. Pictures and backgrounds still fill the whole frame.
 - One idea per shot. Shots last 1.5 to 4 seconds. Give text at least 0.3 seconds per word on screen, and no less than 1 second.
 - Each shot needs a different composition from the one before it: change scale, side, density or colour. If one diagram stays for the whole video, move in on the part each step is about, then pull back out.
 - Something visible happens at least once a second until the final hold. If a shot has nothing left to do, shorten it.
@@ -250,6 +251,10 @@ tl.add(
 For hard steps, take `steps` from `anime` and pass the function: `ease: steps(8)`. The same goes for `cubicBezier`. Written as text, `"steps(8)"` is ignored and the move turns smooth.
 
 Give a text mask `padding: 0.08em 0.12em; margin: -0.08em -0.12em`. Tight letter spacing makes the box narrower than the letters, so without it the last letter loses its right edge.
+
+Repeat small marks such as dots, stitches, stars or bricks with an SVG `<pattern>`, a CSS gradient or a canvas. Thousands of separate elements make the check take minutes instead of seconds. Keep a video under about 1,500 elements.
+
+Give a word its shadow or offset colour with `filter: drop-shadow(…)` or `text-shadow`. A second copy of the word is reported as text that overlaps.
 
 ### 3D and point clouds
 

@@ -1,5 +1,6 @@
 title: Liquid chrome
 summary: Molten metal over huge flat type
+try: Make an 8 second poster for a club night called Mercury. Friday, doors at 10.
 
 A blob of mirror-bright metal swims in front of a poster. Loud, glossy and a little strange.
 Colour: one saturated flat background such as #ff4fa3, near-black type #16040f and silver. The metal picks up the background in its lower half. No second bright colour.

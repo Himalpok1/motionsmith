@@ -1,5 +1,6 @@
 title: Data ink
 summary: Editorial charts that make one point
+try: Make a 12 second chart of the three highest mountains: Everest 8,849 m, K2 8,611 m, Kangchenjunga 8,586 m. The point is how close second and third are.
 
 A chart from a careful newspaper graphics desk. The chart makes one point, and the headline states that point in words.
 Colour: white or #faf7f0 paper, ink #1c1c1c, greys for context, one accent #d9480f only for the data that matters.

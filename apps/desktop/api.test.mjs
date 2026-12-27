@@ -540,8 +540,12 @@ test("every built-in look has direction, an example and a preview", async () => 
   const all = await looksModule.looks()
   assert.equal(all.length, 20)
   assert.equal(new Set(all.map((look) => look.displayName)).size, 20)
+  assert.equal(new Set(all.map((look) => look.example)).size, 20)
   for (const look of all) {
     assert.ok(look.summary && look.displayName && look.detail.length > 400)
+    // The prompt that "Try an example" fills in. It says how long to make it.
+    assert.match(look.example, /\b\d+ seconds?\b/)
+    assert.ok(look.example.length < 200 && !look.detail.includes("try:"))
     for (const file of ["preview.mp4", "preview.webp"])
       await fs.access(looksModule.lookFile(`/${look.name}/${file}`))
     const example = await fs.readFile(

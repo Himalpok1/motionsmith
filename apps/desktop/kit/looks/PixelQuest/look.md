@@ -1,5 +1,6 @@
 title: Pixel quest
 summary: A tiny game where every goal is a level
+try: Turn a morning into a 15 second game with three levels: get out of bed, make coffee, catch the bus.
 
 A small side-scrolling game about the subject. Progress is something you can watch being collected.
 Grid: draw everything on one 160 by 90 grid (90 by 160 for vertical) and show it enlarged with shape-rendering: crispEdges. Never mix pixel sizes, rotate a sprite or place one between two pixels.

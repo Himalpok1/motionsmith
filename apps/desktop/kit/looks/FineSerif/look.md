@@ -1,5 +1,6 @@
 title: Fine serif
 summary: Quiet luxury with large, elegant type
+try: Make a 15 second film for a small pottery studio with three lines: Thrown by hand. Fired twice. Made to be used.
 
 An expensive magazine page that moves slowly. It says little and leaves room.
 Colour: one deep ground such as #3c0f1c, one pale skin or stone tone such as #f3ddd0 for type, and one small accent at most. No pure black or white.
