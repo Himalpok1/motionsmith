@@ -11,7 +11,7 @@ An open source Mac app for making motion graphics and editing footage by describ
 - **Pick a format.** Ten recipes for whole videos. Turn a website into a promo, explain a topic with a narrator, add B-roll to a talking video, or cut your clips to a song with every change on a beat.
 - **Use ready-made shots.** 42 scenes, from titles and charts to phone screens and end cards, take your words, colours and font.
 - **Add effects to footage.** 16 effects find you in the shot, put words behind you and keep graphics off your face.
-- **Use it from an iPhone.** Pair the companion app and make, change and share videos while your Mac does the work.
+- **Use it from an iPhone.** Pair the companion app and make, change and share videos while your Mac does the work. The companion app isn’t publicly available yet.
 - **Keep your files.** Projects, footage and drafts are folders on your Mac.
 
 ![Four frames: a heat pump diagram, a paper-cut explainer of liquid turning to gas, a bar chart and a stack of 3D toy blocks](docs/examples.jpg)
