@@ -10,6 +10,7 @@ Motionsmith is not affiliated with or endorsed by Chop or its author. The Chop n
 
 - New name, icon, bundle ID and library folder.
 - Added local and custom API providers, with their own agent loop and tools.
+- Added storyboards and voiceovers in `apps/desktop/storyboard.cjs`, `voice.cjs` and `native/Speak.swift`. They use the voices built into macOS, which Apple licenses for personal, non-commercial use, or Kokoro through `kokoro.cjs`. No voices are included.
 - Added 16 effects for footage in `apps/desktop/kit/lib/effects.js` and a person finder in `apps/desktop/native/Subject.swift`. Both are original work.
 - Added the studio kit in `apps/desktop/kit`: a playbook, a footage guide, 11 looks with examples, animation and 3D helpers, sound effects and fonts.
 - Agents ask before risky commands by default. Chop gives them full access.
@@ -26,7 +27,11 @@ Motionsmith is not affiliated with or endorsed by Chop or its author. The Chop n
 | [Spark](https://github.com/sparkjsdev/spark) | Gaussian splats in the studio kit | MIT, `kit/lib/LICENSE-spark.txt` |
 | [motion-graphics](https://github.com/Barty-Bart/motion-graphics) by Barty-Bart | The sound effect collection | MIT. The sounds are CC0, `kit/sfx/LICENSES.md` |
 | Fonts from [Fontsource](https://github.com/fontsource/font-files) | Text in the preview | OFL-1.1, `kit/fonts/LICENSES.md` |
+| [ONNX Runtime](https://github.com/microsoft/onnxruntime) | Running the Kokoro voice model | MIT |
+| [phonemizer.js](https://github.com/xenova/phonemizer.js) | Turning words into sounds for Kokoro | Apache-2.0. Contains [eSpeak NG](https://github.com/espeak-ng/espeak-ng), GPL-3.0-or-later |
 | [AI SDK](https://github.com/vercel/ai) | Talking to API providers | Apache-2.0 |
+
+The app offers to download [Kokoro-82M](https://huggingface.co/hexgrad/Kokoro-82M) (Apache-2.0) in the files that [kokoro-onnx](https://github.com/thewh1teagle/kokoro-onnx) (MIT) publishes. It is not part of the app.
 
 Other dependencies keep the licences in their own packages. The packaged Mac app also includes FFmpeg, x264, whisper.cpp, yt-dlp and Python, with their sources and licences in `Contents/Resources/app/media`.
 

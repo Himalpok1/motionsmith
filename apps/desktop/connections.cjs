@@ -537,6 +537,54 @@ function createConnections({ dir, vault }) {
         const index = all.findIndex((item) => item.id === id)
         if (index !== -1) all.splice(index, 1)
       }),
+    // The voices a speech model offers. Main process only, like resolve.
+    async speechVoices(ref) {
+      const { connection, secrets } = await this.resolve(ref)
+      const data = await getJSON(connection.baseURL + "/audio/voices", {
+        headers: requestHeaders(connection, secrets),
+        timeout: 2500,
+      }).catch(() => null)
+      const names = (Array.isArray(data) ? data : (data?.voices ?? []))
+        .map((v) => String(v?.id ?? v?.name ?? v))
+        .filter((name) => /^[^\x00-\x1f\x7f#]{1,80}$/.test(name))
+      return names.length
+        ? names.slice(0, 100)
+        : ["alloy", "ash", "coral", "echo", "nova", "sage"]
+    },
+    // Read text aloud with a speech model. Returns the sound file.
+    async speech(ref, { voice, text, speed, signal }) {
+      const { connection, secrets, model } = await this.resolve(ref)
+      try {
+        const timeout = AbortSignal.timeout(180000)
+        const response = await safeFetch(connection.baseURL + "/audio/speech", {
+          method: "POST",
+          headers: {
+            ...requestHeaders(connection, secrets),
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            model: model.id,
+            voice,
+            input: text,
+            speed,
+            response_format: "wav",
+          }),
+          signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
+        })
+        if (!response.ok) {
+          await response.body?.cancel()
+          throw Object.assign(Error("HTTP " + response.status), {
+            status: response.status,
+          })
+        }
+        const sound = Buffer.from(await response.arrayBuffer())
+        if (sound.length < 100 || sound.length > 200 * 1024 * 1024)
+          throw Error("The server sent no sound.")
+        return sound
+      } catch (error) {
+        throw Error(explain(error, connection.baseURL), { cause: error })
+      }
+    },
     // Main process only. Never expose this over IPC.
     async resolve(ref) {
       const match = modelRef.exec(ref || "")

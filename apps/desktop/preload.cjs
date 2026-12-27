@@ -74,6 +74,34 @@ contextBridge.exposeInMainWorld("chop", {
     }
   },
   stopSpeech: (id) => ipcRenderer.invoke("chop:stopSpeech", id),
+  voices: () => ipcRenderer.invoke("chop:voices"),
+  downloadVoices: async (progress) => {
+    const update = (_, percent) => progress(percent)
+    ipcRenderer.on("chop:voiceDownload", update)
+    try {
+      return await ipcRenderer.invoke("chop:downloadVoices")
+    } finally {
+      ipcRenderer.removeListener("chop:voiceDownload", update)
+    }
+  },
+  stopVoiceDownload: () => ipcRenderer.invoke("chop:stopVoiceDownload"),
+  voiceSettings: () => ipcRenderer.invoke("chop:voiceSettings"),
+  voiceSample: (voice, speed, text) =>
+    ipcRenderer.invoke("chop:voiceSample", voice, speed, text),
+  storyboard: (id) => ipcRenderer.invoke("chop:storyboard", id),
+  saveStoryboard: (id, board, base) =>
+    ipcRenderer.invoke("chop:saveStoryboard", id, board, base),
+  recordStoryboard: async (id, key, progress) => {
+    const update = (_, video, done, total) => {
+      if (video === id) progress?.(done, total)
+    }
+    ipcRenderer.on("chop:voiceProgress", update)
+    try {
+      return await ipcRenderer.invoke("chop:recordStoryboard", id, key)
+    } finally {
+      ipcRenderer.removeListener("chop:voiceProgress", update)
+    }
+  },
   variation: (id) => ipcRenderer.invoke("chop:variation", id),
   lastExport: (id, action) => ipcRenderer.invoke("chop:lastExport", id, action),
   authStatus: (agent) => ipcRenderer.invoke("chop:authStatus", agent),

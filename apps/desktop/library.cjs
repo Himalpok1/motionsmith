@@ -4,6 +4,7 @@ const { randomUUID, randomBytes, subtle } = require("node:crypto")
 const fs = require("node:fs/promises")
 const { join, dirname, basename } = require("node:path")
 const { pathToFileURL } = require("node:url")
+const { tmpdir } = require("node:os")
 const { Projects, atomic, mediaName, videoAssets } = require("./projects.cjs")
 
 protocol.registerSchemesAsPrivileged([
@@ -290,6 +291,103 @@ function register(testing) {
     }
   })
   handle("stopSpeech", (id) => speech.get(id)?.abort())
+  const board = require("./storyboard.cjs")
+  const voiceStore = () => require("./connections.cjs").connections()
+  function boardFolder(id, change) {
+    const record = library.records.get(id)
+    if (!record) throw Error("Unavailable video.")
+    if (change && (jobs.has(id) || speech.has(id)))
+      throw Error("Wait for this video to finish.")
+    return record.dir
+  }
+  handle("storyboard", (id) => board.status(boardFolder(id)))
+  handle("saveStoryboard", (id, input, base) =>
+    board.save(boardFolder(id, true), input, base)
+  )
+  // The free, more natural voices are installed in System Settings.
+  handle(
+    "voiceSettings",
+    async () =>
+      testing ||
+      shell.openExternal(
+        "x-apple.systempreferences:com.apple.Accessibility-Settings.extension?SpokenContent"
+      )
+  )
+  handle("voices", () => require("./voice.cjs").voices(voiceStore()), true)
+  let voiceDownload
+  app.on("will-quit", () => voiceDownload?.abort())
+  handle("stopVoiceDownload", () => voiceDownload?.abort())
+  // Resolves to false when the user stops it.
+  ipcMain.handle("chop:downloadVoices", async (event) => {
+    if (event.senderFrame !== event.sender.mainFrame || voiceDownload)
+      throw Error("Unauthorized")
+    voiceDownload = new AbortController()
+    const { signal } = voiceDownload
+    let shown = -1
+    try {
+      await require("./kokoro.cjs").install({
+        signal,
+        // A test that forgets to replace this must not download anything.
+        ...(testing && { from: "http://127.0.0.1:9/" }),
+        progress: (done, total) => {
+          const percent = Math.floor((done / total) * 100)
+          if (percent === shown || event.sender.isDestroyed()) return
+          event.sender.send("chop:voiceDownload", (shown = percent))
+        },
+      })
+      return true
+    } catch (error) {
+      if (signal.aborted) return false
+      throw error.cause
+        ? Error("The voices could not be downloaded. Check your connection.")
+        : error
+    } finally {
+      voiceDownload = undefined
+    }
+  })
+  // Play one line before recording everything. Nothing is kept.
+  handle(
+    "voiceSample",
+    async (name, speed, text) => {
+      const { chooseVoice, record } = require("./voice.cjs")
+      const store = voiceStore()
+      const file = join(tmpdir(), "motionsmith-sample-" + randomUUID())
+      try {
+        const voice = await chooseVoice(name, store)
+        await record(text, { voice, speed, file, store })
+        return new Uint8Array(await fs.readFile(file)).buffer
+      } finally {
+        await fs.rm(file, { force: true })
+      }
+    },
+    true
+  )
+  ipcMain.handle("chop:recordStoryboard", async (event, id, key) => {
+    if (event.senderFrame !== event.sender.mainFrame)
+      throw Error("Unauthorized")
+    const dir = boardFolder(id, true)
+    const controller = new AbortController()
+    speech.set(id, controller)
+    try {
+      // Record exactly what the user approved.
+      if ((await board.status(dir))?.key !== key)
+        throw Error("The storyboard changed. Look at it again.")
+      await board.make(dir, {
+        store: voiceStore(),
+        signal: controller.signal,
+        progress: (done, total) => {
+          if (!event.sender.isDestroyed())
+            event.sender.send("chop:voiceProgress", id, done, total)
+        },
+      })
+      return await board.status(dir)
+    } catch (error) {
+      if (controller.signal.aborted) return null
+      throw error
+    } finally {
+      speech.delete(id)
+    }
+  })
   handle("variation", (id) => {
     if (jobs.has(id)) throw Error("Wait for this cut to finish.")
     return require("./variations.cjs").variation(library, id)

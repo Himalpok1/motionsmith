@@ -7,6 +7,7 @@ An open source Mac app for making motion graphics and editing footage by describ
 - **Start from a prompt.** Ask for a title, an explainer, a chart or a 3D scene. No footage needed.
 - **Start from footage.** Cut, caption and add graphics to your own video, then adjust it in a timeline.
 - **Pick a look.** Type `#` to use one of 11 motion looks, or save your own.
+- **Start with a storyboard.** Approve the script and scenes, pick a voice, and the graphics land on the words. Kokoro’s 28 English voices run on your Mac for free, and you can publish what they read.
 - **Add effects to footage.** 16 effects find you in the shot, put words behind you and keep graphics off your face.
 - **Keep your files.** Projects, footage and drafts are folders on your Mac.
 

@@ -1,7 +1,8 @@
 import test from "node:test"
 import assert from "node:assert/strict"
 import { createServer } from "node:http"
-import { promises as fs } from "node:fs"
+import { existsSync, promises as fs } from "node:fs"
+import { createHash } from "node:crypto"
 import { join } from "node:path"
 import { tmpdir } from "node:os"
 import connectionsModule from "./connections.cjs"
@@ -9,6 +10,9 @@ import providers from "./providers.cjs"
 import environment from "./cli-env.cjs"
 import looksModule from "./looks.cjs"
 import effectsModule from "./effects.cjs"
+import storyboards from "./storyboard.cjs"
+import voice from "./voice.cjs"
+import kokoro from "./kokoro.cjs"
 
 const { createConnections, normalizeURL, isLocal } = connectionsModule
 const vault = {
@@ -637,3 +641,349 @@ test("effects explain what is wrong and leave the cut alone", async (t) => {
     /no footage at that time/
   )
 })
+
+// Tests give the same result whether or not this Mac has Kokoro.
+const downloaded = kokoro.folder()
+process.env.MOTIONSMITH_VOICES = join(tmpdir(), "no-kokoro-here")
+
+// Recording is tested only where the Mac has its voices and helper.
+const board = {
+  title: "Test",
+  voice: "Samantha",
+  scenes: [
+    { id: "Hook!", say: "Your coffee is cooling — fast.", show: "Cup" },
+    { id: "beat", show: "A lid", seconds: 2 },
+    { id: "hook", narration: "Put a lid on it.", visual: "Lid" },
+  ],
+}
+async function boardFolder(t, data = board) {
+  const dir = await fs.mkdtemp(join(tmpdir(), "storyboard-"))
+  t.after(() => fs.rm(dir, { recursive: true, force: true }))
+  await fs.mkdir(join(dir, "edit"))
+  await fs.writeFile(
+    join(dir, "edit/storyboard.json"),
+    typeof data === "string" ? data : JSON.stringify(data)
+  )
+  return dir
+}
+
+test("a storyboard is read whatever small differences it has", async (t) => {
+  const {
+    board: read,
+    approved,
+    seconds,
+    duration,
+  } = await storyboards.status(await boardFolder(t))
+  assert.deepEqual(
+    read.scenes.map((s) => [s.id, s.say, s.show, s.seconds]),
+    [
+      ["hook", "Your coffee is cooling — fast.", "Cup", undefined],
+      ["beat", "", "A lid", 2],
+      ["hook-2", "Put a lid on it.", "Lid", undefined],
+    ]
+  )
+  assert.equal(approved, false)
+  assert.equal(seconds[1], 2)
+  assert.ok(Math.abs(seconds.reduce((a, b) => a + b) - duration) < 0.02)
+  // A file that is missing or half written is not an error in the chat.
+  assert.equal(await storyboards.status(await boardFolder(t, '{"sce')), null)
+  assert.equal(await storyboards.status(tmpdir()), null)
+  assert.deepEqual(
+    [{ size: "9:16" }, { size: "1080x1350" }, { size: "0x0" }].map((d) => {
+      const { width, height } = storyboards.clean({ ...d, scenes: [] })
+      return [width, height]
+    }),
+    [
+      [1080, 1920],
+      [1080, 1350],
+      [1920, 1080],
+    ]
+  )
+})
+
+test("an edit never overwrites a newer storyboard", async (t) => {
+  const dir = await boardFolder(t)
+  const first = await storyboards.status(dir)
+  const next = await storyboards.save(
+    dir,
+    { ...first.board, title: "Mine" },
+    first.key
+  )
+  assert.equal(next.board.title, "Mine")
+  await assert.rejects(
+    storyboards.save(dir, { ...first.board, title: "Late" }, first.key),
+    /changed while/
+  )
+  assert.equal((await storyboards.status(dir)).board.title, "Mine")
+})
+
+test("a silent storyboard still times its words", async (t) => {
+  const dir = await boardFolder(t, { ...board, voice: "none" })
+  const made = await storyboards.make(dir)
+  assert.equal(made.audio.length, 0)
+  assert.equal(made.wordTimes, "estimated")
+  assert.equal(made.scenes[1].start, made.scenes[0].duration)
+  assert.equal((await storyboards.status(dir)).approved, true)
+})
+
+test("word times follow the spelling in the script", () => {
+  const marks = [
+    { at: 0, length: 5, offset: 0 },
+    { at: 6, length: 1, offset: 48000 },
+    { at: 8, length: 2, offset: 96000 },
+    { at: 13, length: 3, offset: 192000 },
+  ]
+  assert.deepEqual(
+    voice.markedWords("Ready 9:30 — now!", {
+      marks,
+      rate: 24000,
+      bytesPerFrame: 4,
+      duration: 2.5,
+    }),
+    [
+      { text: "Ready", start: 0, end: 0.5 },
+      { text: "9:30", start: 0.5, end: 2 },
+      { text: "now!", start: 2, end: 2.5 },
+    ]
+  )
+  const words = voice.estimateWords("One, two. Three", 1, 3)
+  assert.equal(words[0].start, 1)
+  assert.equal(words[2].end, 3)
+  assert.ok(words[1].start > words[0].end)
+})
+
+test(
+  "each line is recorded once and approval follows the text",
+  {
+    skip:
+      process.platform !== "darwin" ||
+      !existsSync(join(import.meta.dirname, "dist/speak")),
+  },
+  async (t) => {
+    const dir = await boardFolder(t)
+    const made = await storyboards.make(dir)
+    assert.equal(made.wordTimes, "exact")
+    assert.equal(made.audio.length, 2)
+    const [first, beat, last] = made.scenes
+    assert.equal(first.voice.start, 0.3)
+    assert.deepEqual(
+      first.words.map((w) => w[0]),
+      ["Your", "coffee", "is", "cooling", "fast."]
+    )
+    assert.ok(first.words.at(-1)[2] <= first.duration)
+    assert.equal(beat.duration, 2)
+    assert.ok(last.words[0][1] >= last.voice.start)
+    const state = await storyboards.status(dir)
+    assert.equal(state.approved, true)
+    assert.equal(state.duration, made.duration)
+    const files = async () => (await fs.readdir(join(dir, "edit/voice"))).sort()
+    const before = await files()
+    const changed = structuredClone(state.board)
+    changed.scenes[0].say = "Your tea is cooling."
+    const saved = await storyboards.save(dir, changed, state.key)
+    assert.equal(saved.approved, false)
+    await storyboards.make(dir)
+    // The old line stays, so undoing the cut still finds its sound.
+    assert.equal((await files()).length, before.length + 2)
+    await assert.rejects(
+      storyboards.make(dir, { voice: "Nobody" }),
+      /no voice called Nobody/
+    )
+  }
+)
+
+test("a connection's speech model reads with its own key", async (t) => {
+  const { root } = await folder(t)
+  const requests = []
+  const http = createServer(async (req, res) => {
+    let body = ""
+    for await (const chunk of req) body += chunk
+    requests.push({ url: req.url, key: req.headers.authorization, body })
+    if (req.url === "/v1/audio/voices")
+      return res.end(JSON.stringify({ voices: ["af_heart"] }))
+    // One second of a quiet tone.
+    const sound = Buffer.alloc(44 + 48000)
+    sound.write("RIFF")
+    sound.writeUInt32LE(36 + 48000, 4)
+    sound.write("WAVEfmt ", 8)
+    sound.writeUInt32LE(16, 16)
+    sound.writeUInt16LE(1, 20)
+    sound.writeUInt16LE(1, 22)
+    sound.writeUInt32LE(24000, 24)
+    sound.writeUInt32LE(48000, 28)
+    sound.writeUInt16LE(2, 32)
+    sound.writeUInt16LE(16, 34)
+    sound.write("data", 36)
+    sound.writeUInt32LE(48000, 40)
+    for (let i = 0; i < 24000; i++)
+      sound.writeInt16LE(Math.round(9000 * Math.sin(i / 9)), 44 + i * 2)
+    res.end(sound)
+  })
+  await new Promise((done) => http.listen(0, "127.0.0.1", done))
+  t.after(() => http.close())
+  const store = createConnections({ dir: root, vault })
+  const saved = await store.save({
+    name: "Speech",
+    baseURL: "http://127.0.0.1:" + http.address().port,
+    key: "sk-voice",
+    models: [{ id: "kokoro" }, { id: "org/chat" }],
+  })
+  const all = await voice.voices(store)
+  assert.deepEqual(
+    all.filter((v) => v.source).map((v) => [v.id, v.name, v.source]),
+    [[saved.id + "/kokoro#af_heart", "af_heart", "Speech"]]
+  )
+  const dir = await boardFolder(t, { ...board, voice: "af_heart" })
+  const made = await storyboards.make(dir, { store })
+  assert.equal(made.wordTimes, "estimated")
+  assert.ok(Math.abs(made.scenes[0].voice.duration - 1) < 0.05)
+  const sent = requests.filter((r) => r.url === "/v1/audio/speech")
+  assert.equal(sent.length, 2)
+  assert.ok(sent.every((r) => r.key === "Bearer sk-voice"))
+  assert.equal(JSON.parse(sent[0].body).voice, "af_heart")
+  // Outside the app there is no key, so say who can use it.
+  await assert.rejects(storyboards.make(dir), /only the app can use it/)
+})
+
+test("Kokoro is told how to say numbers, prices and short forms", () => {
+  const said = (text) => kokoro.readWords(text).map((w) => w.said)
+  assert.deepEqual(said("$5 million in 1999, £2bn by 2026"), [
+    "5",
+    "million dollars",
+    "in",
+    "nineteen ninety nine",
+    "2 billion pounds",
+    "by",
+    "twenty twenty six",
+  ])
+  assert.deepEqual(said("$3.50, $1, the 1990s, 2005 and 10–20%"), [
+    "3 dollars fifty",
+    "1 dollar",
+    "the",
+    "nineteen nineties",
+    "2005",
+    "and",
+    "10 to 20%",
+  ])
+  // Words keep their spelling, and every pause is kept.
+  assert.deepEqual(
+    kokoro
+      .readWords("Dr. Lee said it’s fast—too fast! → “Really?” Yes — go.")
+      .map((w) => [w.text, w.said, w.pause]),
+    [
+      ["Dr.", "doctor", ""],
+      ["Lee", "Lee", ""],
+      ["said", "said", ""],
+      ["it’s", "it's", ""],
+      ["fast—", "fast", "—"],
+      ["too", "too", ""],
+      ["fast!", "fast", "!"],
+      ["“Really?”", "Really", "?"],
+      ["Yes", "Yes", "—"],
+      ["go.", "go", "."],
+    ]
+  )
+})
+
+test("sounds that run together still belong to their words", async () => {
+  assert.deepEqual(
+    kokoro
+      .shareSounds("wˈʌn ʌvðə bˈɛst ɪnðə", [
+        "wˈʌn",
+        "ʌv",
+        "ðə",
+        "bˈɛst",
+        "ɪn",
+        "ðə",
+      ])
+      .map((s) => s.trim()),
+    ["wˈʌn", "ʌv", "ðə", "bˈɛst", "ɪn", "ðə"]
+  )
+  // Long scripts are read in parts that end where a sentence does.
+  const words = await kokoro.sounds(
+    kokoro.readWords("One two three four five. ".repeat(40)),
+    "a",
+    async (text) => [text]
+  )
+  const parts = kokoro.passages(words)
+  assert.ok(parts.length > 1)
+  assert.equal(parts.flat().length, 200)
+  assert.ok(parts.every((p) => p.at(-1).pause === "."))
+  assert.ok(
+    parts.every((p) => p.reduce((n, w) => n + w.sounds.length + 2, 0) <= 380)
+  )
+})
+
+test(
+  "a damaged voice download is never kept",
+  { skip: process.arch !== "arm64" },
+  async (t) => {
+    const dir = await fs.mkdtemp(join(tmpdir(), "kokoro-"))
+    const before = process.env.MOTIONSMITH_VOICES
+    process.env.MOTIONSMITH_VOICES = dir
+    const good = Buffer.from("a voice")
+    let body = Buffer.from("a VOICE")
+    let requests = 0
+    const http = createServer((req, res) => {
+      requests++
+      res.end(body)
+    })
+    await new Promise((done) => http.listen(0, "127.0.0.1", done))
+    t.after(async () => {
+      process.env.MOTIONSMITH_VOICES = before
+      http.close()
+      await fs.rm(dir, { recursive: true, force: true })
+    })
+    const options = {
+      from: `http://127.0.0.1:${http.address().port}/`,
+      files: [
+        {
+          name: "voice.bin",
+          size: good.length,
+          sha256: createHash("sha256").update(good).digest("hex"),
+        },
+      ],
+    }
+    await assert.rejects(kokoro.install(options), /damaged/)
+    body = Buffer.alloc(200000)
+    await assert.rejects(kokoro.install(options), /not the file/)
+    assert.deepEqual(await fs.readdir(dir), [])
+    body = good
+    const seen = []
+    await kokoro.install({ ...options, progress: (n) => seen.push(n) })
+    assert.equal(seen.at(-1), good.length)
+    assert.deepEqual(await fs.readFile(join(dir, "voice.bin")), good)
+    // What is already here is not downloaded again.
+    await kokoro.install(options)
+    assert.equal(requests, 3)
+    assert.equal(await kokoro.installed(), false)
+    await assert.rejects(
+      voice.chooseVoice("kokoro/af_heart"),
+      /aren’t on this Mac/
+    )
+  }
+)
+
+test(
+  "Kokoro reads a line and says when each word is spoken",
+  { skip: !existsSync(join(downloaded, "kokoro-v1.0.onnx")) },
+  async (t) => {
+    const before = process.env.MOTIONSMITH_VOICES
+    process.env.MOTIONSMITH_VOICES = downloaded
+    t.after(() => (process.env.MOTIONSMITH_VOICES = before))
+    const dir = await boardFolder(t, { ...board, voice: "George" })
+    const made = await storyboards.make(dir)
+    assert.equal(made.voice, "George")
+    assert.equal(made.wordTimes, "exact")
+    const [first] = made.scenes
+    assert.deepEqual(
+      first.words.map((w) => w[0]),
+      ["Your", "coffee", "is", "cooling", "fast."]
+    )
+    first.words.reduce((at, [, start, end]) => {
+      assert.ok(start >= at && end > start)
+      return start
+    }, 0.3)
+    assert.ok(first.words.at(-1)[2] <= first.duration)
+  }
+)

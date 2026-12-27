@@ -819,6 +819,7 @@ class Projects {
         opening: m.opening,
         mentions: Array.isArray(m.mentions) ? m.mentions : undefined,
         brief: typeof m.brief === "string" ? m.brief : undefined,
+        step: ["storyboard", "build"].includes(m.step) ? m.step : undefined,
         assets: items,
         role: m.role,
         provider: m.provider,

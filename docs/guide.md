@@ -39,6 +39,29 @@ On an original with audio, **Transcribe locally** runs HyperFrames with whisper-
 
 After the first message the drop areas stay hidden until you drag files into Motionsmith or click **+** beside the agent controls. They stay visible while the draft has media or references.
 
+## Storyboard and voiceover
+
+Turn on **Storyboard** beside **Style** in a new video’s message box, then describe your idea. Your agent writes a script and a list of scenes instead of the video. Asking for a voiceover, a script or a video over a minute long does the same.
+
+1. **Review** opens the storyboard. **Says** is read aloud and **Shows** is what viewers see. Edit any line, move, add or remove scenes, and set the seconds for a scene without words. Changes save as you type. To have the agent rework it, close the page and say what to change in chat.
+2. Choose a **Voice**, then press play beside it or beside a scene to hear it. **Speed**, **Shape** and **Look** apply to the whole video. Pick **No voice** to keep the timing and show the words instead.
+3. **Make video** records the voice and sends the approved storyboard to your agent with the time of every word, so graphics land on what is said. Lines you didn’t change are not recorded again.
+
+**Storyboard** at the top of the chat opens it again later. Change a line there and press **Make video** to update the video.
+
+There are three kinds of voice:
+
+- **Kokoro** has 28 American and British voices that you can use in videos you publish. Choose **Get voices you can publish…** in the voice menu once. It downloads 354 MB from GitHub to `~/Library/Application Support/Motionsmith Voices`, then works offline. Delete that folder to remove it. It needs a Mac with Apple silicon and reads English only.
+- **The voices on your Mac** speak many languages and also work offline, for personal videos only.
+- **Voices from a connection** come from a speech model on a server you add.
+
+The standard Mac voices sound a little robotic. macOS has free, more natural ones: choose **Add a more natural voice…** in the voice menu, open the voice list in System Settings and download one marked Enhanced or Premium.
+
+> [!IMPORTANT]
+> Apple licenses the Mac’s voices for personal, non-commercial use only, and not for videos you share publicly. Use them for drafts and private videos. For anything you publish, use Kokoro (Apache 2.0) or another voice whose licence allows it.
+
+To use another voice, add an OpenAI compatible connection that has a speech model, and tick that model. Its voices appear in the menu under the connection’s name. Your script is sent to that server. These voices don’t report word times, so Motionsmith estimates them.
+
 ## Threads and batch editing
 
 Choose **New thread** beside the video name or press ⇧⌘N. Each thread has its own history, draft and agent session. All threads for a video share its latest cut, original media and edit history. Use **New variation** when you want a separate cut. The video stays in one Library row. Once you have several conversations, each gets a tab in the header. Extra tabs scroll sideways, and the menu at the end lists every thread along with conversations from other videos that included this one. Double-click a tab to rename it or right-click for more.

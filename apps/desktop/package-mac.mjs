@@ -88,6 +88,8 @@ try {
       "@ai-sdk/anthropic",
       "parse5",
       "smol-toml",
+      "onnxruntime-node",
+      "phonemizer",
     ].map((name) => [
       name,
       require("./node_modules/" + name + "/package.json").version,
@@ -109,6 +111,15 @@ try {
     ["install", "--production", "--ignore-scripts", "--linker", "hoisted"],
     dir
   )
+  // This package holds every platform's engine. Keep the one for this Mac.
+  const engine = join(dir, "node_modules/onnxruntime-node/bin")
+  const own = join("napi-v6/darwin", process.arch)
+  for (const name of ["onnxruntime_binding.node", "libonnxruntime.1.dylib"])
+    if (process.arch === "arm64")
+      await cp(join(engine, own, name), join(tmp, "engine", own, name))
+  await rm(engine, { recursive: true })
+  if (process.arch === "arm64")
+    await cp(join(tmp, "engine"), engine, { recursive: true })
   await packageMedia(dir, tmp, signedRelease)
   // Packager picks up the sibling .icon and .icns together. Keep builds
   // working with just Command Line Tools, which lack Icon Composer.

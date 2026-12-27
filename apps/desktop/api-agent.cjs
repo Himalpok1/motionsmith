@@ -168,6 +168,27 @@ const definitions = {
     label: ["Bash", () => ({ command: "effects add" })],
     writes: true,
   },
+  make_voiceover: {
+    description:
+      "Record the narration in edit/storyboard.json. It reads each scene's \"say\" text aloud and writes the exact start of every scene and word to edit/voiceover.json. Write or change the storyboard first. Scenes you didn't change are not recorded again.",
+    input: object(
+      {
+        voice: text(
+          "Name of a voice on this Mac, such as Heart or Samantha. Leave out to use the one in the storyboard."
+        ),
+        speed: {
+          type: "number",
+          minimum: 0.7,
+          maximum: 1.4,
+          description: "1 is normal.",
+        },
+        video: text("Video folder. Leave out for the default video."),
+      },
+      []
+    ),
+    label: ["Bash", () => ({ command: "voice make" })],
+    writes: true,
+  },
   run_command: {
     description:
       "Run one program, such as ffmpeg or hyperframes, in the default video. There is no shell, so pass each argument separately and do not use pipes or redirects. The user may be asked to allow it.",
@@ -621,6 +642,15 @@ function createTools({ files, sees, signal }) {
       const { text } = await require("./effects.cjs").add(dir, options, signal)
       return text
     },
+    async make_voiceover({ video = ".", voice, speed }) {
+      const dir = await files.video(video)
+      const { make, summary } = require("./storyboard.cjs")
+      // The keys stay in the app, so only it can use a connection's voices.
+      const store = process.versions.electron
+        ? require("./connections.cjs").connections()
+        : undefined
+      return summary(await make(dir, { voice, speed, store, signal }))
+    },
     async run_command({ program, arguments: args = [] }, { full }) {
       const name = basename(program)
       const own = name === "hyperframes"
@@ -835,7 +865,8 @@ function launchApi(
           edit_file: "Edit file\n",
           copy_file: "Copy file\n",
           add_effect: "Add effect\n",
-        }[name] + (input.path ?? input.to ?? input.name)
+          make_voiceover: "Record voice\n",
+        }[name] + (input.path ?? input.to ?? input.name ?? "")
     return new Promise((done) => {
       approvals.push({
         id: randomUUID(),

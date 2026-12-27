@@ -72,6 +72,7 @@ import {
 } from "@hugeicons/core-free-icons"
 import { AddToChat, useChatSelection, type Quote } from "./ChatSelection"
 import { StyleIdeas } from "./StyleIdeas"
+import { StoryboardCard, StoryboardPage, useStoryboard } from "./Storyboard"
 import { ChatMessage } from "./ChatMessage"
 import { WebLink } from "./WebLink"
 import { Composer, Media, type Message } from "./Composer"
@@ -1320,6 +1321,13 @@ function Workspace({
       void suggestName(next, key)
     return true
   }
+  const storyboard = useStoryboard(video?.id, active(page), () =>
+    send({
+      text: "Make the video from this storyboard.",
+      assets: [],
+      step: "build",
+    })
+  )
   const allAssets = video ? allMessages(video).flatMap((m) => m.assets) : []
   const chatAssets = new Map(allAssets.map((a) => [a.id, a]))
   const refs = conversation.flatMap((m) => m.assets).filter((a) => a.reference)
@@ -2660,6 +2668,7 @@ function Workspace({
                     restored={restored.get(draftKey(page))}
                     openMedia={() => showMedia(true)}
                     projectName={target}
+                    storyboard
                     send={send}
                   />
                 </motion.div>
@@ -2997,6 +3006,11 @@ function Workspace({
                       sending={conversation.at(-1)?.role === "user"}
                       controls={
                         <>
+                          {storyboard.state && (
+                            <button onClick={() => storyboard.show(true)}>
+                              Storyboard
+                            </button>
+                          )}
                           {media.length > 0 && (
                             <button onClick={() => showMedia(true)}>
                               Media · {media.length}
@@ -3142,6 +3156,14 @@ function Workspace({
                             setup={() => showGuide("setup")}
                           />
                         )}
+                      <StoryboardCard board={storyboard} />
+                      {storyboard.open && (
+                        <StoryboardPage
+                          key={video.id}
+                          board={storyboard}
+                          project={target}
+                        />
+                      )}
                     </StyleIdeas>
                     {conversation.at(-1)?.provider &&
                       conversation.at(-1)?.provider !== provider && (
@@ -3202,6 +3224,7 @@ function Workspace({
                         restored={restored.get(draftKey(address))}
                         openMedia={() => showMedia(true)}
                         projectName={target}
+                        storyboard={!cut && !currentJob}
                         send={send}
                       />
                     </motion.div>

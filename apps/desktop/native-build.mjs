@@ -116,21 +116,17 @@ if (process.platform === "darwin") {
       ],
       { stdio: "inherit" }
     )
-    // Finds people and faces for effects. It runs on its own, so agents can
-    // use it outside the app.
-    execFileSync(
-      "xcrun",
-      [
-        "swiftc",
-        "-O",
-        "-target",
-        target,
-        "native/Subject.swift",
-        "-o",
-        "dist/subject",
-      ],
-      { stdio: "inherit" }
-    )
+    // Subject finds people and faces for effects, and Speak reads narration
+    // aloud. They run on their own, so agents can use them outside the app.
+    for (const [source, output] of [
+      ["native/Subject.swift", "dist/subject"],
+      ["native/Speak.swift", "dist/speak"],
+    ])
+      execFileSync(
+        "xcrun",
+        ["swiftc", "-O", "-target", target, source, "-o", output],
+        { stdio: "inherit" }
+      )
   } finally {
     rmSync(tmp, { recursive: true, force: true })
   }

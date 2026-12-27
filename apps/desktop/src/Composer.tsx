@@ -28,6 +28,7 @@ import {
   ChatIcon,
   ArrowUp02Icon,
   HashtagIcon,
+  ClapperboardIcon,
   Cancel01Icon,
   Link01Icon,
   MusicNote01Icon,
@@ -690,6 +691,9 @@ function StyleHover({ token, asset }: { token: HTMLElement; asset: Asset }) {
   )
 }
 
+// Drafts that ask for a storyboard first. Leaving the page keeps the choice.
+const planned = new Set<string>()
+
 export function Composer({
   send,
   known = [],
@@ -703,6 +707,7 @@ export function Composer({
   openMedia,
   replay,
   projectName,
+  storyboard,
 }: {
   known?: Asset[]
   agent?: React.ReactNode
@@ -715,6 +720,8 @@ export function Composer({
   replay?: (range: NonNullable<Asset["range"]>) => void
   openMedia?: () => void
   projectName?: string
+  // Offer to plan the video before it is made.
+  storyboard?: boolean
   send: (m: Message, mode?: InputMode) => Promise<boolean>
   compact?: boolean
   draftId?: string
@@ -849,14 +856,26 @@ export function Composer({
   const mode = responding ? preference : undefined
   const action =
     mode === "steer" ? "Steer" : mode === "queue" ? "Queue" : "Send"
-  const onSend = useEffectEvent((m: Message, alternate: boolean) =>
-    waiting || pending
-      ? Promise.resolve(false)
-      : send(
-          m,
-          mode && alternate ? (mode === "steer" ? "queue" : "steer") : mode
-        )
-  )
+  const [planning, plan] = useState(() => planned.has(draftId))
+  const planFirst = !!storyboard && planning
+  function togglePlan() {
+    if (planning) planned.delete(draftId)
+    else planned.add(draftId)
+    plan(!planning)
+    editor.current?.view.focus()
+  }
+  const onSend = useEffectEvent(async (m: Message, alternate: boolean) => {
+    if (waiting || pending) return false
+    const sent = await send(
+      planFirst ? { ...m, step: "storyboard" } : m,
+      mode && alternate ? (mode === "steer" ? "queue" : "steer") : mode
+    )
+    if (sent) {
+      planned.delete(draftId)
+      plan(false)
+    }
+    return sent
+  })
   async function chooseMode() {
     const choice = await window.chop.menu([
       {
@@ -1254,6 +1273,19 @@ export function Composer({
             <Icon icon={HashtagIcon} size={16} />
             <span>Style</span>
           </button>
+          {storyboard && (
+            <button
+              className="style-button storyboard-toggle"
+              title="Write a script and scenes for you to approve before making the video"
+              aria-label="Storyboard first"
+              data-command="Storyboard first"
+              aria-pressed={planning}
+              onClick={togglePlan}
+            >
+              <Icon icon={ClapperboardIcon} size={16} />
+              <span>Storyboard</span>
+            </button>
+          )}
           <div className={"send-group" + (mode ? " choosing" : "")}>
             {mode && (
               <button

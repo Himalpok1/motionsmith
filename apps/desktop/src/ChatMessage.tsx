@@ -5,6 +5,7 @@ import {
   ArrowUp02Icon,
   Cancel01Icon,
   ChatIcon,
+  ClapperboardIcon,
   Film01Icon,
   Link01Icon,
   PaintbrushIcon,
@@ -310,6 +311,11 @@ export function ChatMessage({
           </div>
         )}
         {!autoLabel && <p>{text}</p>}
+        {m.step === "storyboard" && (
+          <span className="sent-step">
+            <Icon icon={ClapperboardIcon} size={13} /> Storyboard first
+          </span>
+        )}
         {m.brief && (
           <details className="sent-notes">
             <summary>

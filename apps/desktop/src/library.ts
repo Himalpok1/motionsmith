@@ -56,6 +56,41 @@ export type ConnectionInput = {
   headers?: Record<string, string>
   models?: ConnectionModel[]
 }
+export type Voice = {
+  id: string
+  name: string
+  language: string
+  // Set for the better voices that people install in System Settings.
+  quality: string
+  // Set for voices from a model that the app downloaded.
+  engine?: "kokoro"
+  // The connection a voice belongs to. Voices on the Mac have none.
+  source?: string
+  local?: boolean
+}
+export type Scene = {
+  id: string
+  say: string
+  show: string
+  // Only for scenes where nobody speaks.
+  seconds?: number
+}
+export type Storyboard = {
+  title: string
+  look: string
+  voice: string
+  speed: number
+  width: number
+  height: number
+  scenes: Scene[]
+}
+export type StoryboardState = {
+  board: Storyboard
+  key: string
+  approved: boolean
+  duration: number
+  seconds: number[]
+}
 export type StyleSuggestion = Style & {
   operation: "create" | "update" | "remove"
   requestedName?: string
@@ -214,6 +249,28 @@ declare global {
         progress: (percent: number | null) => void
       ): Promise<{ text: string; start: number; end: number }[]>
       stopSpeech(id: string): Promise<void>
+      voices(): Promise<Voice[]>
+      // Resolves to false when the user stops it.
+      downloadVoices(progress: (percent: number) => void): Promise<boolean>
+      stopVoiceDownload(): Promise<void>
+      voiceSettings(): Promise<void>
+      voiceSample(
+        voice: string,
+        speed: number,
+        text: string
+      ): Promise<ArrayBuffer>
+      storyboard(id: string): Promise<StoryboardState | null>
+      saveStoryboard(
+        id: string,
+        board: Storyboard,
+        base: string
+      ): Promise<StoryboardState>
+      // Resolves to null when the user stops it.
+      recordStoryboard(
+        id: string,
+        key: string,
+        progress?: (done: number, total: number) => void
+      ): Promise<StoryboardState | null>
       variation(id: string): Promise<Video>
       lastExport(
         id: string,

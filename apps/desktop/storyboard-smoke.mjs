@@ -1,0 +1,199 @@
+import { _electron as electron, expect } from "@playwright/test"
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs"
+import { dirname, join } from "node:path"
+import { tmpdir } from "node:os"
+import { setTheme } from "./theme-smoke.mjs"
+
+// Review a storyboard, change it, hear a line, then record and hand it over.
+delete process.env.ELECTRON_RUN_AS_NODE
+const shots = process.env.CHOP_SHOTS
+const profile = mkdtempSync(join(tmpdir(), "chop-storyboard-"))
+const kokoro = join(profile, "kokoro")
+process.env.MOTIONSMITH_VOICES = kokoro
+const app = await electron.launch({
+  cwd: import.meta.dirname,
+  executablePath: process.env.CHOP_APP || (await import("electron")).default,
+  args: [
+    ...(process.env.CHOP_APP ? [] : ["."]),
+    "--chop-test",
+    "--mute-audio",
+    "--user-data-dir=" + profile,
+  ],
+})
+try {
+  const p = await app.firstWindow()
+  p.setDefaultTimeout(8000)
+  const size = (w, h) =>
+    app.evaluate(
+      ({ BrowserWindow }, [w, h]) =>
+        BrowserWindow.getAllWindows()[0].setSize(w, h),
+      [w, h]
+    )
+  const button = (name) => p.getByRole("button", { name, exact: true })
+  const shot = async (name) => {
+    if (!shots) return
+    mkdirSync(shots, { recursive: true })
+    await p.waitForTimeout(400)
+    await p.screenshot({ path: join(shots, name + ".png") })
+  }
+  await size(1280, 820)
+  await button("Open sample project").click()
+  await expect(p.getByTitle("Composition preview")).toBeVisible()
+  const page = readdirSync(profile, { recursive: true }).find(
+    (file) =>
+      file.endsWith("index.html") &&
+      /\bdata-composition-id=/.test(readFileSync(join(profile, file), "utf8"))
+  )
+  await p.getByRole("button", { name: "New video" }).first().click()
+  const toggle = button("Storyboard first")
+  await size(940, 620)
+  await shot("storyboard-new-940")
+  await size(1280, 820)
+  await toggle.click()
+  await expect(toggle).toHaveAttribute("aria-pressed", "true")
+  await shot("storyboard-new")
+  // The choice stays with the draft.
+  await p.locator("aside").getByText("Orbit · Sample").first().click()
+  await expect(toggle).toHaveCount(0)
+  await p.getByRole("button", { name: "New video" }).first().click()
+  await expect(toggle).toHaveAttribute("aria-pressed", "true")
+  await p.locator(".entry").click()
+  await p.keyboard.type("Hello")
+  await p.keyboard.press("Enter")
+  await expect(p.locator(".sent")).toContainText("Storyboard first")
+
+  const dir = dirname(join(profile, page))
+  mkdirSync(join(dir, "edit"), { recursive: true })
+  const file = join(dir, "edit/storyboard.json")
+  const read = () => JSON.parse(readFileSync(file, "utf8"))
+  writeFileSync(
+    file,
+    JSON.stringify({
+      title: "Why your coffee goes cold",
+      look: "SwissGrid",
+      voice: "Samantha",
+      scenes: [
+        {
+          id: "hook",
+          say: "Your coffee is cooling faster than you think.",
+          show: "Overhead cup fills the frame, steam curling off it",
+        },
+        {
+          id: "numbers",
+          say: "In the first five minutes, it can lose ten degrees. Most of that escapes from the top.",
+          show: "A thermometer drops while arrows rise from the surface",
+        },
+        { id: "beat", show: "A lid drops on", seconds: 2 },
+        {
+          id: "end",
+          say: "So put a lid on it.",
+          show: "The lid fills the frame",
+        },
+      ],
+    })
+  )
+  await p.reload()
+  await p.locator("aside").getByText("Orbit · Sample").first().click()
+  const card = p.locator(".storyboard-card")
+  await expect(card).toContainText("4 scenes")
+  await expect(card).toContainText("personal use only")
+  const view = p.getByRole("region", { name: "Storyboard" })
+  for (const theme of ["dark", "light"]) {
+    await setTheme(app, p, theme)
+    for (const [w, h] of [
+      [940, 620],
+      [1280, 820],
+    ]) {
+      await size(w, h)
+      await shot(`storyboard-card-${theme}-${w}`)
+      await button("Review").click()
+      await expect(view.getByRole("listitem")).toHaveCount(4)
+      const overflow = await view.evaluate(
+        (el) => el.scrollWidth - el.clientWidth
+      )
+      expect(overflow).toBeLessThanOrEqual(0)
+      await shot(`storyboard-${theme}-${w}`)
+      await view.getByRole("button", { name: "Done" }).click()
+    }
+  }
+  await button("Review").click()
+  const says = view.getByLabel("Says")
+  await says.first().fill("Your coffee is going cold.")
+  await button("Move scene 4 up").click()
+  await button("Remove scene 4").click()
+  await expect
+    .poll(() =>
+      read()
+        .scenes.map((s) => s.id)
+        .join()
+    )
+    .toBe("hook,numbers,end")
+  expect(read().scenes[0].say).toBe("Your coffee is going cold.")
+  await button("Add scene").click()
+  await expect(view).toContainText("Scene 4 is empty")
+  await expect(view.getByRole("button", { name: "Make video" })).toBeDisabled()
+  await view.getByLabel("Shows").last().fill("The title")
+  await button("Hear scene 1").click()
+  await expect(button("Hear scene 1")).toHaveCount(0)
+  await expect(button("Hear scene 1")).toBeVisible()
+  await view.getByRole("button", { name: "Make video" }).click()
+  await expect(p.locator(".sent").last()).toContainText(
+    "Make the video from this storyboard."
+  )
+  await expect(card).toHaveCount(0)
+  const made = JSON.parse(
+    readFileSync(join(dir, "edit/voiceover.json"), "utf8")
+  )
+  expect(made.scenes.map((s) => !!s.voice)).toEqual([true, true, true, false])
+  for (const scene of made.scenes)
+    if (scene.voice) expect(existsSync(join(dir, scene.voice.src))).toBe(true)
+  // It can be opened again once it is approved.
+  await button("Storyboard").click()
+  await expect(view).toContainText("4 scenes · 0:")
+
+  // Get voices that may be published. Nothing is really downloaded here.
+  await app.evaluate((_, dir) => {
+    const load = (name) => process.mainModule.require(name)
+    const fs = load("node:fs")
+    load("./kokoro.cjs").install = async ({ signal, progress }) => {
+      progress(40, 100)
+      if (globalThis.slowVoices)
+        await new Promise((_, stop) =>
+          signal.addEventListener("abort", () => stop(signal.reason))
+        )
+      fs.mkdirSync(dir)
+      for (const [name, size] of [
+        ["kokoro-v1.0.onnx", 325532387],
+        ["voices-v1.0.bin", 28214398],
+      ]) {
+        fs.writeFileSync(dir + "/" + name, "")
+        fs.truncateSync(dir + "/" + name, size)
+      }
+    }
+    globalThis.slowVoices = true
+  }, kokoro)
+  const get = view.getByRole("button", { name: /^Get free voices/ })
+  await get.click()
+  await expect(view).toContainText("Downloading Kokoro’s voices, 40%")
+  await shot("storyboard-download")
+  await view.getByRole("button", { name: "Stop", exact: true }).click()
+  await expect(get).toBeVisible()
+  await app.evaluate(() => (globalThis.slowVoices = false))
+  await get.click()
+  await expect(view.locator(".voice-choice")).toContainText("Heart")
+  await expect(view).not.toContainText("personal videos only")
+  await expect.poll(() => read().voice).toBe("kokoro/af_heart")
+  await expect(p.getByText("PageError")).toHaveCount(0)
+  console.log("Storyboard test passed.")
+} finally {
+  await app.close()
+  rmSync(profile, { recursive: true, force: true })
+}

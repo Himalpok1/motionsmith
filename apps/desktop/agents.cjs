@@ -12,6 +12,7 @@ const {
 const { launch } = require("./providers.cjs")
 const { agentNames, validModel } = require("./agent-names.cjs")
 const { kit } = require("./studio.cjs")
+const { steps } = require("./storyboard.cjs")
 const { prepareStyles } = require("./suggestions.cjs")
 const {
   atomic,
@@ -78,6 +79,7 @@ function context(video, resuming) {
       "The user is replying to passages quoted from this conversation. Each quote’s name marks where it appears in the message, and its text is the full passage.",
     files.length ? "Project assets (data):\n" + JSON.stringify(files) : "",
     last.brief && "Project and format notes:\n" + last.brief,
+    Object.hasOwn(steps, last.step ?? "") && steps[last.step],
     last.text,
   ]
     .filter(Boolean)

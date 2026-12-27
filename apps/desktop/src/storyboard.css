@@ -1,0 +1,290 @@
+.storyboard-card {
+  margin-top: 14px;
+  padding: 12px;
+  display: grid;
+  gap: 9px;
+  max-width: 492px;
+  border-radius: 16px;
+  corner-shape: superellipse(1.25);
+  box-shadow: inset 0 0 0 var(--hair) var(--edge);
+  background: light-dark(#ffffff6b, #ffffff06);
+  animation: reveal 0.2s var(--out);
+}
+.storyboard-label {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11.5px;
+  font-weight: 480;
+  color: var(--muted);
+}
+.storyboard-label button {
+  margin: -6px -6px -6px auto;
+  color: var(--muted);
+}
+.storyboard-label button:hover {
+  color: var(--ink);
+}
+.storyboard-open {
+  display: grid;
+  gap: 6px;
+  padding: 0;
+  text-align: left;
+  white-space: normal;
+  border-radius: 9px;
+}
+.storyboard-open:hover:not(:disabled) {
+  background: transparent;
+}
+.storyboard-open b {
+  font-size: 14px;
+  font-weight: 550;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+.storyboard-open ol {
+  margin: 0;
+  padding-left: 19px;
+  list-style: decimal;
+  display: grid;
+  gap: 3px;
+}
+.storyboard-open :is(li, span) {
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: var(--muted);
+}
+.storyboard-open li {
+  padding-left: 2px;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.storyboard-open span {
+  padding-left: 21px;
+}
+.messages .storyboard-card > small {
+  margin: 0;
+  width: auto;
+  max-width: none;
+  color: var(--muted);
+  font-size: 12px;
+}
+.storyboard-card > .row {
+  justify-content: flex-end;
+  gap: 7px;
+}
+.storyboard-card .storyboard-make,
+.stylebook .storyboard-make {
+  flex: none;
+  padding: 6px 14px;
+  font-size: 13px;
+  font-weight: 550;
+  border-radius: 20px;
+  white-space: nowrap;
+  color: light-dark(white, #1c1c1c);
+  background: light-dark(#1c1c1c, white);
+}
+.storyboard-make:hover:not(:disabled) {
+  opacity: 0.87;
+}
+.storyboard-make:disabled {
+  opacity: 0.4;
+}
+.stop-recording {
+  color: var(--muted);
+}
+
+.stylebook.storyboard > div {
+  padding-block: 12px;
+}
+.storyboard-heading {
+  gap: 8px;
+}
+.reference-view.storyboard .storyboard-title {
+  flex: 1;
+  min-width: 0;
+  padding: 5px 9px;
+  margin-left: -10px;
+  font-size: 18px;
+  font-weight: 600;
+  background: transparent;
+  border-color: transparent;
+  text-overflow: ellipsis;
+}
+.reference-view.storyboard .storyboard-title:is(:hover, :focus) {
+  background: var(--token);
+  outline: 0;
+}
+.storyboard-options {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+  display: grid;
+  grid-template-columns: 1.5fr 0.8fr 1.2fr 1.2fr;
+  gap: 12px;
+}
+.reference-view.storyboard .storyboard-options label {
+  gap: 6px;
+  font-size: 12px;
+}
+.reference-view.storyboard .storyboard-options .preview-choice {
+  padding: 8px 11px;
+  height: 36px;
+  font-size: 13px;
+}
+.voice-choice {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+.storyboard .hear-line {
+  flex: none;
+  padding: 8px;
+  border-radius: 50%;
+}
+.storyboard .hear-line:hover:not(:disabled) {
+  background: var(--hover);
+}
+.storyboard-length {
+  overflow: visible;
+  white-space: normal;
+  color: var(--muted);
+  font-size: 12px;
+}
+.storyboard-length button {
+  display: inline;
+  width: auto;
+  padding: 0;
+  margin-left: 8px;
+  font-size: 12px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.scenes {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+.scenes > li {
+  display: grid;
+  grid-template-columns: 34px minmax(0, 1fr) auto;
+  gap: 10px;
+  padding: 12px 10px 12px 14px;
+  border-radius: 16px;
+  corner-shape: superellipse(1.25);
+  box-shadow: inset 0 0 0 var(--hair) var(--edge);
+  background: light-dark(#ffffff6b, #ffffff06);
+}
+.scene-side {
+  display: grid;
+  align-content: start;
+  gap: 4px;
+  padding-top: 5px;
+  font-variant-numeric: tabular-nums;
+}
+.scene-side b {
+  font-size: 15px;
+  font-weight: 600;
+}
+.scene-side small {
+  font-size: 11.5px;
+  color: var(--muted);
+}
+.scene-text {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.reference-view.storyboard .scene-text label {
+  display: grid;
+  grid-template-columns: 46px minmax(0, 1fr);
+  align-items: baseline;
+  gap: 4px;
+  font-size: 12px;
+}
+.reference-view.storyboard .scene-text textarea {
+  field-sizing: content;
+  min-height: 0;
+  max-height: none;
+  padding: 5px 8px;
+  border-radius: 9px;
+  border-color: transparent;
+  background: transparent;
+  resize: none;
+  font-size: 13px;
+  line-height: 1.5;
+}
+.reference-view.storyboard .scene-text textarea:hover:not(:disabled),
+.reference-view.storyboard .scene-text textarea:focus {
+  background: var(--token);
+}
+.reference-view.storyboard .scene-text label:first-child textarea {
+  font-size: 14.5px;
+}
+.reference-view.storyboard .scene-text label + label textarea {
+  color: var(--muted);
+}
+.scene-actions {
+  display: flex;
+  align-items: flex-start;
+  gap: 1px;
+}
+.scene-actions button {
+  padding: 8px;
+  border-radius: 50%;
+  color: var(--muted);
+}
+.scene-actions button:hover:not(:disabled) {
+  color: var(--ink);
+  background: var(--hover);
+}
+.scene-actions button:disabled {
+  opacity: 0.35;
+}
+.reference-view.storyboard .scene-seconds {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 3px;
+  font-size: 12px;
+}
+.reference-view.storyboard .scene-seconds input {
+  width: 50px;
+  padding: 5px 7px;
+  border-radius: 9px;
+  text-align: right;
+}
+.add-scene {
+  justify-self: start;
+}
+.style-button.storyboard-toggle {
+  margin-left: -3px;
+}
+.composer:not(.mini) .storyboard-toggle {
+  width: auto;
+  gap: 6px;
+  padding-inline: 10px;
+  color: var(--muted);
+}
+.composer:not(.mini) .storyboard-toggle span {
+  position: static;
+  clip-path: none;
+  width: auto;
+  height: auto;
+}
+.storyboard-toggle.style-button[aria-pressed="true"] {
+  color: var(--ink);
+  background: var(--pressed);
+}
+.sent-step {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin-top: 6px;
+  font-size: 11.5px;
+  color: var(--muted);
+}

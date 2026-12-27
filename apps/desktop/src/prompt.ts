@@ -68,6 +68,8 @@ export type Message = {
   mentions?: { id: string; start: number; end: number }[]
   opening?: { media: string; start: number; end: number; quote: string }
   brief?: string
+  // Plan the video for approval, or build it from the approved storyboard.
+  step?: "storyboard" | "build"
   tokens?: number
   contextSize?: number
   limits?: string

@@ -20,7 +20,52 @@ Rules for the plan:
 - Use the user's facts only. Never invent numbers, quotes, logos, customers or features. Ask, or leave them out.
 - Plan the ending: hold the last frame for at least 1 second.
 
-If the user asked only for a plan, or the video is longer than 60 seconds, show the plan and wait. Otherwise build it.
+### Storyboard and voice
+
+Write a storyboard instead of `edit/plan.md` when the user asks for one, wants a script, voiceover or narrator, or the video is longer than 60 seconds. The app shows it to the user, who can edit it, pick a voice and approve it. Save it as `edit/storyboard.json`:
+
+```json
+{
+  "title": "Why your coffee goes cold",
+  "look": "SwissGrid",
+  "voice": "Samantha",
+  "size": "16:9",
+  "scenes": [
+    {
+      "id": "hook",
+      "say": "Your coffee is cooling faster than you think.",
+      "show": "A cup from above fills the frame. Steam curls off it and turns into the number falling from 80 to 70."
+    },
+    { "id": "lid", "say": "", "show": "A lid drops on and everything stops.", "seconds": 2 }
+  ]
+}
+```
+
+- `say` is read aloud exactly as written. Write for the ear: short sentences, one idea each, 5 to 20 words a scene. Speech runs at about 2.5 words a second, so 30 seconds is about 70 words. The first line earns attention and the last one lands the point.
+- Spell things the way they should sound. Leave out stage directions, emoji, headings and symbols such as →.
+- `show` says what is on screen, what moves and the few words that appear. Don't put the whole sentence on screen: show what the voice can't.
+- `look` is the exact name of a folder in `KIT/looks/` or of the user's style. Read its `look.md` before you write `show`, so the scenes suit it.
+- `seconds` is only for a scene where nobody speaks. The voice decides the length of the others.
+- Leave `voice` out unless the user named one. `voice list` shows who can read. The Mac's own voices are for personal videos only, so if the user will publish the video, use one of Kokoro's (such as Heart or George) or tell them. And use `"none"` for a video without a voice. Then `say` holds the words on screen.
+- Use the user's facts only, as above.
+
+**Then stop.** Reply in two or three sentences: what the video says, how long it is, and that they can edit it and press Make video. Don't build anything yet.
+
+Only skip the approval when the user told you to go ahead without asking. Then record the voice yourself with the make_voiceover tool, or run `voice make` in the video's folder, and build.
+
+When the storyboard is approved, or you recorded it, `edit/voiceover.json` holds the exact time of every scene and every word, in seconds from the start of the video:
+
+- Use each scene's `start` and `duration` exactly, one clip or more per scene, and `duration` for `#root`.
+- Put every line of `audio` inside `#root` unchanged. The recordings are finished, so don't convert or move them.
+- Land each visual on the word it belongs to. `["lid", 10.75, 10.95]` means the lid drops at 10.75, or 10750 in `tl.add`. Start the move about 0.1s early so it arrives on the word.
+- Each scene opens 0.3s before its first word. Its picture is already there in its first frame, large and filling the frame, and only the detail waits for a word. Never cut to an empty background.
+- Words on screen match the words being said, or are a short label for them. Don't reword a line.
+- A scene longer than 4 seconds needs two or three changes of picture. Every scene still follows the rules above.
+- Lower other sounds to 0.15 to 0.3 while someone speaks, and turn off any that hide a word.
+
+To change the words later, edit `say` in the storyboard, record again, and move the clips to the new times. Only the changed lines are recorded.
+
+If the user asked only for a plan, show the plan and wait. Otherwise build it.
 
 ## 2. Build
 

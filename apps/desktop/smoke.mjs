@@ -927,7 +927,7 @@ try {
     .toBe("dark")
   await size(1340, 860)
   await expect(p.locator(".send")).toBeDisabled()
-  await p.locator(".style-button").click()
+  await p.locator(".style-button:not(.storyboard-toggle)").click()
   await key("Escape")
   await expect(entry).toHaveText("")
   await type("Before  after")

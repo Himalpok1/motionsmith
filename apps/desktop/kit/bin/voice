@@ -1,0 +1,8 @@
+#!/bin/sh
+# Records the narration of a storyboard. Run `voice list` to see who can read.
+app="$(cd "$(dirname "$0")/../.." && pwd)"
+if [ -n "$MOTIONSMITH_NODE" ]; then
+  export ELECTRON_RUN_AS_NODE=1
+  exec "$MOTIONSMITH_NODE" "$app/storyboard.cjs" "$@"
+fi
+exec node "$app/storyboard.cjs" "$@"
