@@ -275,7 +275,7 @@ function respond(text) {
     )
   }
   const manual = text.includes(
-    "The user manually edited this video in Motionsmith"
+    "The user manually edited this video in Cast Rapid"
   )
   const brand = /(?:Check|Recheck) brand inputs$/.test(text)
   let brandReply

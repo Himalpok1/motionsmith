@@ -11,7 +11,7 @@ function manifest(version, sha256, size) {
         version,
         updateTo: {
           version,
-          name: "Motionsmith " + version,
+          name: "Cast Rapid " + version,
           pub_date: new Date().toISOString(),
           notes: "See GitHub Releases for changes.",
           url: releases + "/download/v" + version + "/" + asset,
@@ -39,8 +39,8 @@ function updates({ autoUpdater, dialog, shell }, enabled) {
     status = next
     if (requested) {
       const message = {
-        ready: "Motionsmith will update the next time you quit.",
-        current: "Motionsmith is up to date.",
+        ready: "Cast Rapid will update the next time you quit.",
+        current: "Cast Rapid is up to date.",
         error: "Couldn’t check for updates. Try again later.",
       }[next]
       void dialog.showMessageBox({ message, buttons: ["OK"] })
@@ -73,9 +73,9 @@ function updates({ autoUpdater, dialog, shell }, enabled) {
 function offerInstall({ app, dialog }) {
   const choice = dialog.showMessageBoxSync({
     type: "question",
-    message: "Move Motionsmith to Applications?",
+    message: "Move Cast Rapid to Applications?",
     detail:
-      "Motionsmith will reopen from Applications so you can eject the disk image.",
+      "Cast Rapid will reopen from Applications so you can eject the disk image.",
     buttons: ["Move to Applications", "Continue Here"],
     defaultId: 0,
     cancelId: 1,
@@ -99,10 +99,10 @@ function offerInstall({ app, dialog }) {
   dialog.showMessageBoxSync({
     type: "info",
     message: conflict
-      ? "Motionsmith is already in Applications"
-      : "Motionsmith couldn’t move to Applications",
+      ? "Cast Rapid is already in Applications"
+      : "Cast Rapid couldn’t move to Applications",
     detail:
-      "To finish installing, quit Motionsmith and drag it to Applications in Finder.",
+      "To finish installing, quit Cast Rapid and drag it to Applications in Finder.",
     buttons: ["Continue Here"],
   })
   return false

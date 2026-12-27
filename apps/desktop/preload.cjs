@@ -32,7 +32,7 @@ window.addEventListener(
   true
 )
 contextBridge.exposeInMainWorld("chop", {
-  // Motionsmith draws its own flat search fields and menus. Without this
+  // Cast Rapid draws its own flat search fields and menus. Without this
   // bridge the page never asks for the native glass that Chop puts there.
   glass: undefined,
   updateSearch: (change) => ipcRenderer.send("chop:search", change),

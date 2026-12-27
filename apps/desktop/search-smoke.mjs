@@ -1,6 +1,6 @@
 import { expect } from "@playwright/test"
 
-// Motionsmith has its own search fields, so the glass checks stay off.
+// Cast Rapid has its own search fields, so the glass checks stay off.
 export const glassSupported = false
 
 // Playwright only knows about the web view. On macOS exercise the AppKit

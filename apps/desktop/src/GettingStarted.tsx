@@ -160,7 +160,7 @@ function ToolSetup({
   const needsLogin = status !== "Checking…" && !signedIn
   return (
     <div className="guide-checks">
-      <h1>Set up Motionsmith</h1>
+      <h1>Set up Cast Rapid</h1>
       <p>
         {locked
           ? "Wait for this task to finish to switch agents."
@@ -227,7 +227,7 @@ function ToolSetup({
                       : "curl -fsSL https://claude.ai/install.sh | bash"
                 }
               />
-              <p>Return here when you’re done. Motionsmith will check again.</p>
+              <p>Return here when you’re done. Cast Rapid will check again.</p>
             </div>
           )}
           {signedIn && (
@@ -317,7 +317,7 @@ export function GettingStarted({
             {welcome ? (
               <div className="guide-intro">
                 <img src={appIcon} alt="" width="94" draggable={false} />
-                <h1>Welcome to Motionsmith</h1>
+                <h1>Welcome to Cast Rapid</h1>
                 <p>
                   Turn an idea or your own footage into a first cut, then
                   fine-tune it on the timeline.
@@ -328,7 +328,7 @@ export function GettingStarted({
                   autoFocus
                   onClick={() => change("setup")}
                 >
-                  Set up Motionsmith
+                  Set up Cast Rapid
                   <Icon icon={ArrowRight02Icon} size={20} />
                 </button>
                 <button

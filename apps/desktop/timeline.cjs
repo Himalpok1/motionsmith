@@ -35,7 +35,8 @@ async function readState(dir, revision, legacy = false, page = revision) {
         .catch(() => null)
     : null
   // Undo from before linked files were part of a version still counts.
-  if (state && !state.linked && state.revision === page) state.revision = revision
+  if (state && !state.linked && state.revision === page)
+    state.revision = revision
   if (
     state?.revision === revision &&
     Array.isArray(state.undo) &&
@@ -531,7 +532,15 @@ async function timeline(record, change, signal) {
     for (const step of steps) {
       const comp = await composition(next)
       try {
-        const made = await edit(comp, assets, next, duration, step, record, signal)
+        const made = await edit(
+          comp,
+          assets,
+          next,
+          duration,
+          step,
+          record,
+          signal
+        )
         next = made.next
         selectedId = made.selectedId ?? selectedId
       } finally {
@@ -542,7 +551,10 @@ async function timeline(record, change, signal) {
     }
   }
   await freeze(dir, next, false)
-  if (!(await inspectComposition(record, next)) && hash(next) !== video.generated)
+  if (
+    !(await inspectComposition(record, next)) &&
+    hash(next) !== video.generated
+  )
     throw Error("This version has no playable stage.")
   const saved = await snapshot(dir, restore ? "restore" : "manual", html)
   state.pending ??= saved
@@ -619,7 +631,7 @@ async function manualContext(record, html) {
   const changes = await detail().catch(() => "")
   return {
     prompt:
-      "The user manually edited this video in Motionsmith since the previous turn. Read the current index.html before editing. Preserve those changes unless the user asks to change them." +
+      "The user manually edited this video in Cast Rapid since the previous turn. Read the current index.html before editing. Preserve those changes unless the user asks to change them." +
       changes,
     async acknowledge() {
       delete state.pending

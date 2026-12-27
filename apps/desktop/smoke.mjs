@@ -462,7 +462,7 @@ try {
     await shot("new-video-" + appearance)
     await command("set up motionsmith")
     await expect(
-      p.getByRole("heading", { name: "Set up Motionsmith" })
+      p.getByRole("heading", { name: "Set up Cast Rapid" })
     ).toBeInViewport({ ratio: 1 })
     await expect(
       p.getByRole("button", { name: "Back to video" })
@@ -715,7 +715,7 @@ try {
   }
   const sidebarIcons = ".rail > button:not(.rail-new) > svg"
   await checkIcons(sidebarIcons, 4, 21)
-  // Motionsmith paints its own window. Nothing behind it may show through.
+  // Cast Rapid paints its own window. Nothing behind it may show through.
   async function checkMaterial(state) {
     const alphas = await app.evaluate(async ({ BrowserWindow }) => {
       const win = BrowserWindow.getAllWindows().find(

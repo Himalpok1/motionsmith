@@ -66,7 +66,7 @@ try {
   }
   await click("Skip setup")
   await p.keyboard.press("Meta+k")
-  await p.keyboard.type("Welcome to Motionsmith")
+  await p.keyboard.type("Welcome to Cast Rapid")
   await p.keyboard.press("Enter")
   await expect(button("Open sample project")).toBeVisible()
   if (process.env.CHOP_SHOTS) {

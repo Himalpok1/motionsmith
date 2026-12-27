@@ -287,7 +287,7 @@ function Card({
             },
             {
               id: "copy",
-              label: "Copy into Motionsmith",
+              label: "Copy into Cast Rapid",
               sublabel: "Keeps its own snapshot",
               checked: !!a.copy,
             },

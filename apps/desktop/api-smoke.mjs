@@ -124,7 +124,7 @@ try {
       callback?.()
     }
   })
-  await button("Set up Motionsmith").press("Enter")
+  await button("Set up Cast Rapid").press("Enter")
   await button("Local or custom API").click()
   await expect(p.locator(".connections")).toBeVisible()
   await expect(button("Continue for now")).toBeVisible()

@@ -1,16 +1,17 @@
-# Motionsmith
+# Cast Rapid
 
 An open source Mac app for making motion graphics and editing footage by describing what you want. Choose who does the work: a model running on your Mac, any API you have a key for, or the Claude Code or Codex plan you already pay for.
 
-![The motion looks in Motionsmith](docs/motionsmith.jpg)
+![The motion looks in Cast Rapid](docs/motionsmith.jpg)
 
 - **Start from a prompt.** Ask for a title, an explainer, a chart or a 3D scene. No footage needed.
 - **Start from footage.** Cut, caption and add graphics to your own video, then adjust it in a timeline.
-- **Pick a look.** Type `#` to use one of 20 motion looks, from a chalkboard to liquid chrome, or save your own. **Try an example** fills in a prompt for you.
+- **Pick a look.** Type `#` to use one of 40 motion looks, from a chalkboard to liquid chrome, or save your own. **Try an example** fills in a prompt for you.
 - **Start with a storyboard.** Approve the script and scenes, pick a voice, and the graphics land on the words. Five voice models run on your Mac for free, or connect ElevenLabs, Gemini, Cartesia or Deepgram with your own key. Set the delivery, pauses and pronunciation, and give scenes their own speaker.
-- **Pick a format.** Turn a website into a promo, explain a topic with a narrator, add B-roll to a talking video, or cut your clips to a song with every change on a beat.
+- **Pick a format.** Ten recipes for whole videos. Turn a website into a promo, explain a topic with a narrator, add B-roll to a talking video, or cut your clips to a song with every change on a beat.
 - **Use ready-made shots.** 42 scenes, from titles and charts to phone screens and end cards, take your words, colours and font.
 - **Add effects to footage.** 16 effects find you in the shot, put words behind you and keep graphics off your face.
+- **Use it from an iPhone.** Pair the companion app and make, change and share videos while your Mac does the work.
 - **Keep your files.** Projects, footage and drafts are folders on your Mac.
 
 ![Four frames: a heat pump diagram, a paper-cut explainer of liquid turning to gas, a bar chart and a stack of 3D toy blocks](docs/examples.jpg)
@@ -19,7 +20,7 @@ Each of these came from one prompt with no hand editing. Codex made the top righ
 
 ## Choose a model
 
-Open **Set up Motionsmith** and pick one. You can switch at any time, even between messages.
+Open **Set up Cast Rapid** and pick one. You can switch at any time, even between messages.
 
 | | What it uses | What you need |
 | --- | --- | --- |
@@ -29,13 +30,13 @@ Open **Set up Motionsmith** and pick one. You can switch at any time, even betwe
 
 Servers running on your Mac appear by themselves. **Test** checks whether a model can edit files and see images. Models that can’t use tools can’t edit videos. Models that can’t see images can edit but can’t check their own frames.
 
-API keys are encrypted with a key in the Mac Keychain and are only sent to the address you entered. Motionsmith has no server, account or tracking of its own. Your prompts and the files an agent reads go to the model you choose.
+API keys are encrypted with a key in the Mac Keychain and are only sent to the address you entered. Cast Rapid has no server, account or tracking of its own. Your prompts and the files an agent reads go to the model you choose.
 
-Motionsmith runs the `claude` and `codex` programs you installed. It never asks for or stores those sign-ins. Whether your plan covers this is up to its provider, so check their terms before you rely on it.
+Cast Rapid runs the `claude` and `codex` programs you installed. It never asks for or stores those sign-ins. Whether your plan covers this is up to its provider, so check their terms before you rely on it.
 
 ## Permissions
 
-By default, agents edit videos and run routine commands, and ask about risky ones. With a local or custom API, Motionsmith asks before every command and keeps commands from writing outside the video. Change this in **Settings → Agents**.
+By default, agents edit videos and run routine commands, and ask about risky ones. With a local or custom API, Cast Rapid asks before every command and keeps commands from writing outside the video. Change this in **Settings → Agents**.
 
 ## Build it
 
@@ -62,7 +63,7 @@ The app tests run hidden in a temporary profile. They never contact a model or r
 
 ## Make it yours
 
-- Name, bundle ID and update feed: `apps/desktop/brand.cjs`
+- Name, bundle ID and update feed: `apps/desktop/brand.cjs`. The app was called Motionsmith first, and its folders, Keychain entry and IDs still are, so saved work carries over
 - Icon: `apps/desktop/native/Motionsmith.icon`
 - What agents know about motion design: `apps/desktop/kit/PLAYBOOK.md` and `FOOTAGE.md`
 - Formats: write the recipe in `apps/desktop/kit/formats`, list it in `formats.cjs`, and add an example to `kit-previews.mjs`
@@ -74,4 +75,4 @@ The [user guide](docs/guide.md) covers the rest of the app.
 
 ## Licence
 
-[AGPL-3.0](LICENSE). Motionsmith is a modified version of [Chop](https://github.com/ReedG20/chop) by Reed Grenager. See [NOTICE.md](NOTICE.md) for the changes and everything else it includes. Videos you make are yours.
+[AGPL-3.0](LICENSE). Cast Rapid is a modified version of [Chop](https://github.com/ReedG20/chop) by Reed Grenager. See [NOTICE.md](NOTICE.md) for the changes and everything else it includes. Videos you make are yours.

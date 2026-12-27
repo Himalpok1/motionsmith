@@ -28,7 +28,7 @@ const button = (name) => p.getByRole("button", { name, exact: true })
 const key = (key) => p.keyboard.press(key)
 const entry = p.locator(".entry")
 const scene = p.locator(".guide-scene")
-const welcome = button("Set up Motionsmith")
+const welcome = button("Set up Cast Rapid")
 const fixture = async (tools, status = "Signed in") =>
   app.evaluate(
     ({ ipcMain }, [tools, status]) => {
@@ -155,7 +155,7 @@ try {
   const film = p.frameLocator(".composition").frameLocator("iframe")
   await expect(film.locator("#title")).toHaveText("Orbit")
   await key("Meta+k")
-  await p.keyboard.type("Set up Motionsmith")
+  await p.keyboard.type("Set up Cast Rapid")
   await key("Enter")
   await expect(button("Back to video")).toBeInViewport()
   await key("Escape")

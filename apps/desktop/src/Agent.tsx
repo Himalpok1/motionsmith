@@ -529,7 +529,7 @@ export function Turn({
             job.error
           ) && (
             <button className="pill" onClick={setup}>
-              Set up Motionsmith
+              Set up Cast Rapid
             </button>
           )}
         <Subagents workers={job?.workers} />

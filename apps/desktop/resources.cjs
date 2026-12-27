@@ -294,7 +294,7 @@ async function download(root, url, signal) {
         reject(
           Error(
             e.code === "ENOENT"
-              ? "The video downloader is unavailable. Reinstall Motionsmith and try again."
+              ? "The video downloader is unavailable. Reinstall Cast Rapid and try again."
               : e.message
           )
         )

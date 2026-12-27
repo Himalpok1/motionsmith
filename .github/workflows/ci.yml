@@ -59,8 +59,8 @@ jobs:
           CHOP_TEST_MANAGED_BROWSER: "1"
           HYPERFRAMES_CACHE_DIR: ${{ runner.temp }}/cache
         run: |
-          ditto -x -k "release/Motionsmith-$(uname -m).zip" "$RUNNER_TEMP/unpacked"
-          app="$RUNNER_TEMP/unpacked/Motionsmith.app"
+          ditto -x -k "release/Cast-Rapid-$(uname -m).zip" "$RUNNER_TEMP/unpacked"
+          app="$RUNNER_TEMP/unpacked/Cast Rapid.app"
           codesign --verify --deep --strict "$app"
           export PATH="$app/Contents/Resources/app/media/bin:$PATH"
-          CHOP_APP="$app/Contents/MacOS/Motionsmith" bun run test:desktop
+          CHOP_APP="$app/Contents/MacOS/Cast Rapid" bun run test:desktop

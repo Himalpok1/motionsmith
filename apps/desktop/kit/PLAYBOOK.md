@@ -375,7 +375,7 @@ Sound effects make motion feel solid. They are in `KIT/sfx/`: whoosh, transition
 3. Open every image it lists and go through the whole video frame by frame. Is the title already showing in the first frame? Is any frame empty? Do three frames in a row look the same before the final hold? Is the headline in the same place in every scene? Did what you planned to carry over between parts really do so?
 4. Judge them like a demanding art director. Is anything cut off, overlapping, too small, low in contrast, empty or misaligned? Do two shots look the same? Run `looks show NAME` again for each look and hold its part against the rules and the line "Check in your frames": are its material, its movement and its small details there, or only its colours? If there are several, do the accent colour, the headline font and the subject still make it one video?
 5. Name the three weakest things and fix them. Make all of these fixes, then review the video again. Stop when what is left is a matter of taste. Every change needs one review after it, and only one.
-6. Don't render an MP4 unless the user asks you for a file. Motionsmith plays `index.html` and has its own Export button.
+6. Don't render an MP4 unless the user asks you for a file. Cast Rapid plays `index.html` and has its own Export button.
 
 If you can't view images, say so in your reply and rely on the check.
 

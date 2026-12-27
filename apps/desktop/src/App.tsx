@@ -102,7 +102,7 @@ import "./chop.css"
 
 let startupError: "restart" | "profile" | "library" | undefined
 const initial = await load().catch((error) => {
-  console.error("Could not start Motionsmith", error)
+  console.error("Could not start Cast Rapid", error)
   if (!window.chop || String(error).includes("No handler registered"))
     startupError = "restart"
   else startupError = error instanceof LibraryOpenError ? "library" : "profile"
@@ -170,7 +170,7 @@ export function App() {
     return (
       <main>
         <div className="blank">
-          <h2>Restart Motionsmith</h2>Quit and reopen the app to enable local
+          <h2>Restart Cast Rapid</h2>Quit and reopen the app to enable local
           projects.
         </div>
       </main>
@@ -179,9 +179,9 @@ export function App() {
     return (
       <main>
         <div className="blank profile-error">
-          <h2>Motionsmith couldn’t open your drafts</h2>
+          <h2>Cast Rapid couldn’t open your drafts</h2>
           <p>
-            If another copy of Motionsmith is running, quit it with ⌘Q. Then
+            If another copy of Cast Rapid is running, quit it with ⌘Q. Then
             restart this copy to load your drafts and settings.
           </p>
           <button
@@ -189,7 +189,7 @@ export function App() {
             autoFocus
             onClick={() => window.chop.restart()}
           >
-            Restart Motionsmith
+            Restart Cast Rapid
           </button>
         </div>
       </main>
@@ -2006,14 +2006,14 @@ function Workspace({
     )
     if (!task) {
       add(
-        "Set up Motionsmith",
+        "Set up Cast Rapid",
         Settings01Icon,
         () => showGuide("setup"),
         undefined,
         "install tools"
       )
       add(
-        "Welcome to Motionsmith",
+        "Welcome to Cast Rapid",
         Film01Icon,
         () => showGuide("welcome"),
         undefined,

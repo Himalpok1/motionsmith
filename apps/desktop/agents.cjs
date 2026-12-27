@@ -60,7 +60,7 @@ function context(video, resuming) {
 function agents(handle, getLibrary, testing) {
   const jobs = new Map()
   // Each turn is a new CLI process, so carry "Allow for this thread" between
-  // them. Quitting Motionsmith clears it.
+  // them. Quitting Cast Rapid clears it.
   const allowed = new Map()
   const sessions = join(app.getPath("userData"), "agent-sessions")
   // Replies arrive a few letters at a time, and each state holds all of the

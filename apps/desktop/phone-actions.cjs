@@ -34,7 +34,7 @@ function actions({
   const downloads = new Map()
   const agent = () => {
     const chosen = preferences()
-    if (!chosen) throw Error("Motionsmith is still starting. Try again.")
+    if (!chosen) throw Error("Cast Rapid is still starting. Try again.")
     const { provider, model, reasoning } = chosen
     return { provider, model, effort: reasoning?.effort ?? "" }
   }
@@ -461,7 +461,7 @@ function actions({
         typeof edit !== "object" ||
         typeof edit.revision !== "string"
       )
-        throw Error("Motionsmith couldn’t read that.")
+        throw Error("Cast Rapid couldn’t read that.")
       const effects = slow(edit)
       const result = await call(effects ? "processClip" : "timeline", id, edit)
       if (!effects)

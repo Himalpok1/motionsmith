@@ -24,11 +24,15 @@ const { manifest, asset } = require("./updates.cjs")
 const signedRelease = process.argv.includes("--release")
 // Replaces the copy in Applications and leaves no other one behind.
 const install = process.argv.includes("--install")
-const installed = "/Applications/Motionsmith.app"
+const installed = "/Applications/Cast Rapid.app"
+// The app had another name before. That copy goes when this one is in place.
+const former = "/Applications/Motionsmith.app"
 const running = () =>
-  spawnSync("pgrep", ["-f", installed + "/Contents/MacOS/"]).status === 0
+  [installed, former].some(
+    (path) => spawnSync("pgrep", ["-f", path + "/Contents/MacOS/"]).status === 0
+  )
 if (install && running())
-  throw Error("Quit Motionsmith first, then install again.")
+  throw Error("Quit Cast Rapid first, then install again.")
 const version =
   (signedRelease && process.env.CHOP_RELEASE_VERSION) ||
   require("./package.json").version
@@ -192,7 +196,7 @@ try {
     electronVersion: require("electron/package.json").version,
     icon: join(tmp, "Motionsmith.icns"),
     overwrite: true,
-    name: "Motionsmith",
+    name: "Cast Rapid",
     appBundleId: require("./brand.cjs").bundleId,
     appVersion: version,
     extendInfo: { LSMinimumSystemVersion: "14.0" },
@@ -204,7 +208,7 @@ try {
     prune: false,
     asar: false,
   })
-  const app = join(folder, "Motionsmith.app")
+  const app = join(folder, "Cast Rapid.app")
   if (!signedRelease) run("codesign", ["--force", "--deep", "--sign", "-", app])
   run("codesign", ["--verify", "--deep", "--strict", app])
   if (signedRelease) {
@@ -212,15 +216,16 @@ try {
     run("spctl", ["--assess", "--type", "execute", "--verbose=2", app])
   }
   if (install) {
-    if (running()) throw Error("Quit Motionsmith first, then install again.")
+    if (running()) throw Error("Quit Cast Rapid first, then install again.")
     // Copy beside the old app first, so a failed copy never leaves none.
-    const next = "/Applications/.Motionsmith-next.app"
+    const next = "/Applications/.Cast Rapid-next.app"
     await rm(next, { recursive: true, force: true })
     run("ditto", [app, next])
     await rm(installed, { recursive: true, force: true })
     await rename(next, installed)
     run("codesign", ["--verify", "--deep", "--strict", installed])
-    await rm(join(releases, "Motionsmith-darwin-" + process.arch), {
+    await rm(former, { recursive: true, force: true })
+    await rm(join(releases, "Cast Rapid-darwin-" + process.arch), {
       recursive: true,
       force: true,
     })
@@ -233,13 +238,13 @@ try {
 async function distribute(app) {
   const zip = join(
     out,
-    signedRelease ? asset : "Motionsmith-" + process.arch + ".zip"
+    signedRelease ? asset : "Cast-Rapid-" + process.arch + ".zip"
   )
   await rm(zip, { force: true })
   run("ditto", ["-c", "-k", "--keepParent", app, zip])
   const installer = signedRelease
-    ? "Motionsmith-mac-arm64.dmg"
-    : "Motionsmith-" + process.arch + ".dmg"
+    ? "Cast-Rapid-mac-arm64.dmg"
+    : "Cast-Rapid-" + process.arch + ".dmg"
   const dmg = join(out, installer)
   await rm(dmg, { force: true })
   await buildInstaller(app, tmp, dmg)
@@ -280,7 +285,7 @@ async function distribute(app) {
       "--verify",
       "--deep",
       "--strict",
-      join(mount, "Motionsmith.app"),
+      join(mount, "Cast Rapid.app"),
     ])
     run("test", ["-s", join(mount, ".DS_Store")])
     run("test", ["-s", join(mount, ".background.tiff")])

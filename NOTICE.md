@@ -1,10 +1,10 @@
 # Notices
 
-Motionsmith is a modified version of [Chop](https://github.com/ReedG20/chop) 0.1.2 (commit `51ac520`), copyright Reed Grenager and contributors. It was changed in December 2026. The whole work, including the changes, is licensed under the [GNU Affero General Public License v3.0](LICENSE).
+Cast Rapid (called Motionsmith until December 27, 2026) is a modified version of [Chop](https://github.com/ReedG20/chop) 0.1.2 (commit `51ac520`), copyright Reed Grenager and contributors. It was changed in December 2026. The whole work, including the changes, is licensed under the [GNU Affero General Public License v3.0](LICENSE).
 
 If you share a copy, or let people use one over a network, you must offer them the complete source under the same licence and keep these notices.
 
-Motionsmith is not affiliated with or endorsed by Chop or its author. The Chop name, logo and app icon belong to Reed Grenager and are not used here.
+Cast Rapid is not affiliated with or endorsed by Chop or its author. The Chop name, logo and app icon belong to Reed Grenager and are not used here.
 
 ## What changed
 

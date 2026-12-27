@@ -170,7 +170,8 @@ function register(testing) {
   const config = join(app.getPath("userData"), "library.json")
   const fallback = testing
     ? join(app.getPath("userData"), "Test Library")
-    : join(app.getPath("videos"), "Motionsmith")
+    : // From before the app was called Cast Rapid. Videos stay where they are.
+      join(app.getPath("videos"), "Motionsmith")
   let library,
     queue = Promise.resolve()
   function enqueue(task) {
@@ -836,7 +837,7 @@ function register(testing) {
   // A folder chosen in the native panel has no DOM File. Keep only an
   // opaque bookmark in unsent drafts, never a renderer-supplied path.
   // Scope grants to the local profile. Draft recovery must work after
-  // restarting or re-signing Motionsmith without opening a Keychain prompt.
+  // restarting or re-signing Cast Rapid without opening a Keychain prompt.
   let folderKey
   async function loadFolderKey() {
     const file = join(app.getPath("userData"), "folder-grants.key")
@@ -988,7 +989,7 @@ function register(testing) {
       throw Error("Agents are still working.")
     if (testing) return false
     const { filePaths, canceled } = await dialog.showOpenDialog({
-      title: "Choose a Motionsmith library folder",
+      title: "Choose a Cast Rapid library folder",
       properties: ["openDirectory", "createDirectory"],
       buttonLabel: "Open Library",
     })

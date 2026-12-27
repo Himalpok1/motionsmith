@@ -109,6 +109,8 @@ const shownMessage = (m) => ({
   text: m.text,
   provider: m.provider,
   step: m.step,
+  // Tells the phone that a message arrived, also when the answer got lost.
+  request: m.request,
   assets: m.assets
     .filter((a) => !a.quote)
     .map((a) =>
@@ -431,7 +433,7 @@ async function phone({
   function agentFor(id, thread) {
     const chosen = preferences()
     if (!chosen)
-      throw new Refused(503, "Motionsmith is still starting. Try again.")
+      throw new Refused(503, "Cast Rapid is still starting. Try again.")
     const { permissions, agents = {} } = chosen
     const address = id && (thread.id === id ? id : `thread/${id}/${thread.id}`)
     const picked = agents.threads?.[address]
@@ -1028,7 +1030,7 @@ async function phone({
     await recordOf(id)
     const wanted = url.searchParams.get("key") || undefined
     if (wanted && !/^[a-f0-9]{64}$/.test(wanted))
-      throw new Refused(400, "Motionsmith couldn’t read that.")
+      throw new Refused(400, "Cast Rapid couldn’t read that.")
     const found = await desk.rendered(id, wanted)
     if (!found)
       throw new Refused(
@@ -1092,7 +1094,7 @@ async function phone({
       const body = JSON.parse(Buffer.concat(parts).toString() || "{}")
       if (body && typeof body === "object" && !Array.isArray(body)) return body
     } catch {}
-    throw new Refused(400, "Motionsmith couldn’t read that.")
+    throw new Refused(400, "Cast Rapid couldn’t read that.")
   }
 
   const can = actions({
@@ -1204,7 +1206,7 @@ async function phone({
           typeof requestId !== "string" ||
           !(typeof allow === "boolean" || allow === "thread" || answers)
         )
-          throw new Refused(400, "Motionsmith couldn’t read that.")
+          throw new Refused(400, "Cast Rapid couldn’t read that.")
         // Never answer a newer question than the one on the phone.
         if (jobs.get(id)?.state.requestId !== requestId)
           throw new Refused(409, "That request was already answered.")

@@ -155,7 +155,10 @@ test("threads share the cut but keep independent history across moves and stale 
   const damaged = await new Projects(root).open()
   assert.equal(damaged.warnings.length, 1)
   assert.equal(damaged.records.get(id).video.messages.length, 2)
-  assert.equal(damaged.records.get(id).video.threads.length, 0)
+  // It stays in the list, marked, so its readable messages can be recovered.
+  const [kept] = damaged.records.get(id).video.threads
+  assert.deepEqual(kept.damaged, { line: 1, count: 1 })
+  assert.deepEqual(kept.messages, [])
 })
 
 test("media from any thread can travel from unfiled to another project independently", async (t) => {
@@ -647,7 +650,7 @@ test("styles combine freely and load old metadata without requiring a category",
   await atomic(meta, { ...json, category: "Legacy", displayName: "One   Look" })
   const asset = { id: randomUUID(), name: "Terms.md", mime: "text/markdown" }
   const path = join(root, asset.name)
-  await fs.writeFile(path, "Spell the product name as Motionsmith.")
+  await fs.writeFile(path, "Spell the product name as Cast Rapid.")
   const files = await storeStyle(
     library,
     { name: "OurWords", assets: [asset], detail: "" },

@@ -416,7 +416,7 @@ private struct PhoneSettings: View {
     } footer: {
       if !phone.problem.isEmpty { Text(phone.problem).foregroundStyle(Studio.danger) }
       Text(
-        "A connected iPhone can send prompts, answer permission requests and get videos while Motionsmith is open and this Mac is awake. It uses the agent and permissions chosen here."
+        "A connected iPhone can send prompts, answer permission requests and get videos while Cast Rapid is open and this Mac is awake. It uses the agent and permissions chosen here."
       )
     }
     if phone.enabled {
@@ -431,7 +431,7 @@ private struct PhoneSettings: View {
             }
             VStack(alignment: .leading, spacing: 12) {
               Text(
-                "Open Motionsmith on the iPhone and scan this code. It works once, for ten minutes."
+                "Open Cast Rapid on the iPhone and scan this code. It works once, for ten minutes."
               )
               .fixedSize(horizontal: false, vertical: true)
               Button("Copy link instead") {
@@ -445,7 +445,7 @@ private struct PhoneSettings: View {
           }
           .padding(16)
         } footer: {
-          Text("Anyone who scans the code can use Motionsmith on this Mac, so don’t share it.")
+          Text("Anyone who scans the code can use Cast Rapid on this Mac, so don’t share it.")
         }
       }
       Card(title: "Connected iPhones") {
@@ -791,7 +791,7 @@ private struct SettingsContent: View {
     switch state.permissions {
     case "ask": return "The agent asks before running commands or writing files."
     case "edit": return "The agent edits videos in the thread and asks before most commands."
-    case "quiet": return "The agent edits videos in the thread. Motionsmith denies every other request."
+    case "quiet": return "The agent edits videos in the thread. Cast Rapid denies every other request."
     case "full":
       return "The agent runs any command and changes any file on this Mac without asking."
     default:
@@ -864,7 +864,7 @@ private struct SettingsContent: View {
         }
       } footer: {
         Text(
-          "Motionsmith uses Chrome for MP4 export or downloads a private renderer on first export. Transcribing downloads a 670 MB speech model on first use. Agent detection doesn’t check sign-in."
+          "Cast Rapid uses Chrome for MP4 export or downloads a private renderer on first export. Transcribing downloads a 670 MB speech model on first use. Agent detection doesn’t check sign-in."
         )
       }
       Button("Check again") { model.send("tools", "") }

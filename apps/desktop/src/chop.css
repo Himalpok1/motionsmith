@@ -1,4 +1,4 @@
-/* Shared tokens and base controls. The Motionsmith look is in studio.css. */
+/* Shared tokens and base controls. The Cast Rapid look is in studio.css. */
 :root {
   font: 14px/1.4 var(--font-ui);
   /* Electron can artificially embolden intermediate system font weights on macOS. */

@@ -325,7 +325,7 @@ const saving = (
 - Save at most four, and only what is well made and general: a character, a prop, a set or an icon that fits other subjects too. Never save text, charts, whole scenes, or anything from the user's footage, photos, logos or websites unless they ask you to save it.
 - Skip what is already saved. The same name in the same style replaces an asset only if you saved it from this video.
 - If the user asks you to save something as an asset, do it this way, whatever it is. Skip this for questions and small edits.
-- Motionsmith checks and saves them after your turn and shows them to the user, so don't say that they are saved.`
+- Cast Rapid checks and saves them after your turn and shows them to the user, so don't say that they are saved.`
 
 async function prepareAssets(library, record, folder) {
   const assets = [...(library.styleAssets?.values() ?? [])]

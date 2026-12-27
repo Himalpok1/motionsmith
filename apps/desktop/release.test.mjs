@@ -25,7 +25,7 @@ test("the Mac feed pins the version, size and hash to one signed archive", () =>
   assert.equal(release.updateTo.version, release.version)
   assert.equal(
     release.updateTo.url,
-    "https://github.com/example/app/releases/download/v0.1.0/Motionsmith-mac-arm64.zip"
+    "https://github.com/example/app/releases/download/v0.1.0/Cast-Rapid-mac-arm64.zip"
   )
   assert.equal(release.updateTo.size, 100)
   assert.equal(release.updateTo.sha256, "a".repeat(64))

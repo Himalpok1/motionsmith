@@ -1,7 +1,12 @@
 const { app, BrowserWindow, Menu, nativeTheme, ipcMain } = require("electron")
 const { join } = require("node:path")
+// The app was called Motionsmith first. Its folders, its Keychain entry and the
+// iPhone pairing keep that name, so nothing someone saved is left behind.
+// Everything a person can see says Cast Rapid.
 app.setName("Motionsmith")
-// Motionsmith has no asar archive of its own. Treat one inside a folder someone
+const { name: title } = require("./brand.cjs")
+app.setAboutPanelOptions({ applicationName: title })
+// Cast Rapid has no asar archive of its own. Treat one inside a folder someone
 // attaches as the plain file it is, or copying that folder fails.
 process.noAsar = true
 const mac = process.platform === "darwin"
@@ -233,7 +238,7 @@ app.whenReady().then(() => {
     !testing &&
     app.isPackaged &&
     !app.isInApplicationsFolder() &&
-    (/^\/Volumes\/Motionsmith(?: \d+)?\//.test(process.execPath) ||
+    (/^\/Volumes\/Cast Rapid(?: \d+)?\//.test(process.execPath) ||
       process.execPath.includes("/AppTranslocation/")) &&
     require("./updates.cjs").offerInstall(require("electron"))
   )
@@ -262,9 +267,9 @@ app.whenReady().then(() => {
     Menu.setApplicationMenu(
       Menu.buildFromTemplate([
         {
-          label: "Motionsmith",
+          label: title,
           submenu: [
-            { role: "about" },
+            { role: "about", label: "About " + title },
             require("./updates.cjs").updates(
               require("electron"),
               !testing &&
@@ -279,11 +284,11 @@ app.whenReady().then(() => {
               click: openSettings,
             },
             { type: "separator" },
-            { role: "hide" },
+            { role: "hide", label: "Hide " + title },
             { role: "hideOthers" },
             { role: "unhide" },
             { type: "separator" },
-            { role: "quit" },
+            { role: "quit", label: "Quit " + title },
           ],
         },
         { role: "fileMenu" },
@@ -295,7 +300,7 @@ app.whenReady().then(() => {
           submenu: [
             {
               id: "welcome",
-              label: "Welcome to Motionsmith",
+              label: "Welcome to Cast Rapid",
               enabled: false,
               click: () => owner?.webContents.send("chop:preferences", "guide"),
             },

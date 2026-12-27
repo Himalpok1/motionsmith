@@ -64,7 +64,7 @@ static napi_value edit(napi_env env, napi_callback_info info) {
     napi_get_boolean(env, visible, &result);
     return result;
   }
-  napi_create_string_utf8(env, "Motionsmith media", NAPI_AUTO_LENGTH, &resource);
+  napi_create_string_utf8(env, "Cast Rapid media", NAPI_AUTO_LENGTH, &resource);
   napi_threadsafe_function fn;
   if (napi_create_threadsafe_function(env, args[2], NULL, resource, 0, 1, NULL,
                                       NULL, NULL, deliver, &fn) != napi_ok) {

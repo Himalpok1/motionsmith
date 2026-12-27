@@ -62,10 +62,10 @@ try {
   })
   // Chromium retries opening the locked database before reporting failure.
   await expect(
-    blocked.getByText("Motionsmith couldn’t open your drafts")
+    blocked.getByText("Cast Rapid couldn’t open your drafts")
   ).toBeVisible({ timeout: 20000 })
   await expect(blocked.getByText("Open another library")).toHaveCount(0)
-  const restart = blocked.getByRole("button", { name: "Restart Motionsmith" })
+  const restart = blocked.getByRole("button", { name: "Restart Cast Rapid" })
   await expect(restart).toBeFocused()
   for (const instance of [first, second])
     expect(

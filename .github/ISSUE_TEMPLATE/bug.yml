@@ -1,5 +1,5 @@
 name: Bug
-description: Something in Motionsmith is broken
+description: Something in Cast Rapid is broken
 labels: [bug]
 body:
   - type: textarea
@@ -21,9 +21,9 @@ body:
   - type: input
     id: version
     attributes:
-      label: Motionsmith and macOS versions
-      description: Choose Motionsmith → About Motionsmith for the version.
-      placeholder: Motionsmith 0.1.0, macOS 26.2
+      label: Cast Rapid and macOS versions
+      description: Choose Cast Rapid → About Cast Rapid for the version.
+      placeholder: Cast Rapid 0.1.0, macOS 26.2
     validations:
       required: true
   - type: dropdown

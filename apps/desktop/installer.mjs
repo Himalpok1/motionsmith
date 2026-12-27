@@ -28,8 +28,8 @@ export async function installerArt(dir) {
     <path d="${diamond(middle, peak, 15)}" fill="#ffc53d"/>
     <path d="${diamond(to, base, 10)}" fill="#2558ea"/>
     <g font-family="Helvetica Neue" text-anchor="middle" fill="#fff">
-      <text x="${middle}" y="46" font-size="26" font-weight="700" letter-spacing="-.8">Install Motionsmith</text>
-      <text x="${middle}" y="71" font-size="14" font-weight="500">Drag Motionsmith to Applications, then open it from there.</text>
+      <text x="${middle}" y="46" font-size="26" font-weight="700" letter-spacing="-.8">Install Cast Rapid</text>
+      <text x="${middle}" y="71" font-size="14" font-weight="500">Drag Cast Rapid to Applications, then open it from there.</text>
     </g>
   </svg>`
   const png = new Resvg(svg).render().asPng()
@@ -41,7 +41,7 @@ export async function installerArt(dir) {
 
 export async function buildInstaller(app, dir, dmg) {
   const spec = {
-    title: "Motionsmith",
+    title: "Cast Rapid",
     icon: join(dir, "Motionsmith.icns"),
     background: await installerArt(dir),
     "icon-size": 108,
@@ -62,7 +62,7 @@ export async function buildInstaller(app, dir, dmg) {
       "dmgbuild",
       "-s",
       settings,
-      "Motionsmith",
+      "Cast Rapid",
       dmg,
     ],
     { stdio: "inherit" }

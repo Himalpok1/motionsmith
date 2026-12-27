@@ -1,7 +1,7 @@
 import { useId } from "react"
 import { BuddyFace } from "./Buddy"
 
-// The Motionsmith mark drawn as motion: a square eases along the curve, and
+// The Cast Rapid mark drawn as motion: a square eases along the curve, and
 // the closer its outlines sit, the slower it moves there.
 const point = (t: number): [number, number] => {
   const half = t < 0.5 ? t * 2 : (1 - t) * 2
