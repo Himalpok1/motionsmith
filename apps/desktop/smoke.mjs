@@ -641,6 +641,53 @@ try {
   await size(1512, 948)
   await expect(p.locator(".homebox")).toHaveCSS("width", "652px")
   await expect(p.locator(".composer")).toHaveCSS("height", "112px")
+  // A format fills in the start of the message. One is chosen at a time.
+  const formats = p.getByRole("group", { name: "Video formats" })
+  const format = (name) => formats.getByRole("button", { name })
+  const plan = p.getByRole("button", { name: "Storyboard first" })
+  await expect(formats.getByRole("button")).toHaveCount(4)
+  await format("Product promo").click()
+  await expect(entry).toHaveText("#ProductPromo Make a promo for")
+  await expect(entry).toBeFocused()
+  await expect(plan).toHaveAttribute("aria-pressed", "false")
+  await format("Explainer").click()
+  await expect(entry).toHaveText("#Explainer Explain")
+  await expect(format("Explainer")).toHaveAttribute("aria-pressed", "true")
+  await expect(format("Product promo")).toHaveAttribute("aria-pressed", "false")
+  await expect(plan).toHaveAttribute("aria-pressed", "true")
+  // Words the user wrote stay when the format changes or goes.
+  await p.keyboard.type("why bread rises")
+  await shot("home-format")
+  await plan.click()
+  await expect(plan).toHaveAttribute("aria-pressed", "false")
+  await format("Cut to the beat").click()
+  await expect(entry).toHaveText("#BeatCut Explain why bread rises")
+  await format("Cut to the beat").click()
+  await expect(entry).toHaveText("Explain why bread rises")
+  await expect(formats.locator("[aria-pressed=true]")).toHaveCount(0)
+  await p.keyboard.press("Meta+a")
+  await p.keyboard.press("Backspace")
+  await expect(entry).toHaveText("")
+  // The row never covers the media tiles, even in the smallest window.
+  for (const [width, height] of [
+    [940, 620],
+    [1512, 948],
+  ]) {
+    await size(width, height)
+    await expect
+      .poll(async () => {
+        const row = await formats.boundingBox()
+        const tile = await p.locator(".homebox .bin").first().boundingBox()
+        const box = await p.locator(".composer").boundingBox()
+        return (
+          row.y >= box.y + box.height &&
+          tile.y >= row.y + row.height &&
+          tile.y + tile.height <= height
+        )
+      })
+      .toBe(true)
+    await shot("home-" + width)
+  }
   async function checkIcons(selector, count, size, stroke = 1.5) {
     const icons = p.locator(selector)
     await expect(icons).toHaveCount(count)
@@ -1186,7 +1233,7 @@ try {
   await type("into a reel with #")
   // Saved styles come first. The built-in looks follow with their previews.
   await expect(menu.getByRole("option").first()).toContainText("Cuts")
-  await expect(menu.locator(".pick-art")).toHaveCount(57)
+  await expect(menu.locator(".pick-art")).toHaveCount(61)
   await shot("picker")
   // Descriptions match too, and each item says what it is.
   await type("chart")
@@ -1195,7 +1242,7 @@ try {
   ).toContainText("Shot")
   await shot("picker-shots")
   for (const _ of "chart") await key("Backspace")
-  await expect(menu.locator(".pick-art")).toHaveCount(57)
+  await expect(menu.locator(".pick-art")).toHaveCount(61)
   await key("ArrowUp")
   await expect(menu.getByRole("option", { selected: true })).toContainText(
     "Countdown"
@@ -2754,7 +2801,13 @@ try {
   await expect(p.locator(".style-browser .catalog")).toContainText("AmberCaps")
   // Keep tab widths stable and use the Mac system font without faux bold.
   const styleTabs = p.getByRole("group", { name: "Style library views" })
-  for (const name of ["My styles", "Motion looks", "Shots", "Effects"]) {
+  for (const name of [
+    "My styles",
+    "Formats",
+    "Motion looks",
+    "Shots",
+    "Effects",
+  ]) {
     const tab = styleTabs.getByRole("button", { name })
     await expect(tab).toHaveCSS("font-synthesis-weight", "none")
     await expect(tab).toHaveCSS("font-weight", "500")
@@ -2809,6 +2862,19 @@ try {
       )
       .toBe(640)
   await shot("looks")
+  // Formats are recipes for a whole video.
+  await styleTabs.getByRole("button", { name: "Formats" }).press("Enter")
+  await expect(p.locator(".catalog article")).toHaveCount(4)
+  await p.locator('[data-style="BeatCut"]').scrollIntoViewIfNeeded()
+  await expect
+    .poll(() =>
+      p.locator('[data-style="BeatCut"] img').evaluate((el) => el.naturalWidth)
+    )
+    .toBe(640)
+  await expect(
+    p.locator('[data-style="BeatCut"] .style-summary')
+  ).toHaveAttribute("aria-label", "Use Cut to the beat")
+  await shot("formats")
   // Shots and effects sit beside the looks. They can't be edited, only used.
   await styleTabs.getByRole("button", { name: "Shots" }).press("Enter")
   await expect(p.locator(".catalog article")).toHaveCount(30)

@@ -307,6 +307,32 @@ test("commands ask first and a thread grant covers only that program", async (t)
   assert.match(results[3], /declined/)
 })
 
+test("a website is opened only after a yes, whatever the mode", async (t) => {
+  const asked = []
+  const { mock, cwd } = await run(
+    t,
+    [
+      [["capture_site", { url: "https://example.com/?q=notes" }]],
+      [["find_beats", { song: "assets/clip.txt" }]],
+      "Done",
+    ],
+    {
+      approve({ approval, requestId, rules }, job) {
+        asked.push([approval, rules])
+        job.answer(requestId, false)
+      },
+    }
+  )
+  // The whole address is shown, because an address can carry words away.
+  assert.deepEqual(asked, [
+    ["Open website\nhttps://example.com/?q=notes", undefined],
+  ])
+  const results = toolResults(mock)
+  assert.match(results[0], /declined/)
+  assert.match(results[1], /has no sound/)
+  await assert.rejects(fs.access(join(cwd, "edit/site")))
+})
+
 test(
   "an allowed command still can't write outside the video",
   { skip: process.platform !== "darwin" },

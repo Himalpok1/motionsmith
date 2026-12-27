@@ -298,7 +298,7 @@ async function add(
     (c) => c.parents.at(-1) === now.stage.node && c.at
   )
   const last = direct.findLastIndex(
-    (c) => c.tag === "video" || c.attrs["data-effect"]
+    (c) => c.tag === "video" || "data-cut" in c.attrs || c.attrs["data-effect"]
   )
   const spot =
     last < 0 ? now.stage.at.startTag.endOffset : direct[last].at.endOffset

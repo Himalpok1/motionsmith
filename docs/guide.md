@@ -151,6 +151,15 @@ For footage, click the link icon beside **Media** and paste a public video URL, 
 
 Motionsmith skips active drafts and leaves originals, project assets, saved styles and unrecognized files alone. Download history and links are stored locally per library. Under **Previous downloads**, use **Download again** if the source is still available or **Forget** to remove the history entry. Keep an offline copy of anything you can’t afford to lose.
 
+**Formats** has four recipes for a whole video. Choose one under the prompt on the New video page, from Styles, or by typing `#` and its name. It starts your message, and you finish the sentence:
+
+- **Product promo** turns a website into a 20 to 30 second ad. Give the address. The agent opens the page once and saves its screenshots, logo, pictures, colours and words in the video’s `edit/site` folder, then lists the claims it used so you can check them. Pages behind a sign-in can’t be captured, so attach screenshots instead. Use only sites and pictures you have the right to use.
+- **Explainer** teaches one idea in about a minute. It turns on **Storyboard**, so you approve the script and pick a voice first.
+- **B-roll for a talking video** keeps your voice and covers it with graphics and pictures on the right word. Attach the video.
+- **Cut to the beat** cuts your clips and photos to your song. Attach both. Loud parts get faster cuts, and the best picture lands where the song opens up. It works on songs with a steady beat of four, and never downloads music.
+
+Choose another format to swap it, or the same one again to take it out. A format works together with a look, shots and effects.
+
 **Motion looks** has 11 built-in looks. Hover over one to see it move, then choose **Use** or type `#` and its name in a prompt. **Make My Own Version** saves a copy you can change.
 
 **Shots** has 30 ready-made scenes for motion graphics: titles, number and chart scenes, steps, timelines, phone, browser, terminal and chat screens, two transitions and an end card. Choose one or type `#` and its name, then say what it should show, for example “#BarRise with our sales per month, then #EndCard”. Shots in one video share colours and a font, and work in wide and vertical videos. Each one is a clip in the timeline, so you can move it, trim it or ask for other words. PhoneTilt, BrowserScroll and PictureWall show your own pictures when you attach them.

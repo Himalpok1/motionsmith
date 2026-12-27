@@ -128,6 +128,7 @@ try {
   const looks = view.getByLabel("Look")
   await expect(looks.locator('[value="SwissGrid"]')).toHaveCount(1)
   await expect(looks.locator('[value="BarRise"]')).toHaveCount(0)
+  await expect(looks.locator('[value="BeatCut"]')).toHaveCount(0)
   const says = view.getByLabel("Says")
   await says.first().fill("Your coffee is going cold.")
   await button("Move scene 4 up").click()

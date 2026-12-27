@@ -12,7 +12,7 @@ import {
 import { createPortal } from "react-dom"
 import { motion } from "motion/react"
 
-import { ManageStyles } from "./Styles"
+import { ManageStyles, token } from "./Styles"
 import { Artwork } from "./Shortcuts"
 import { StylePreview } from "./StylePreview"
 import { ComposerChevron, Icon } from "./Icon"
@@ -41,6 +41,7 @@ import {
   isMedia,
   assetType,
   builtinKind,
+  formatOf,
   samples,
   scopeIcons,
   scopeTitle,
@@ -694,6 +695,9 @@ function StyleHover({ token, asset }: { token: HTMLElement; asset: Asset }) {
 
 // Drafts that ask for a storyboard first. Leaving the page keeps the choice.
 const planned = new Set<string>()
+// Drafts with a format that starts with a storyboard. It turns the storyboard
+// on once, and the choice is the user's after that.
+const suggested = new Set<string>()
 
 export function Composer({
   send,
@@ -865,6 +869,8 @@ export function Composer({
     plan(!planning)
     editor.current?.view.focus()
   }
+  const formats = compact ? [] : samples.filter((s) => s.format)
+  const format = assets.map(formatOf).find((s) => !!s)
   const onSend = useEffectEvent(async (m: Message, alternate: boolean) => {
     if (waiting || pending) return false
     const sent = await send(
@@ -912,6 +918,12 @@ export function Composer({
         change: (message) => {
           update(message)
           if (message.assets.some(isAttachment)) setShowTargets(false)
+          const wanted = message.assets.some((a) => formatOf(a)?.storyboard)
+          if (wanted === suggested.has(draftId)) return
+          for (const drafts of [planned, suggested])
+            if (wanted) drafts.add(draftId)
+            else drafts.delete(draftId)
+          plan(wanted)
         },
         suggest,
         activate,
@@ -1335,6 +1347,21 @@ export function Composer({
           </button>
         )}
       </div>
+      {formats.length > 0 && (
+        <div className="formats" role="group" aria-label="Video formats">
+          {formats.map((s) => (
+            <button
+              key={s.name}
+              aria-pressed={format?.name === s.name}
+              title={s.summary + (s.needs ? ".\nNeeds: " + s.needs : "")}
+              data-command={"Start a " + s.displayName}
+              onClick={() => editor.current!.format(token(s))}
+            >
+              {s.displayName}
+            </button>
+          ))}
+        </div>
+      )}
       <div className="bins" id={listId + "-bins"} hidden={!targetsVisible}>
         {[false, true].map((reference) => {
           const zone = reference ? "references" : "media"

@@ -51,6 +51,9 @@ function taskFor(tool, input, media) {
       [/\bhyperframes\s+render\b/, "Rendering video"],
       [/\beffects["']?\s+(?:add|remove|list)\b/, "Adding an effect"],
       [/\bshots["']?\s+(?:add|remove|list)\b/, "Adding a shot"],
+      [/\bsite["']?\s+capture\b/, "Looking at the website"],
+      [/\bbeats["']?\s+find\b/, "Finding the beat"],
+      [/\bbeats["']?\s+cut\b/, "Cutting to the beat"],
       [
         /\bhyperframes\s+(?:validate|lint|inspect|check)\b/,
         "Checking the edit",

@@ -1,0 +1,26 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><style>
+body { margin: 0 }
+#root { position: relative; width: 1920px; height: 1080px; overflow: hidden; background: #f6f4ec; font-family: Inter; color: #17301f }
+.scene { position: absolute; inset: 0; background: #f6f4ec }
+.words { position: absolute; left: 120px; top: 300px; width: 700px; font-size: 128px; line-height: .98; letter-spacing: -.055em; font-weight: 900 }
+.window { position: absolute; left: 880px; top: 130px; width: 1160px; height: 820px; border-radius: 48px; overflow: hidden; box-shadow: 0 50px 120px #17301f38 }
+.window img { position: absolute; width: 2900px; left: -140px }
+.ring { position: absolute; border: 10px solid #1f7a45; border-radius: 60px }
+</style></head><body>
+<div id="root" data-composition-id="root" data-width="1920" data-height="1080" data-start="0" data-duration="10">
+  <div class="scene clip" id="water" data-start="5.4" data-duration="2.2" data-track-index="0">
+    <div class="words">One reminder a day.</div>
+    <div class="window" id="w1"><img id="p1" src="assets/page.png" style="top:-1985px"><div class="ring" id="r1" style="left:16px;top:20px;width:838px;height:780px"></div></div>
+  </div>
+</div>
+<script src="edit/lib/anime.umd.min.js"></script>
+<script src="edit/lib/motion.js"></script>
+<script>
+const tl = anime.createTimeline({ autoplay: false, defaults: { ease: "outExpo", duration: 700 } })
+tl.add("#water .words", { y: [90, 0], opacity: [0, 1] }, 5450)
+  .add("#w1", { x: [600, 0] }, 5400)
+  .add("#p1", { scale: [1.06, 1], duration: 2200, ease: "linear" }, 5400)
+  .add("#r1", { opacity: [0, 1], scale: [1.15, 1], duration: 350, ease: "outBack" }, 6200)
+window.__timelines = { root: motion(tl) }
+</script></body></html>

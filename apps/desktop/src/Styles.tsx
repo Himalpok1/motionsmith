@@ -20,6 +20,7 @@ import {
   Link01Icon,
 } from "@hugeicons/core-free-icons"
 import {
+  builtinKind,
   samples,
   localAsset,
   type Style,
@@ -33,17 +34,27 @@ import { CaptionPreview, illustrate, StylePreview } from "./StylePreview"
 import { names } from "./providers"
 import "./styles.css"
 
-type View = "mine" | "looks" | "shots" | "effects"
+type View = "mine" | "formats" | "looks" | "shots" | "effects"
 const views: { id: View; label: string; search: string }[] = [
   { id: "mine", label: "My styles", search: "Search styles" },
+  { id: "formats", label: "Formats", search: "Search formats" },
   { id: "looks", label: "Motion looks", search: "Search looks" },
   { id: "shots", label: "Shots", search: "Search shots" },
   { id: "effects", label: "Effects", search: "Search effects" },
 ]
 const viewOf = (s: Style): View =>
-  s.effect ? "effects" : s.shot ? "shots" : s.builtin ? "looks" : "mine"
-// Shots and effects are used as they are. Looks and styles can be edited.
-const readyMade = (s: Style) => !!(s.effect || s.shot)
+  s.format
+    ? "formats"
+    : s.effect
+      ? "effects"
+      : s.shot
+        ? "shots"
+        : s.builtin
+          ? "looks"
+          : "mine"
+// Formats, shots and effects are used as they are. Looks and styles can be
+// edited.
+const readyMade = (s: Style) => !!(s.format || s.effect || s.shot)
 
 export type Seed = {
   create?: boolean
@@ -68,7 +79,7 @@ type Props = {
   onUseStyle?: (a: Asset) => void
 }
 
-function token(style: Style): Asset {
+export function token(style: Style): Asset {
   return {
     name: style.name,
     id: crypto.randomUUID(),
@@ -296,11 +307,8 @@ export function StyleBook({
                   ? [
                       {
                         id: "use",
-                        label: s.effect
-                          ? "Use Effect"
-                          : s.shot
-                            ? "Use Shot"
-                            : "Use Style",
+                        label:
+                          "Use " + (readyMade(s) ? builtinKind(s) : "Style"),
                       },
                     ]
                   : []),

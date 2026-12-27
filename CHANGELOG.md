@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- **Video formats.** Four recipes for a whole video, on the New video page, in Styles or with `#`: a product promo from a website, a narrated explainer, B-roll for a talking video, and clips cut to a song. Agents can save a page’s real screenshots, logo, colours and words, and find the beats and loud parts of a song so that every cut lands on one.
 - **Shot library.** Build a video from 30 ready-made scenes in Styles or with `#`: titles, charts, steps, timelines, phone and browser screens, chats, transitions and an end card. Shots share one set of colours and a font, follow each other on the timeline, and work in wide and vertical videos.
 - **One installed copy.** `bun run install:mac` builds the app and replaces the copy in Applications.
 - **Storyboard and voiceover.** Turn on Storyboard and your agent writes a script and scenes first. Edit any line, reorder scenes, pick a voice and hear it, then press Make video. The app records the voice on your Mac and gives the agent the exact time of every word, so graphics land on what is said. Works with every agent, and with speech models from your own API connections.

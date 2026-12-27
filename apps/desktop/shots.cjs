@@ -241,6 +241,7 @@ async function add(
     : direct.findLastIndex(
         (c) =>
           c.tag === "video" ||
+          "data-cut" in c.attrs ||
           c.attrs["data-effect"] ||
           (c.attrs["data-shot"] && !isTransition(c.attrs))
       )

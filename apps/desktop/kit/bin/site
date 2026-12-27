@@ -1,0 +1,8 @@
+#!/bin/sh
+# Saves a web page as material for a video. Run `site` to see how.
+app="$(cd "$(dirname "$0")/../.." && pwd)"
+if [ -n "$MOTIONSMITH_NODE" ]; then
+  export ELECTRON_RUN_AS_NODE=1
+  exec "$MOTIONSMITH_NODE" "$app/site.cjs" "$@"
+fi
+exec node "$app/site.cjs" "$@"

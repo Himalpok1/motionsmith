@@ -82,6 +82,12 @@ export type Message = {
 export type Style = {
   // Part of the app rather than the user's library.
   builtin?: boolean
+  // A recipe for a whole video. It says what the user has to give, and starts
+  // their message. Some begin with a storyboard to approve.
+  format?: boolean
+  needs?: string
+  start?: string
+  storyboard?: boolean
   // A ready-made effect for footage, not a look for the whole video.
   effect?: boolean
   // A ready-made scene for motion graphics.
@@ -105,8 +111,24 @@ export type Style = {
 }
 export const samples: Style[] = []
 // What a built-in item is, for lists that mix them.
-export const builtinKind = (s: Pick<Style, "builtin" | "effect" | "shot">) =>
-  s.effect ? "Effect" : s.shot ? "Shot" : s.builtin ? "Look" : ""
+// The format that a message names, if it is one that ships with the app.
+export const formatOf = (a: Pick<Asset, "style" | "styleId" | "name">) =>
+  a.style && !a.styleId
+    ? samples.find((s) => s.format && s.name === a.name)
+    : undefined
+
+export const builtinKind = (
+  s: Pick<Style, "builtin" | "format" | "effect" | "shot">
+) =>
+  s.format
+    ? "Format"
+    : s.effect
+      ? "Effect"
+      : s.shot
+        ? "Shot"
+        : s.builtin
+          ? "Look"
+          : ""
 export function isMedia(a: Asset) {
   return /^(audio|video|image)\//.test(a.mime || a.file?.type || "")
 }
@@ -628,7 +650,47 @@ export function createPrompt(
       tr.setSelection(TextSelection.create(tr.doc, end)).scrollIntoView()
     )
     view.focus()
+    begin(items[0])
     events.activate(items.at(-1)!.id)
+  }
+  // A format in an empty message starts the sentence that it needs.
+  function begin(item: Asset) {
+    const start = formatOf(item)?.start
+    const { doc, tr } = view.state
+    if (start && message(doc).text.trim() === label(item))
+      view.dispatch(tr.insertText(start).scrollIntoView())
+  }
+  // A message has one format. Choosing it again takes it out.
+  function format(item: Asset) {
+    close()
+    const { doc } = view.state
+    const tr = closeHistory(view.state.tr)
+    let chosen = false
+    const old: { from: number; to: number }[] = []
+    doc.forEach((node, from) => {
+      const own = node.attrs.item && formatOf(node.attrs.item)
+      if (!own) return
+      chosen ||= own.name === item.name
+      let to = from + node.nodeSize
+      const rest = doc.textBetween(to, doc.content.size, "", "\uFFFC")
+      if (rest.startsWith(" ")) to++
+      // Words the user has not touched go with the format they came from.
+      if (own.start && rest.trim() === own.start.trim()) to = doc.content.size
+      old.push({ from, to })
+    })
+    for (const { from, to } of old.reverse()) tr.delete(from, to)
+    if (!chosen) {
+      const start = tr.doc.content.size ? "" : (formatOf(item)?.start ?? "")
+      tr.insert(0, [
+        schema.nodes.asset.create({ item }),
+        schema.text(" " + start),
+      ])
+    }
+    tr.setSelection(TextSelection.atEnd(tr.doc))
+    // Focus first. Otherwise the editor takes its old place in the text back.
+    view.focus()
+    view.dispatch(tr.scrollIntoView())
+    if (!chosen) events.activate(item.id)
   }
   function choose(index: number, source = menu) {
     const option = source?.options[index]
@@ -903,6 +965,7 @@ export function createPrompt(
     filter,
     choose,
     insert,
+    format,
     // Put a sent message back in front of the current draft.
     load(m: Message) {
       if (busy) return

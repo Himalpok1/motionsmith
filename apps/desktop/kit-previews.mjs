@@ -1,9 +1,18 @@
 // Renders the previews in the gallery, so the picture in the app is always what
-// a look, shot or effect really does. Run it after changing one, with its name, or
+// a format, look, shot or effect really does. Run it after changing one, with its name, or
 // with no names for everything. Looks and shots render their own example. Effects are
-// added to a clip of the clay presenter in art/presenter.
+// added to a clip of the clay presenter in art/presenter. Formats make a short
+// video from art/formats with the same tools an agent uses.
 import { execFile } from "node:child_process"
-import { cp, mkdir, mkdtemp, readdir, rm, writeFile } from "node:fs/promises"
+import {
+  cp,
+  mkdir,
+  mkdtemp,
+  readFile,
+  readdir,
+  rm,
+  writeFile,
+} from "node:fs/promises"
 import { existsSync } from "node:fs"
 import { createRequire } from "node:module"
 import { availableParallelism, tmpdir } from "node:os"
@@ -14,6 +23,7 @@ import sharp from "sharp"
 const require = createRequire(import.meta.url)
 const { add, catalogue } = require("./effects.cjs")
 const shots = require("./shots.cjs")
+const beats = require("./beats.cjs")
 const run = promisify(execFile)
 const kit = join(import.meta.dirname, "kit")
 const cli = join(
@@ -134,8 +144,126 @@ const headings = {
   LayerLift: "What is inside",
 }
 
+// Formats: a short video of each kind. The product, the page and the song are
+// made up here.
+const art = join(import.meta.dirname, "art")
+const formats = {
+  async ProductPromo(dir) {
+    await cp(join(art, "formats/ProductPromo.html"), join(dir, "index.html"))
+    await run(env.HYPERFRAMES_BROWSER_PATH, [
+      "--headless",
+      "--disable-gpu",
+      "--hide-scrollbars",
+      "--window-size=1440,2600",
+      "--force-device-scale-factor=2",
+      "--screenshot=" + join(dir, "assets/page.png"),
+      "file://" + join(art, "formats/site.html"),
+    ])
+    const colors = { background: "#f6f4ec", ink: "#17301f", accent: "#1f7a45" }
+    const place = (options) =>
+      shots.add(dir, { sound: false, ...colors, ...options })
+    await place({
+      name: "TitleSlam",
+      text: "Another|dead plant?",
+      at: 0,
+      duration: 1.7,
+    })
+    await place({
+      name: "BrowserScroll",
+      text: "assets/page.png|fernly.example|Meet Fernly",
+      at: 1.7,
+      duration: 3.7,
+    })
+    await place({
+      name: "EndCard",
+      text: "Fernly|Plants that stay alive|fernly.example",
+      at: 7.6,
+      duration: 2.4,
+    })
+    return 6.9
+  },
+  async Explainer(dir) {
+    await cp(join(art, "formats/Explainer.html"), join(dir, "index.html"))
+    return 3.4
+  },
+  async TalkingBroll(dir) {
+    const { clip, cutouts } = await (presenter ??= film())
+    await stage(dir, clip, 6)
+    await cp(cutouts, join(dir, "edit/fx"), { recursive: true })
+    await shots.add(dir, {
+      name: "BigCount",
+      text: "84%|watch with the sound off",
+      at: 1.2,
+      duration: 1.9,
+      sound: false,
+    })
+    await add(dir, {
+      name: "TickList",
+      text: "Write the hook\nFilm one take\nAdd captions",
+      title: "Before you post",
+      at: 3.4,
+      duration: 2.6,
+      sound: false,
+    })
+    return 5.2
+  },
+  async BeatCut(dir) {
+    const { clip } = await (presenter ??= film())
+    await stage(dir, clip, 0)
+    // Only the song and the pictures belong here.
+    await writeFile(
+      join(dir, "index.html"),
+      (await readFile(join(dir, "index.html"), "utf8")).replace(
+        /<video[^]*?<\/video>/,
+        ""
+      )
+    )
+    // A kick on every beat and a bass note that changes on every bar.
+    await ffmpeg(
+      "-f",
+      "lavfi",
+      "-i",
+      "aevalsrc='0.9*sin(2*PI*55*mod(t,0.5))*exp(-mod(t,0.5)*16)+(0.05+0.3*between(t,4,12))*sin(2*PI*110*(1+0.25*mod(floor(t/2),3))*t)*exp(-mod(t,0.25)*5)':d=16:s=44100",
+      join(dir, "assets/song.wav")
+    )
+    const pictures = ["meadow", "dusk"]
+    for (const name of pictures)
+      await cp(join(art, name + ".webp"), join(dir, `assets/${name}.webp`))
+    for (const name of ["SoftClay", "PaperCut", "PointCloud", "GlassProduct"])
+      await cp(
+        join(kit, "looks", name, "preview.mp4"),
+        join(dir, `assets/${name}.mp4`)
+      )
+    await beats.cut(dir, {
+      song: "assets/song.wav",
+      media: [
+        "assets/meadow.webp",
+        "assets/SoftClay.mp4",
+        "assets/dusk.webp",
+        "assets/clip.mp4",
+        "assets/PaperCut.mp4",
+        "assets/PointCloud.mp4",
+        "assets/GlassProduct.mp4",
+      ],
+      length: 8,
+      from: 2,
+      pace: "steady",
+    })
+    return 2.4
+  },
+}
+async function format(name) {
+  const dir = join(temp, name)
+  await mkdir(join(dir, "assets"), { recursive: true })
+  await cp(join(kit, "lib"), join(dir, "edit/lib"), { recursive: true })
+  const still = await formats[name](dir)
+  await render(dir, dir + ".mp4")
+  await publish(dir + ".mp4", join(kit, "formats", name), still)
+}
+
 const only = process.argv.slice(2)
 const jobs = [
+  ...Object.keys(formats).map((name) => [name, () => format(name)]),
   ...(await readdir(join(kit, "looks"))).map((name) => [
     name,
     () => look(name),

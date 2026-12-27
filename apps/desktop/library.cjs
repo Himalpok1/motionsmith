@@ -598,6 +598,7 @@ function register(testing) {
   const resources = require("./resources.cjs")
   handle("styles", () => resources.styles(library.root))
   handle("looks", async () => [
+    ...require("./formats.cjs").formats(),
     ...(await require("./looks.cjs").looks()),
     ...require("./shots.cjs").shots(),
     ...require("./effects.cjs").effects(),
@@ -889,13 +890,15 @@ function register(testing) {
         },
       })
     }
-    if (["looks", "shots", "effects"].includes(hostname)) {
+    if (["formats", "looks", "shots", "effects"].includes(hostname)) {
       const file =
-        hostname === "looks"
-          ? require("./looks.cjs").lookFile(pathname)
-          : hostname === "shots"
-            ? require("./shots.cjs").shotFile(pathname)
-            : require("./effects.cjs").effectFile(pathname)
+        hostname === "formats"
+          ? require("./formats.cjs").formatFile(pathname)
+          : hostname === "looks"
+            ? require("./looks.cjs").lookFile(pathname)
+            : hostname === "shots"
+              ? require("./shots.cjs").shotFile(pathname)
+              : require("./effects.cjs").effectFile(pathname)
       if (!file || !(await fs.lstat(file).catch(() => null))?.isFile())
         return new Response(null, { status: 404 })
       return file.endsWith(".mp4")

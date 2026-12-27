@@ -1,0 +1,35 @@
+<!doctype html>
+<!-- A made-up product page. The Product promo preview scrolls through it. -->
+<meta charset="utf-8">
+<style>
+  * { box-sizing: border-box; margin: 0 }
+  body { width: 1440px; background: #f6f4ec; color: #17301f; font: 500 22px/1.5 Inter, system-ui }
+  header { display: flex; align-items: center; gap: 44px; padding: 30px 90px; font-weight: 600 }
+  header b { font-size: 32px; letter-spacing: -.03em; margin-right: auto }
+  i { font-style: normal; background: #1f7a45; color: #fff; padding: 13px 28px; border-radius: 40px; font-weight: 650 }
+  .hero { display: grid; grid-template-columns: 1.1fr 1fr; padding: 60px 90px 100px; align-items: center }
+  h1 { font-size: 104px; line-height: .98; letter-spacing: -.055em }
+  h2 { font-size: 66px; line-height: 1.05; letter-spacing: -.045em; margin-bottom: 40px }
+  .hero p { font-size: 28px; margin: 30px 0 40px; max-width: 540px; color: #4b6152 }
+  svg { width: 100% }
+  .row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 28px }
+  .card { background: #fff; border-radius: 28px; padding: 40px; min-height: 380px }
+  .card b { display: block; font-size: 34px; letter-spacing: -.03em; line-height: 1.1; margin: 150px 0 12px }
+  .card { background-repeat: no-repeat; background-position: 40px 36px }
+  section { padding: 100px 90px }
+  .dark { background: #17301f; color: #f6f4ec }
+  .bar { height: 22px; border-radius: 11px; background: #ffffff1c; margin: 14px 0 34px }
+  .bar u { display: block; height: 100%; border-radius: 11px; background: #8fd36b }
+</style>
+<header><b>Fernly</b><span>Plants</span><span>Reminders</span><span>Light meter</span><i>Get the app</i></header>
+<div class="hero">
+  <div><h1>Plants that stay alive.</h1><p>Fernly tells you which plant needs water, and when. The rest of the week is yours.</p><i>Start with one plant</i></div>
+  <svg viewBox="0 0 600 640"><rect x="40" y="30" width="520" height="580" rx="60" fill="#cfe5c4"/><g fill="#1f7a45"><path d="M300 440C180 420 120 330 130 220c110 10 180 90 170 220Z"/><path d="M300 440c-20-160 50-260 170-290 30 140-30 260-170 290Z" fill="#2d9a59"/><path d="M300 440C240 330 250 190 310 110c60 90 60 230-10 330Z" fill="#69b85a"/></g><path d="M200 430h200l-26 150H226Z" fill="#e07a4b"/><rect x="186" y="410" width="228" height="42" rx="14" fill="#c9653a"/></svg>
+</div>
+<section class="row">
+  <div class="card" style="background-image:radial-gradient(circle at 60px 60px,#4aa3df 0 48px,transparent 49px)"><b>Water on the right day</b>One reminder a day, never more.</div>
+  <div class="card" style="background-image:radial-gradient(circle at 60px 60px,#f2b632 0 48px,transparent 49px)"><b>Find the best window</b>Point your phone at the light.</div>
+  <div class="card" style="background-image:radial-gradient(circle at 60px 60px,#e07a4b 0 48px,transparent 49px)"><b>Know what is wrong</b>Yellow leaves, explained.</div>
+</section>
+<section class="dark"><h2>Today, at a glance</h2>Monstera, water today<div class="bar"><u style="width:18%"></u></div>Fern, two days left<div class="bar"><u style="width:52%"></u></div>Cactus, see you next month<div class="bar"><u style="width:94%"></u></div></section>
+<section><h2>Start with one plant.</h2><i>Get the app</i></section>

@@ -1,0 +1,77 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><style>
+body { margin: 0 }
+#root { position: relative; width: 1920px; height: 1080px; overflow: hidden; background: #f3ead8; font-family: Inter; color: #2b1c14 }
+svg { position: absolute; inset: 0 }
+.say { position: absolute; left: 0; right: 0; bottom: 74px; text-align: center; font-size: 58px; font-weight: 700; letter-spacing: -.03em; opacity: 0 }
+.tag { font: 700 46px Inter; letter-spacing: -.02em }
+</style></head><body>
+<div id="root" data-composition-id="root" data-width="1920" data-height="1080" data-start="0" data-duration="7.4">
+<svg viewBox="0 0 1920 1080">
+  <defs><clipPath id="cup"><path d="M650 400h620l-40 330q-14 110-124 110H814q-110 0-124-110Z"/></clipPath></defs>
+  <rect y="840" width="1920" height="240" fill="#e2d2b4"/>
+  <g id="scene">
+    <path d="M1240 470c190-40 230 250-20 250" fill="none" stroke="#fff" stroke-width="54"/>
+    <path d="M620 380h680l-46 354q-16 126-142 126H808q-126 0-142-126Z" fill="#fff"/>
+    <g clip-path="url(#cup)"><rect id="coffee" x="600" y="440" width="720" height="420" fill="#b0451f"/><g id="heat"></g></g>
+    <g id="steam"></g>
+    <g id="lid" opacity="0"><rect x="580" y="318" width="760" height="66" rx="30" fill="#2f7f86"/><rect x="820" y="282" width="280" height="46" rx="20" fill="#2f7f86"/></g>
+    <g id="t1"><path d="M1230 230h130" stroke="#d9481c" stroke-width="7"/><text class="tag" x="1384" y="246" fill="#d9481c">Heat</text></g>
+    <g id="t2"><path d="M470 352h110" stroke="#2f7f86" stroke-width="7"/><text class="tag" x="360" y="368" fill="#2f7f86">Lid</text></g>
+  </g>
+</svg>
+<div class="say" id="s1">Your coffee isn’t getting cold.</div>
+<div class="say" id="s2">Its heat is leaving through the top.</div>
+<div class="say" id="s3">Close the door, and it stays.</div>
+</div>
+<script src="edit/lib/motion.js"></script>
+<script>
+const ns = "http://www.w3.org/2000/svg"
+const at = (id) => document.getElementById(id)
+const random = seeded(7)
+const dots = (host, count) =>
+  Array.from({ length: count }, () => {
+    const el = document.createElementNS(ns, "circle")
+    el.setAttribute("r", 9 + random() * 9)
+    el.setAttribute("fill", "#ff7a33")
+    at(host).append(el)
+    return { el, x: 700 + random() * 520, y: 500 + random() * 320, a: random() * 6.28, b: 1 + random() * 1.6 }
+  })
+const heat = dots("heat", 46)
+const steam = dots("steam", 34)
+const part = (t, from, length) => Math.min(1, Math.max(0, (t - from) / length))
+const soft = (p) => p * p * (3 - 2 * p)
+const show = (el, p, y = 26) => { el.style.opacity = p; el.style.translate = `0 ${(1 - p) * y}px` }
+const shut = 4.35
+const total = 7.4
+const mixed = (a, b, p) => a.map((v, i) => Math.round(v + (b[i] - v) * p)).join()
+function draw(t) {
+  for (const d of heat) {
+    d.el.setAttribute("cx", d.x + 26 * Math.sin(t * d.b * 2 + d.a))
+    d.el.setAttribute("cy", d.y + 22 * Math.cos(t * d.b * 1.7 + d.a))
+  }
+  steam.forEach((d, i) => {
+    // Each dot leaves again every two seconds, until the lid is on.
+    const age = (t + i / 17) % 2
+    const p = age / 2
+    d.el.setAttribute("cx", d.x + Math.sin(d.a + p * 3) * 90 * p)
+    d.el.setAttribute("cy", 424 - 400 * p)
+    d.el.setAttribute("opacity", t - age < shut - 0.35 ? (1 - p) * part(age, 0, 0.12) * (1 - part(t, shut, 0.6)) : 0)
+  })
+  at("coffee").setAttribute("fill", `rgb(${mixed([176, 69, 31], [111, 58, 34], part(t, 0, shut))})`)
+  const zoom = 1 + 0.12 * (soft(part(t, 0.2, 3.4)) - soft(part(t, 4.1, 1.2)))
+  at("scene").setAttribute("transform", `translate(960 560) scale(${zoom}) translate(-960 -560)`)
+  const fall = part(t, shut - 0.3, 0.3) ** 2
+  const bounce = t > shut ? 26 * Math.abs(Math.sin((t - shut) * 11)) * Math.exp(-(t - shut) * 7) : 0
+  at("lid").setAttribute("opacity", fall ? 1 : 0)
+  at("lid").setAttribute("transform", `translate(0 ${-420 * (1 - fall) - bounce})`)
+  at("t1").setAttribute("opacity", part(t, 2.1, 0.3) - part(t, 4, 0.2))
+  at("t2").setAttribute("opacity", part(t, 5, 0.3))
+  for (const [id, from, to] of [["s1", 0, 1.95], ["s2", 2, 4.1], ["s3", 4.4, 99]])
+    show(at(id), Math.min(soft(part(t, from, 0.3)), 1 - part(t, to - 0.15, 0.15)))
+}
+// motion() needs only a length and a way to seek.
+window.__timelines = {
+  root: motion({ duration: total * 1000, pause() {}, init() {}, seek: (ms) => draw(ms / 1000) }),
+}
+</script></body></html>

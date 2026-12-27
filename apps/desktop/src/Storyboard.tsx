@@ -18,7 +18,7 @@ import {
 import { Icon } from "./Icon"
 import type { MenuItem, Scene, StoryboardState, Voice } from "./library"
 import type { Storyboard } from "./library"
-import { samples } from "./prompt"
+import { builtinKind, samples } from "./prompt"
 import { WorkspacePage } from "./WorkspacePage"
 import "./storyboard.css"
 
@@ -499,7 +499,9 @@ export function StoryboardPage({
   const spoken = !noVoice(draft.voice)
   const speech = draft.scenes.find((s) => s.say)?.say
   const looks = samples.filter(
-    (s) => !s.effect && !s.shot && (!s.project || s.project === project)
+    (s) =>
+      ["", "Look"].includes(builtinKind(s)) &&
+      (!s.project || s.project === project)
   )
   const starts = seconds.map((_, i) =>
     seconds.slice(0, i).reduce((a, b) => a + b, 0)
