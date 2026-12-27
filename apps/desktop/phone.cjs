@@ -281,7 +281,7 @@ async function phone({
     const state = {
       revision: boot + ":" + revision,
       library: tag,
-      mac: hostname().replace(/\.local$/i, ""),
+      mac: hostname().replace(/\..*$/, ""),
       addresses: addresses(),
       port: server?.address()?.port,
       app: build,
@@ -1081,7 +1081,7 @@ async function phone({
     })
     await store()
     update()
-    return { token, mac: hostname().replace(/\.local$/i, ""), app: build }
+    return { token, mac: hostname().replace(/\..*$/, ""), app: build }
   }
 
   async function json(request) {
@@ -1337,7 +1337,7 @@ async function phone({
             print: fingerprint,
             port: String(settings.port),
             hosts: (alone ? ["127.0.0.1"] : addresses()).join(","),
-            name: hostname().replace(/\.local$/i, ""),
+            name: hostname().replace(/\..*$/, ""),
           })
         : "",
       devices: settings.devices.map(({ id, name, seen }) => ({

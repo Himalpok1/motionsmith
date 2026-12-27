@@ -35,7 +35,7 @@ function keep(method, path, status, body) {
               .filter(Boolean)
               .join("-")
   const text = JSON.stringify(body, null, 1)
-    .replaceAll(hostname().replace(/\.local$/i, ""), "Studio")
+    .replaceAll(hostname().replace(/\..*$/, ""), "Studio")
     .replaceAll(profile, "/profile")
     .replaceAll(homedir(), "/Users/someone")
     .replaceAll(token || "no token yet", "x".repeat(43))

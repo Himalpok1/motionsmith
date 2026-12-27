@@ -252,6 +252,10 @@ The companion app works on the same library as Cast Rapid on your Mac. From the 
 1. Turn on **Settings → iPhone → Allow my iPhone to use this Mac**. macOS may ask whether Cast Rapid can accept incoming connections. The phone needs that.
 2. Open the companion app and scan the code. A code works once, for ten minutes. **Copy link instead** gives you the same code as a link.
 
+No iPhone section in Settings? Then this copy of Cast Rapid is older than the phone app. Update both. When the two don't fit together, the phone says which one to update.
+
+What you write on the phone is kept when the app closes or the connection drops, and a message that is sent again after a lost answer arrives only once. If a scene changed on both devices, the phone shows both versions and you choose.
+
 Cast Rapid must be open and the Mac awake. Cast Rapid keeps the Mac awake while an agent works, but not between jobs. The phone and the Mac need the same network, or a private one such as Tailscale.
 
 You can change the agent, model and effort from the phone. Some things stay on the Mac: how much the agent may do without asking, API keys, and choosing the library folder. The phone can answer permission requests, so only connect a phone you trust. The connection is encrypted, and the phone accepts only this Mac’s certificate. To remove a phone, press **Disconnect** beside it in Settings.
