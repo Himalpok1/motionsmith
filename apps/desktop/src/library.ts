@@ -70,10 +70,45 @@ export type Voice = {
   // Set for the better voices that people install in System Settings.
   quality: string
   // Set for voices from a model that the app downloaded.
-  engine?: "kokoro"
+  engine?: string
   // The connection a voice belongs to. Voices on the Mac have none.
   source?: string
   local?: boolean
+  // The service that a cloud voice belongs to.
+  cloud?: string
+  // It can be told how to say a line.
+  delivery?: boolean
+  // It says the same line a little differently each time.
+  varies?: boolean
+  // The voice that new videos start with.
+  usual?: boolean
+}
+export type VoiceHow = { delivery?: string; take?: number }
+export type VoiceModel = {
+  id: string
+  name: string
+  about: string
+  licence: string
+  note: string
+  link: string
+  size: number
+  voices: number
+  languages: number
+  sample: string
+  installed: boolean
+  unavailable?: string
+}
+export type VoiceService = {
+  id: string
+  name: string
+  about: string
+  // Where people get a key.
+  keys: string
+  models: { id: string; name: string }[]
+  model?: string
+  delivery: boolean
+  connected: boolean
+  voices: number
 }
 export type Scene = {
   id: string
@@ -85,6 +120,10 @@ export type Scene = {
   look?: string
   // Shots, effects and formats this scene is made with, by name.
   use?: string[]
+  // Set when someone else says this scene, or says it another way.
+  voice?: string
+  delivery?: string
+  take?: number
 }
 export type Storyboard = {
   title: string
@@ -92,6 +131,13 @@ export type Storyboard = {
   look: string
   voice: string
   speed: number
+  delivery?: string
+  // Seconds of quiet between two spoken scenes.
+  pause?: number
+  // From 0 to 1. Unset is full volume.
+  volume?: number
+  // How to say names that the voice gets wrong.
+  pronunciation?: { word: string; say: string }[]
   width: number
   height: number
   scenes: Scene[]
@@ -263,14 +309,30 @@ declare global {
       stopSpeech(id: string): Promise<void>
       voices(): Promise<Voice[]>
       // Resolves to false when the user stops it.
-      downloadVoices(progress: (percent: number) => void): Promise<boolean>
-      stopVoiceDownload(): Promise<void>
+      downloadVoices(
+        id: string,
+        progress: (percent: number) => void
+      ): Promise<boolean>
+      stopVoiceDownload(id: string): Promise<void>
+      removeVoices(id: string): Promise<void>
+      voiceModels(): Promise<{ models: VoiceModel[]; hears: boolean }>
+      // An empty id goes back to the best voice on this Mac.
+      usualVoice(id: string): Promise<void>
+      voiceServices(): Promise<VoiceService[]>
+      voiceServices(
+        action: "save",
+        id: string,
+        input: { key?: string; model?: string }
+      ): Promise<VoiceService>
+      voiceServices(action: "remove", id: string): Promise<void>
       voiceSettings(): Promise<void>
       voiceSample(
         voice: string,
         speed: number,
-        text: string
+        text: string,
+        how?: VoiceHow
       ): Promise<ArrayBuffer>
+      hearScene(id: string, scene: string): Promise<ArrayBuffer>
       storyboard(id: string): Promise<StoryboardState | null>
       saveStoryboard(
         id: string,

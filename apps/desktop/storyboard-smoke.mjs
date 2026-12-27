@@ -16,8 +16,8 @@ import { setTheme } from "./theme-smoke.mjs"
 delete process.env.ELECTRON_RUN_AS_NODE
 const shots = process.env.CHOP_SHOTS
 const profile = mkdtempSync(join(tmpdir(), "chop-storyboard-"))
-const kokoro = join(profile, "kokoro")
-process.env.MOTIONSMITH_VOICES = kokoro
+const kokoro = join(profile, "voices/kokoro-v1.0")
+process.env.MOTIONSMITH_VOICES = dirname(kokoro)
 const app = await electron.launch({
   cwd: import.meta.dirname,
   executablePath: process.env.CHOP_APP || (await import("electron")).default,
@@ -235,6 +235,51 @@ try {
   await button("Hear scene 1").click()
   await expect(button("Hear scene 1")).toHaveCount(0)
   await expect(button("Hear scene 1")).toBeVisible()
+  // What was heard is what goes in the video.
+  const kept = readdirSync(join(dir, "edit/voice"))
+  expect(kept.filter((f) => f.endsWith(".wav"))).toHaveLength(1)
+
+  // Pauses, volume and how a name is said belong to the whole video.
+  await view.getByLabel("Pauses").selectOption("Long")
+  await view.getByLabel("Voice volume").selectOption("70%")
+  await expect(view.getByLabel("Delivery")).toBeDisabled()
+  await view.getByRole("button", { name: "Pronunciation: As written" }).click()
+  await view.getByLabel("Word 1", { exact: true }).fill("coffee")
+  await view.getByLabel("Sound of word 1").fill("cawfee")
+  await expect(
+    view.getByRole("button", { name: "Pronunciation: 1 word" })
+  ).toBeVisible()
+  await expect
+    .poll(() => [read().pause, read().volume, read().pronunciation])
+    .toEqual([1.2, 0.7, [{ word: "coffee", say: "cawfee" }]])
+  await shot("storyboard-pronunciation")
+  // One scene can have its own voice.
+  const speakerOf = (n) =>
+    view.getByRole("group", { name: "Voice of scene " + n })
+  const choose = (id) =>
+    app.evaluate(({ ipcMain }, id) => {
+      globalThis.menus = []
+      ipcMain.removeHandler("chop:menu")
+      ipcMain.handle("chop:menu", (_, items) => {
+        globalThis.menus.push(items)
+        return id
+      })
+    }, id)
+  const other = await p.evaluate(async () =>
+    (await window.chop.voices()).find(
+      (v) => v.name !== "Samantha" && v.language.startsWith("en")
+    )
+  )
+  await choose(other.id)
+  await expect(speakerOf(2)).toHaveText("VoiceMain voice")
+  await speakerOf(2).getByRole("button").click()
+  await expect(speakerOf(2)).toContainText(other.name)
+  await expect.poll(() => read().scenes[1].voice).toBe(other.id)
+  await shot("storyboard-voices")
+  await choose("main")
+  await speakerOf(2).getByRole("button").click()
+  await expect(speakerOf(2)).toHaveText("VoiceMain voice")
+  await expect.poll(() => read().scenes[1].voice).toBe(undefined)
   await view.getByRole("button", { name: "Make video" }).click()
   await expect(p.locator(".sent").last()).toContainText(
     "Make the video from this storyboard."
@@ -244,6 +289,8 @@ try {
     readFileSync(join(dir, "edit/voiceover.json"), "utf8")
   )
   expect(made.scenes.map((s) => !!s.voice)).toEqual([true, true, true, false])
+  expect(made.audio[0]).toContain('data-volume="0.7"')
+  expect(made.scenes[0].words[1][0]).toBe("coffee")
   for (const scene of made.scenes)
     if (scene.voice) expect(existsSync(join(dir, scene.voice.src))).toBe(true)
   // It can be opened again once it is approved.
@@ -260,7 +307,7 @@ try {
         await new Promise((_, stop) =>
           signal.addEventListener("abort", () => stop(signal.reason))
         )
-      fs.mkdirSync(dir)
+      fs.mkdirSync(dir, { recursive: true })
       for (const [name, size] of [
         ["kokoro-v1.0.onnx", 325532387],
         ["voices-v1.0.bin", 28214398],

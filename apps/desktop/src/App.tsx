@@ -48,6 +48,7 @@ import {
   MoreHorizontalIcon,
   Archive02Icon,
   ArchiveRestoreIcon,
+  AudioWave01Icon,
   CubeIcon,
   PaintbrushIcon,
   Folder02Icon,
@@ -87,6 +88,7 @@ import { Review, type PlaybackRequest } from "./Review"
 import { Managers } from "./Managers"
 import { StyleBook, type Seed } from "./Styles"
 import { AssetLibrary } from "./AssetLibrary"
+import { AudioLibrary } from "./AudioLibrary"
 import { SavedAssets } from "./AssetArt"
 import { useStyleAssets, type AssetSeed } from "./assets"
 import { GettingStarted, type GuidePage } from "./GettingStarted"
@@ -958,6 +960,10 @@ function Workspace({
     setAssetSeed((old) => ({ ...seed, key: old.key + 1 }))
     open("assets")
   }
+  function manageAudio() {
+    setGallery({ project: poolName })
+    open("audio")
+  }
   // Put something from the Styles or Assets page in the message it was opened
   // from, or in a new one.
   function useInPrompt(a: Asset) {
@@ -1159,7 +1165,7 @@ function Workspace({
   }
   const poolName = inLibrary
     ? project
-    : page === "styles" || page === "assets"
+    : page === "styles" || page === "assets" || page === "audio"
       ? gallery.project
       : target
   const projectPools = new Map(pools.map((pool) => [pool.project, pool]))
@@ -1810,6 +1816,7 @@ function Workspace({
     destination("library", "Library", LibraryBigIcon)
     destination("styles", "Styles", PaintbrushIcon)
     destination("assets", "Assets", CubeIcon)
+    destination("audio", "Audio", AudioWave01Icon)
     destination("archive", "Archive", Archive02Icon)
     for (const name of activeProjects)
       destination("folder/" + name, name, Folder01Icon, "Project")
@@ -2565,6 +2572,14 @@ function Workspace({
               {page === "assets" && selection}
               <Icon icon={CubeIcon} size={21} /> Assets
             </button>
+            <button
+              aria-label="Audio"
+              className={page === "audio" ? "current" : ""}
+              onClick={() => manageAudio()}
+            >
+              {page === "audio" && selection}
+              <Icon icon={AudioWave01Icon} size={21} /> Audio
+            </button>
             <div className="foot">
               <button
                 title="Settings"
@@ -2760,6 +2775,11 @@ function Workspace({
                   const v = videos.find((v) => v.id === id)
                   return v && (() => openVideo(v))
                 }}
+                close={() => travel(-1)}
+              />
+            ) : page === "audio" ? (
+              <AudioLibrary
+                manageConnections={() => showGuide("setup")}
                 close={() => travel(-1)}
               />
             ) : inLibrary ? (
@@ -3230,6 +3250,7 @@ function Workspace({
                           key={video.id}
                           board={storyboard}
                           project={target}
+                          openAudio={manageAudio}
                         />
                       )}
                     </StyleIdeas>

@@ -297,7 +297,7 @@ function register(testing) {
   })
   handle("stopSpeech", (id) => speech.get(id)?.abort())
   const board = require("./storyboard.cjs")
-  const voiceStore = () => require("./connections.cjs").connections()
+  const { voiceStore } = require("./voice-cloud.cjs")
   function boardFolder(id, change) {
     const record = library.records.get(id)
     if (!record) throw Error("Unavailable video.")
@@ -319,27 +319,49 @@ function register(testing) {
       )
   )
   handle("voices", () => require("./voice.cjs").voices(voiceStore()), true)
-  let voiceDownload
-  app.on("will-quit", () => voiceDownload?.abort())
-  handle("stopVoiceDownload", () => voiceDownload?.abort())
+  // The voice for new videos. Agents outside the app use it too.
+  handle("usualVoice", (id) => require("./voice.cjs").setDefaultVoice(id))
+  const voiceModels = require("./voice-models.cjs")
+  // Hearing the words is a model too. It gives other voices their word times.
+  const ears = "words"
+  const voiceDownloads = new Map()
+  handle(
+    "voiceModels",
+    async () => ({
+      models: await voiceModels.list(),
+      hears: await voiceModels.canHear(),
+    }),
+    true
+  )
+  app.on("will-quit", () => voiceDownloads.forEach((d) => d.abort()))
+  handle("stopVoiceDownload", (id) => voiceDownloads.get(id)?.abort())
+  handle("removeVoices", (id) => {
+    if (voiceDownloads.has(id)) throw Error("Stop the download first.")
+    if (speech.size) throw Error("Wait until the recording is finished.")
+    return voiceModels.remove(id)
+  })
   // Resolves to false when the user stops it.
-  ipcMain.handle("chop:downloadVoices", async (event) => {
-    if (event.senderFrame !== event.sender.mainFrame || voiceDownload)
+  ipcMain.handle("chop:downloadVoices", async (event, id) => {
+    if (event.senderFrame !== event.sender.mainFrame)
       throw Error("Unauthorized")
-    voiceDownload = new AbortController()
-    const { signal } = voiceDownload
+    if (voiceDownloads.has(id)) throw Error("This is already downloading.")
+    const controller = new AbortController()
+    const { signal } = controller
+    voiceDownloads.set(id, controller)
     let shown = -1
     try {
-      await require("./kokoro.cjs").install({
+      const options = {
         signal,
         // A test that forgets to replace this must not download anything.
         ...(testing && { from: "http://127.0.0.1:9/" }),
         progress: (done, total) => {
           const percent = Math.floor((done / total) * 100)
           if (percent === shown || event.sender.isDestroyed()) return
-          event.sender.send("chop:voiceDownload", (shown = percent))
+          event.sender.send("chop:voiceDownload", id, (shown = percent))
         },
-      })
+      }
+      if (id === ears) await require("./speech.cjs").install(options)
+      else await voiceModels.install(id, options)
       return true
     } catch (error) {
       if (signal.aborted) return false
@@ -347,24 +369,47 @@ function register(testing) {
         ? Error("The voices could not be downloaded. Check your connection.")
         : error
     } finally {
-      voiceDownload = undefined
+      voiceDownloads.delete(id)
     }
   })
-  // Play one line before recording everything. Nothing is kept.
+  // Keys only travel from the form to this process. Nothing here returns one.
+  ipcMain.handle("chop:voiceServices", async (event, action, ...args) => {
+    if (event.senderFrame !== event.sender.mainFrame)
+      throw Error("Unauthorized")
+    if (!["list", "save", "remove"].includes(action))
+      throw Error("Unknown request.")
+    return voiceStore().services[action](...args)
+  })
+  const sound = async (file) => new Uint8Array(await fs.readFile(file)).buffer
+  // Try a voice. Nothing is kept.
   handle(
     "voiceSample",
-    async (name, speed, text) => {
+    async (name, speed, text, how = {}) => {
       const { chooseVoice, record } = require("./voice.cjs")
       const store = voiceStore()
       const file = join(tmpdir(), "motionsmith-sample-" + randomUUID())
       try {
         const voice = await chooseVoice(name, store)
-        await record(text, { voice, speed, file, store })
-        return new Uint8Array(await fs.readFile(file)).buffer
+        await record(text, {
+          voice,
+          speed,
+          file,
+          store,
+          delivery: how.delivery,
+          take: how.take,
+        })
+        return await sound(file)
       } finally {
         await fs.rm(file, { force: true })
       }
     },
+    true
+  )
+  // Hear a scene as it will be in the video. The recording is kept for it.
+  handle(
+    "hearScene",
+    async (id, scene) =>
+      sound(await board.hear(boardFolder(id), scene, { store: voiceStore() })),
     true
   )
   ipcMain.handle("chop:recordStoryboard", async (event, id, key) => {

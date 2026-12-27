@@ -51,18 +51,39 @@ Under **Style**, each scene shows how it is made. A video can use several looks:
 
 **Storyboard** at the top of the chat opens it again later. Change a line there and press **Make video** to update the video.
 
-There are three kinds of voice:
+You can also change how the voice sounds:
 
-- **Kokoro** has 28 American and British voices that you can use in videos you publish. Choose **Get voices you can publish…** in the voice menu once. It downloads 354 MB from GitHub to `~/Library/Application Support/Motionsmith Voices`, then works offline. Delete that folder to remove it. It needs a Mac with Apple silicon and reads English only.
-- **The voices on your Mac** speak many languages and also work offline, for personal videos only.
-- **Voices from a connection** come from a speech model on a server you add.
+- **Delivery** makes a voice calm, warm, cheerful, excited, confident, serious, mysterious or sad. It works with ElevenLabs, Gemini and Cartesia.
+- **Pauses** sets the quiet between scenes, and **Voice volume** turns the voice down.
+- **Pronunciation** is for names a voice gets wrong. Write `Kyiv` sounds like `Keev`. Words on screen keep their spelling.
+- **Voice** in a scene gives it another speaker. Where a voice says a line a little differently each time, **Another take** records it again.
 
-The standard Mac voices sound a little robotic. macOS has free, more natural ones: choose **Add a more natural voice…** in the voice menu, open the voice list in System Settings and download one marked Enhanced or Premium.
+What you hear with a scene’s play button is the recording that goes in the video.
+
+## Voices
+
+Open **Audio** in the rail to try voices, get more, and choose the one new videos start with.
+
+**On this Mac.** Five models run offline and cost nothing. They are stored in `~/Library/Application Support/Motionsmith Voices`. Press **Remove** to delete one.
+
+| Model | Download | Voices | You can publish it |
+| --- | --- | --- | --- |
+| Kokoro | 354 MB | 28 American and British. Needs Apple silicon | Yes (Apache 2.0) |
+| Supertonic 3 | 129 MB | 10, each in 31 languages | Yes. Say that the voice is made by AI, and don’t imitate a real person without consent (OpenRAIL-M) |
+| Pocket TTS | 101 MB | 4 English narrators | Yes, if you credit Kyutai (CC BY 4.0) |
+| Kitten TTS Mini | 68 MB | 8 English | Yes (Apache 2.0) |
+| Piper | 95 MB | 1 British and 1 American | Yes (MIT) |
+
+**Cloud services.** Connect ElevenLabs, Google Gemini, Cartesia or Deepgram with your own API key. A script is only sent when you choose one of these voices, and the service charges your account. Keys are encrypted with your Mac’s Keychain. Lines you have heard or recorded are kept, so they are not charged again until you change them.
+
+**This Mac’s own voices** speak many languages. The standard ones sound a little robotic. macOS has free, more natural ones: press **Open System Settings** on the Audio page, open the voice list and download one marked Enhanced or Premium.
 
 > [!IMPORTANT]
-> Apple licenses the Mac’s voices for personal, non-commercial use only, and not for videos you share publicly. Use them for drafts and private videos. For anything you publish, use Kokoro (Apache 2.0) or another voice whose licence allows it.
+> Apple licenses the Mac’s voices for personal, non-commercial use only, and not for videos you share publicly. Use them for drafts and private videos.
 
-To use another voice, add an OpenAI compatible connection that has a speech model, and tick that model. Its voices appear in the menu under the connection’s name. Your script is sent to that server. These voices don’t report word times, so Motionsmith estimates them.
+**Your own server.** Add an OpenAI compatible connection that has a speech model, and tick that model. Its voices appear in the menu under the connection’s name. Your script is sent to that server.
+
+**Word times.** Graphics land on words, so Motionsmith needs to know when each one is said. Kokoro, ElevenLabs and Cartesia report it, and so do the Mac’s voices in most cases. For the others, Parakeet listens to the recording. It is the 670 MB model that also transcribes footage, and the Audio page offers it if you don’t have it. Without it, the times are estimated.
 
 ## Threads and batch editing
 

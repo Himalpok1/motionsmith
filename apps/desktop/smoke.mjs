@@ -714,7 +714,7 @@ try {
     }
   }
   const sidebarIcons = ".rail > button:not(.rail-new) > svg"
-  await checkIcons(sidebarIcons, 3, 21)
+  await checkIcons(sidebarIcons, 4, 21)
   // Motionsmith paints its own window. Nothing behind it may show through.
   async function checkMaterial(state) {
     const alphas = await app.evaluate(async ({ BrowserWindow }) => {
@@ -1306,7 +1306,7 @@ try {
   await shot("assembly")
   const bins = p.locator(".compact .bins")
   await expect(bins).toBeHidden()
-  await checkIcons(sidebarIcons, 3, 21)
+  await checkIcons(sidebarIcons, 4, 21)
   const composerIcons = ".mini :is(.toggle-targets, .media-pick) > svg"
   await checkIcons(composerIcons, 2, 17)
   const tones = await p

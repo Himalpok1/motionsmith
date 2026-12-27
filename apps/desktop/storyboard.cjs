@@ -16,8 +16,11 @@ const {
   pace,
   record,
   recordingName,
+  voices,
 } = require("./voice.cjs")
+const { deliveries } = require("./voice-cloud.cjs")
 
+const silence = /^(none|off|no)$/i
 const boardFile = "edit/storyboard.json"
 const voiceFile = "edit/voiceover.json"
 const maxScenes = 60
@@ -28,8 +31,19 @@ const hold = 1
 // How many ready-made shots, effects and formats one scene can name.
 const maxUse = 4
 const round = (n) => Number(n.toFixed(2))
+const usualPause = round(lead + tail)
 const text = (value, max) =>
   typeof value === "string" ? value.replace(/\r/g, "").trim().slice(0, max) : ""
+const deliveryName = (value) => {
+  const name = text(value, 40).toLowerCase()
+  return Object.hasOwn(deliveries, name) ? name : ""
+}
+// How names should sound: [{ word: "Kyiv", say: "Keev" }].
+const pronunciations = (value) =>
+  (Array.isArray(value) ? value : [])
+    .map((p) => ({ word: text(p?.word, 60), say: text(p?.say, 120) }))
+    .filter((p) => p.word || p.say)
+    .slice(0, 50)
 // Styles are named the way people type them, so a # is fine.
 const styleName = (value) =>
   text(value, 200)
@@ -62,6 +76,8 @@ function clean(data) {
   const used = new Set()
   // Kept as it was written, or videos approved earlier would need it again.
   const main = text(data.look, 80)
+  const mainVoice = text(data.voice, 200)
+  const mainDelivery = deliveryName(data.delivery)
   const scenes = data.scenes.slice(0, maxScenes).flatMap((scene) => {
     if (!scene || typeof scene !== "object") return []
     const say = text(
@@ -81,6 +97,9 @@ function clean(data) {
     for (let n = 2; used.has(id); n++) id = name + "-" + n
     used.add(id)
     const look = styleName(scene.look)
+    const voice = text(scene.voice, 200)
+    const delivery = deliveryName(scene.delivery)
+    const take = Math.min(99, Math.max(0, Math.floor(Number(scene.take)) || 0))
     const use = [
       ...new Set([scene.use ?? []].flat().map(styleName).filter(Boolean)),
     ].slice(0, maxUse)
@@ -97,15 +116,29 @@ function clean(data) {
         // follows the main one, also after the user changes it.
         ...(look && !sameName(look, styleName(main)) && { look }),
         ...(use.length && { use }),
+        // The same goes for who says it, and how.
+        ...(voice && !silence.test(voice) && voice !== mainVoice && { voice }),
+        ...(delivery && delivery !== mainDelivery && { delivery }),
+        ...(take && { take }),
       },
     ]
   })
   const [width, height] = size(data)
+  const pause = Math.round(Number(data.pause) * 100) / 100
+  const pronunciation = pronunciations(data.pronunciation)
+  const volume = Math.round(Number(data.volume) * 100) / 100
   return {
     title: text(data.title, 120),
     look: main,
-    voice: text(data.voice, 200),
+    voice: mainVoice,
     speed: pace(data.speed),
+    ...(mainDelivery && { delivery: mainDelivery }),
+    ...(data.pause !== undefined &&
+      pause >= 0 &&
+      pause !== usualPause && { pause: Math.min(3, pause) }),
+    ...(pronunciation.length && { pronunciation }),
+    // Only quieter. Every recording is already as loud as it should be.
+    ...(data.volume !== undefined && volume >= 0 && volume < 1 && { volume }),
     width,
     height,
     scenes,
@@ -116,11 +149,14 @@ const keyOf = (board) =>
 // One scene to a line keeps the file short for an agent to read.
 const compact = ({ scenes, audio, ...rest }) =>
   `{${JSON.stringify(rest).slice(1, -1)},\n"scenes":[\n${scenes.map((s) => JSON.stringify(s)).join(",\n")}\n],\n"audio":[\n${audio.map((a) => JSON.stringify(a)).join(",\n")}\n]}\n`
-const silent = (board) => /^(none|off|no)$/i.test(board.voice)
+const silent = (board) => silence.test(board.voice)
 
 // Lay the scenes end to end. Without a recording the times are an estimate.
 function plan(board, recordings = {}) {
   const shown = silent(board)
+  // The quiet between two lines, half before the next and half after the last.
+  const quiet = board.pause ?? usualPause
+  const before = board.pause === undefined ? lead : round(quiet / 2)
   let at = 0
   const scenes = board.scenes.map((scene, i) => {
     const sound = recordings[scene.id]
@@ -130,13 +166,13 @@ function plan(board, recordings = {}) {
     const last = i === board.scenes.length - 1
     const length =
       scene.say && !(shown && scene.seconds)
-        ? Math.max(1.2, lead + spoken + tail) + (last ? hold : 0)
+        ? Math.max(1.2, quiet + spoken) + (last ? hold : 0)
         : scene.seconds
     const start = round(at)
     at = round(start + length)
     return { scene, sound, start, duration: round(at - start) }
   })
-  return { scenes, duration: at }
+  return { scenes, duration: at, before, after: quiet - before }
 }
 
 // The commands that put the approved shots and effects of a scene in place.
@@ -222,8 +258,70 @@ async function save(dir, board, base) {
   return describe(next, await readJSON(dir, voiceFile).catch(() => null))
 }
 
-const audioTag = (s, track) =>
-  `<audio id="voice-${s.id}" src="${s.voice.src}" data-start="${s.voice.start}" data-duration="${s.voice.duration}" data-track-index="${track}" data-volume="1"></audio>`
+const audioTag = (s, track, volume = 1) =>
+  `<audio id="voice-${s.id}" src="${s.voice.src}" data-start="${s.voice.start}" data-duration="${s.voice.duration}" data-track-index="${track}" data-volume="${volume}"></audio>`
+
+// Record one line, or find it if it was said this way before. What someone
+// heard on the storyboard is what goes in the video.
+const recording = new Map()
+async function recordLine(dir, board, scene, speaker, { store, signal }) {
+  const how = {
+    delivery: scene.delivery ?? board.delivery,
+    take: scene.take,
+    pronunciation: board.pronunciation,
+  }
+  const name =
+    scene.id + "-" + recordingName(speaker, board.speed, scene.say, how)
+  const folder = await directory(join(dir, "edit/voice"))
+  const file = join(folder, name + ".wav")
+  // Hearing a line and recording it all can overlap.
+  while (recording.has(file)) await recording.get(file).catch(() => {})
+  signal?.throwIfAborted()
+  const work = (async () => {
+    const notes = join(folder, name + ".json")
+    const saved = await fs
+      .readFile(notes, "utf8")
+      .then(JSON.parse)
+      .catch(() => null)
+    const exists = await fs.stat(file).catch(() => null)
+    if (saved && exists?.size) return saved
+    const part = file + ".part"
+    try {
+      const sound = await record(scene.say, {
+        voice: speaker,
+        speed: board.speed,
+        ...how,
+        file: part,
+        store,
+        signal,
+      })
+      await fs.rename(part, file)
+      await atomic(notes, sound)
+      return sound
+    } finally {
+      await fs.rm(part, { force: true })
+    }
+  })()
+  recording.set(file, work)
+  try {
+    return { ...(await work), src: "edit/voice/" + name + ".wav" }
+  } finally {
+    recording.delete(file)
+  }
+}
+
+// Say one scene of the saved storyboard.
+async function hear(dir, id, { store, signal } = {}) {
+  const board = (await status(dir))?.board
+  const scene = board?.scenes.find((s) => s.id === id)
+  if (!scene?.say) throw Error("There is nothing to say in this scene.")
+  const speaker = await chooseVoice(scene.voice || board.voice, store)
+  const { src } = await recordLine(dir, board, scene, speaker, {
+    store,
+    signal,
+  })
+  return join(dir, src)
+}
 
 // Record every line and write the exact timing. Finished lines are kept, so
 // changing one scene only records that scene.
@@ -240,60 +338,61 @@ async function make(dir, { voice, speed, store, signal, progress } = {}) {
   if (!board.scenes.length) throw Error("The storyboard has no scenes.")
   const lines = silent(board) ? [] : board.scenes.filter((s) => s.say)
   const recordings = {}
-  let speaker
+  const speakers = new Map()
   if (lines.length) {
-    speaker = await chooseVoice(board.voice, store)
-    board.voice = speaker.id
-    const folder = await directory(join(dir, "edit/voice"))
+    const all = await voices(store)
+    const main = await chooseVoice(board.voice, store, all)
+    board.voice = main.id
+    for (const scene of lines) {
+      const speaker = scene.voice
+        ? await chooseVoice(scene.voice, store, all)
+        : main
+      if (speaker === main) delete scene.voice
+      else scene.voice = speaker.id
+      speakers.set(scene.id, speaker)
+    }
     let done = 0
     progress?.(0, lines.length)
     const waiting = [...lines]
     const next = async () => {
       for (let scene; (scene = waiting.shift());) {
-        const name =
-          scene.id + "-" + recordingName(speaker, board.speed, scene.say)
-        const file = join(folder, name + ".wav")
-        const notes = join(folder, name + ".json")
-        const saved = await fs
-          .readFile(notes, "utf8")
-          .then(JSON.parse)
-          .catch(() => null)
-        const exists = await fs.stat(file).catch(() => null)
-        if (!saved || !exists?.size) {
-          const part = file + ".part"
-          try {
-            const sound = await record(scene.say, {
-              voice: speaker,
-              speed: board.speed,
-              file: part,
-              store,
-              signal,
-            })
-            await fs.rename(part, file)
-            await atomic(notes, sound)
-            recordings[scene.id] = sound
-          } finally {
-            await fs.rm(part, { force: true })
-          }
-        } else recordings[scene.id] = saved
-        recordings[scene.id].src = "edit/voice/" + name + ".wav"
+        recordings[scene.id] = await recordLine(
+          dir,
+          board,
+          scene,
+          speakers.get(scene.id),
+          { store, signal }
+        )
         progress?.(++done, lines.length)
       }
     }
-    // Kokoro uses the whole processor for one line.
-    await Promise.all(speaker.engine ? [next()] : [next(), next(), next()])
+    const used = [...speakers.values()]
+    // A model on this Mac uses the whole processor for one line, and the
+    // smallest cloud plans allow two at once.
+    const workers = used.some((v) => v.engine)
+      ? 1
+      : used.some((v) => v.cloud)
+        ? 2
+        : 3
+    await Promise.all(Array.from({ length: workers }, next))
   }
   signal?.throwIfAborted()
-  const { scenes, duration } = plan(board, recordings)
+  const { scenes, duration, before, after } = plan(board, recordings)
+  const times = lines.map((s) => recordings[s.id])
   const lookOf = await lookCommands(board)
   const result = {
     board: keyOf(board),
-    voice: speaker?.name ?? "none",
-    wordTimes: !speaker
+    voice:
+      [...new Set([...speakers.values()].map((v) => v.name))].join(", ") ||
+      "none",
+    // Exact from the voice itself, heard in the recording, or estimated.
+    wordTimes: !times.length
       ? "estimated"
-      : lines.every((s) => recordings[s.id].exact)
+      : times.every((t) => t.exact)
         ? "exact"
-        : "estimated",
+        : times.every((t) => t.exact || t.times === "heard")
+          ? "heard"
+          : "estimated",
     width: board.width,
     height: board.height,
     duration,
@@ -314,7 +413,7 @@ async function make(dir, { voice, speed, store, signal, progress } = {}) {
         ...(sound && {
           voice: {
             src: sound.src,
-            start: round(start + lead),
+            start: round(start + before),
             duration: sound.duration,
           },
         }),
@@ -328,15 +427,15 @@ async function make(dir, { voice, speed, store, signal, progress } = {}) {
               Math.max(
                 0.1,
                 Math.min(
-                  duration - lead - tail,
+                  duration - before - after,
                   estimateSeconds(scene.say, board.speed)
                 )
               )
             )
           ).map((w) => [
             w.text,
-            round(start + lead + w.start),
-            round(start + lead + w.end),
+            round(start + before + w.start),
+            round(start + before + w.end),
           ]),
         }),
       }
@@ -344,7 +443,7 @@ async function make(dir, { voice, speed, store, signal, progress } = {}) {
   }
   result.audio = result.scenes
     .filter((s) => s.voice)
-    .map((s) => audioTag(s, 20))
+    .map((s) => audioTag(s, 20, board.volume))
   await directory(join(dir, "edit"))
   await atomic(join(dir, boardFile), board)
   await atomic(join(dir, voiceFile), compact(result))
@@ -382,9 +481,17 @@ voice make [--voice NAME] [--speed 0.7-1.4] [--video FOLDER]
 async function command(args) {
   const [action, ...rest] = args
   if (action === "list") {
-    const all = await require("./voice.cjs").voices()
+    const all = await voices()
+    // Voices that speak many languages are listed once.
+    const many = all.filter((v) => /^supertonic\/(?!en\/)/.test(v.id))
     return all
+      .filter((v) => !many.includes(v))
       .map((v) => [v.name, v.language, v.quality].filter(Boolean).join(", "))
+      .concat(
+        many.length
+          ? `F1 to F5 and M1 to M5 also speak ${[...new Set(many.map((v) => v.language))].join(", ")}. Name one with its language: supertonic/de/f1`
+          : []
+      )
       .join("\n")
   }
   if (action !== "make") return usage
@@ -401,7 +508,17 @@ async function command(args) {
   return summary(await make(resolve(options.video || "."), options))
 }
 
-module.exports = { clean, command, make, plan, save, status, steps, summary }
+module.exports = {
+  clean,
+  command,
+  hear,
+  make,
+  plan,
+  save,
+  status,
+  steps,
+  summary,
+}
 if (require.main === module)
   command(process.argv.slice(2)).then(console.log, (error) => {
     console.error(error.message)

@@ -1,10 +1,4 @@
-import {
-  useCallback,
-  useEffect,
-  useRef,
-  useState,
-  useSyncExternalStore,
-} from "react"
+import { useCallback, useEffect, useRef, useState } from "react"
 import {
   Add01Icon,
   ArrowDown01Icon,
@@ -13,20 +7,34 @@ import {
   ClapperboardIcon,
   Delete02Icon,
   PlayIcon,
+  RefreshIcon,
   StopIcon,
 } from "@hugeicons/core-free-icons"
 import { Icon } from "./Icon"
-import type { MenuItem, Scene, StoryboardState, Voice } from "./library"
+import type { Scene, StoryboardState, Voice } from "./library"
 import type { Storyboard } from "./library"
 import { StylePicker } from "./StylePicker"
 import { StylePreview } from "./StylePreview"
 import { samples, type Style } from "./prompt"
 import { kindInfo, kindOf, stylesFor } from "./style-kinds"
+import {
+  currentVoice,
+  deliveries,
+  downloadVoices,
+  noVoice,
+  personal,
+  problemOf as problem,
+  speeds,
+  titled,
+  useDownloads,
+  useSample,
+  useVoices,
+  voiceLabel,
+  voiceMenu,
+} from "./voices"
 import { WorkspacePage } from "./WorkspacePage"
 import "./storyboard.css"
 
-const problem = (e: unknown) =>
-  String(e).split("Error: ").at(-1) || "Something went wrong. Try again."
 const clock = (seconds: number) => {
   const whole = Math.round(seconds)
   return Math.floor(whole / 60) + ":" + String(whole % 60).padStart(2, "0")
@@ -44,147 +52,6 @@ const looksIn = ({ look, scenes }: Storyboard) =>
   [...new Set(scenes.map((s) => s.look || look))].sort(
     (a, b) => Number(b === look) - Number(a === look)
   )
-const noVoice = (id: string) => /^(none|off|no)$/i.test(id)
-
-let voiceList: Promise<Voice[]> | undefined
-const voicesChanged = "voiceschange"
-function useVoices() {
-  const [voices, setVoices] = useState<Voice[]>([])
-  const load = useCallback(() => {
-    voiceList = window.chop.voices().catch(() => [])
-    void voiceList.then(setVoices)
-  }, [])
-  useEffect(() => {
-    if (voiceList) void voiceList.then(setVoices)
-    else load()
-    // Someone may have just added a better voice in System Settings.
-    window.addEventListener("focus", load)
-    window.addEventListener(voicesChanged, load)
-    return () => {
-      window.removeEventListener("focus", load)
-      window.removeEventListener(voicesChanged, load)
-    }
-  }, [load])
-  return voices
-}
-// The download goes on when the storyboard is closed, so it lives out here.
-let download: { percent?: number; error?: string } = {}
-const watching = new Set<() => void>()
-function setDownload(next: typeof download) {
-  download = next
-  watching.forEach((f) => f())
-}
-const watchDownload = (f: () => void) => {
-  watching.add(f)
-  return () => void watching.delete(f)
-}
-async function downloadVoices() {
-  if (download.percent !== undefined) return false
-  setDownload({ percent: 0 })
-  try {
-    const done = await window.chop.downloadVoices((percent) =>
-      setDownload({ percent })
-    )
-    setDownload({})
-    if (done) window.dispatchEvent(new Event(voicesChanged))
-    return done
-  } catch (e) {
-    setDownload({ error: problem(e) })
-    return false
-  }
-}
-const firstVoice = "kokoro/af_heart"
-function currentVoice(id: string, voices: Voice[]) {
-  const key = id.toLowerCase()
-  return (
-    voices.find((v) => v.id.toLowerCase() === key) ??
-    voices.find((v) => v.name.toLowerCase() === key) ??
-    (id ? undefined : voices.find((v) => !v.source))
-  )
-}
-const languageName = (code: string) => {
-  try {
-    return new Intl.DisplayNames(undefined, { type: "language" }).of(code)!
-  } catch {
-    return code
-  }
-}
-// Apple's licence covers personal, non-commercial use and rules out sharing.
-const personal = (id: string, voices: Voice[]) => {
-  const voice = noVoice(id) ? undefined : currentVoice(id, voices)
-  return !!voice && !voice.source && !voice.engine
-}
-const voiceLabel = (id: string, voices: Voice[]) =>
-  noVoice(id)
-    ? "No voice"
-    : (currentVoice(id, voices)?.name ??
-      (id.split(/[/#]/).at(-1) || "Default voice"))
-
-// The menu opens with the voices for this Mac's language.
-function voiceMenu(id: string, voices: Voice[]): MenuItem[] {
-  const chosen = noVoice(id) ? undefined : currentVoice(id, voices)
-  const mac = voices.filter((v) => !v.source && !v.engine)
-  const kokoro = voices.filter((v) => v.engine)
-  const own = mac[0]?.language.split("-")[0]
-  const item = (v: Voice, note = true): MenuItem => ({
-    id: v.id,
-    label: v.name + (v.quality ? " · " + v.quality : ""),
-    sublabel: note ? languageName(v.language) : undefined,
-    checked: v === chosen,
-  })
-  const group = (list: Voice[], key: (v: Voice) => string) =>
-    [...new Set(list.map(key))].map((name) => ({
-      name,
-      list: list.filter((v) => key(v) === name),
-    }))
-  const others = mac.filter((v) => v.language.split("-")[0] !== own)
-  return [
-    ...(kokoro.length
-      ? [
-          { label: "Kokoro · Fine to publish", header: true },
-          ...group(kokoro, (v) => v.language).map(({ name, list }) => ({
-            label: languageName(name),
-            children: list.map((v) => item(v, false)),
-          })),
-        ]
-      : [
-          {
-            id: "kokoro",
-            label: "Get voices you can publish…",
-            sublabel: "Kokoro · 354 MB · Free",
-          },
-          { label: "-" },
-        ]),
-    { label: "On this Mac · Personal videos only", header: true },
-    ...mac.filter((v) => v.language.split("-")[0] === own).map((v) => item(v)),
-    ...group(
-      voices.filter((v) => v.source),
-      (v) => v.source!
-    ).map(({ name, list }) => ({
-      label: name,
-      sublabel: list[0].local ? "On your network" : "Sends the script online",
-      children: list.map((v) => item(v, false)),
-    })),
-    ...(others.length
-      ? [
-          {
-            label: "Other languages",
-            children: group(others, (v) => languageName(v.language))
-              .sort((a, b) => a.name.localeCompare(b.name))
-              .map(({ name, list }) => ({
-                label: name,
-                children: list.map((v) => item(v, false)),
-              })),
-          },
-        ]
-      : []),
-    { label: "-" },
-    { id: "none", label: "No voice", checked: noVoice(id) },
-    { label: "-" },
-    { id: "more", label: "Add a more natural voice…" },
-  ]
-}
-
 export type StoryboardControl = ReturnType<typeof useStoryboard>
 // The agent writes the storyboard file, so look again whenever a turn ends.
 export function useStoryboard(
@@ -364,50 +231,123 @@ const shapes = [
   { label: "Portrait 4:5", width: 1080, height: 1350 },
   { label: "Square 1:1", width: 1080, height: 1080 },
 ]
-const speeds = [
-  { label: "Slow", value: 0.85 },
-  { label: "Normal", value: 1 },
-  { label: "Fast", value: 1.15 },
+const pauses = [
+  { label: "None", value: 0.1 },
+  { label: "Short", value: 0.35 },
+  { label: "Normal", value: 0.65 },
+  { label: "Long", value: 1.2 },
+  { label: "Very long", value: 2 },
 ]
+const volumes = [1, 0.85, 0.7, 0.5, 0.3]
 
-// One sound at a time. Leaving the page stops it.
-function useSample(warn: (text: string) => void) {
-  const [playing, setPlaying] = useState("")
-  const audio = useRef<HTMLAudioElement>(null)
-  const turn = useRef(0)
-  const stop = useCallback(() => {
-    turn.current++
-    if (audio.current) {
-      audio.current.pause()
-      URL.revokeObjectURL(audio.current.src)
-      audio.current = null
-    }
-    setPlaying("")
-  }, [])
-  useEffect(() => stop, [stop])
-  async function play(key: string, voice: string, speed: number, text: string) {
-    const same = playing === key
-    stop()
-    if (same) return
-    const mine = turn.current
-    setPlaying(key)
-    warn("")
-    try {
-      const sound = await window.chop.voiceSample(voice, speed, text)
-      if (turn.current !== mine) return
-      const player = new Audio(
-        URL.createObjectURL(new Blob([sound], { type: "audio/wav" }))
-      )
-      audio.current = player
-      player.onended = stop
-      await player.play()
-    } catch (e) {
-      if (turn.current !== mine) return
-      warn(problem(e))
-      stop()
-    }
+// Who says one scene, and how.
+function SceneVoice({
+  scene,
+  number,
+  board,
+  voices,
+  locked,
+  change,
+}: {
+  scene: Scene
+  number: number
+  board: Storyboard
+  voices: Voice[]
+  locked: boolean
+  change: (next: Partial<Scene>) => void
+}) {
+  const voice = currentVoice(scene.voice ?? board.voice, voices)
+  const main = voiceLabel(board.voice, voices)
+  async function pick() {
+    const choice = await window.chop.menu(
+      voiceMenu(scene.voice, voices, {
+        silent: false,
+        main: `Main voice (${main})`,
+      }).filter((item) => !["manage", "kokoro"].includes(item.id ?? ""))
+    )
+    if (!choice) return
+    change({ voice: choice === "main" ? undefined : choice, take: undefined })
   }
-  return { playing, play, stop }
+  async function direct() {
+    const choice = await window.chop.menu([
+      {
+        id: "main",
+        label: `Same as the video (${titled(board.delivery || "natural")})`,
+        checked: !scene.delivery,
+      },
+      { label: "-" },
+      ...deliveries.map((id) => ({
+        id,
+        label: titled(id),
+        checked: id === scene.delivery,
+      })),
+    ])
+    if (choice) change({ delivery: choice === "main" ? undefined : choice })
+  }
+  return (
+    <div
+      className="scene-style scene-voice"
+      role="group"
+      aria-label={"Voice of scene " + number}
+    >
+      <span>Voice</span>
+      <div>
+        <button
+          type="button"
+          className="scene-look"
+          data-own={scene.voice ? "" : undefined}
+          aria-label={
+            `Voice of scene ${number}: ` +
+            (scene.voice
+              ? voiceLabel(scene.voice, voices)
+              : "same as the video")
+          }
+          aria-haspopup="menu"
+          title="Give this scene its own voice"
+          disabled={locked}
+          onClick={() => void pick()}
+        >
+          {scene.voice ? voiceLabel(scene.voice, voices) : "Main voice"}
+          <Icon icon={ArrowDown01Icon} size={12} />
+        </button>
+        {voice?.delivery && (
+          <button
+            type="button"
+            className="scene-look"
+            data-own={scene.delivery ? "" : undefined}
+            aria-label={
+              `Delivery of scene ${number}: ` +
+              (scene.delivery || "same as the video")
+            }
+            aria-haspopup="menu"
+            title="Choose how this line is said"
+            disabled={locked}
+            onClick={() => void direct()}
+          >
+            {scene.delivery ? titled(scene.delivery) : "Main delivery"}
+            <Icon icon={ArrowDown01Icon} size={12} />
+          </button>
+        )}
+        {voice?.varies && (
+          <button
+            type="button"
+            className="scene-add"
+            aria-label={"Another take of scene " + number}
+            title={
+              voice.source
+                ? "Say this line again a little differently. The service charges for each take."
+                : "Say this line again a little differently"
+            }
+            disabled={locked}
+            onClick={() => change({ take: ((scene.take ?? 0) + 1) % 100 })}
+          >
+            <Icon icon={RefreshIcon} size={12} strokeWidth={2} />
+            {scene.take ? "Take " + (scene.take + 1) : "Another take"}
+          </button>
+        )}
+      </div>
+    </div>
+  )
 }
 
 // How one scene is made: its look, then the shots and effects in it.
@@ -505,9 +445,11 @@ function SceneStyle({
 export function StoryboardPage({
   board,
   project,
+  openAudio,
 }: {
   board: StoryboardControl
   project: string
+  openAudio: () => void
 }) {
   const id = board.id!
   const voices = useVoices()
@@ -522,7 +464,7 @@ export function StoryboardPage({
   const list = useRef<HTMLOListElement>(null)
   const { warn, set, reload } = board
   const sample = useSample(warn)
-  const getting = useSyncExternalStore(watchDownload, () => download)
+  const getting = useDownloads().kokoro ?? {}
   const locked = board.active || !!board.recording
 
   // Save shortly after typing stops, one write at a time.
@@ -594,11 +536,16 @@ export function StoryboardPage({
   async function pickVoice() {
     const choice = await window.chop.menu(voiceMenu(draft.voice, voices))
     if (!choice) return
-    if (choice === "more") return void window.chop.voiceSettings()
+    if (choice === "manage") return openAudio()
     if (choice === "kokoro") return void getVoices()
     sample.stop()
-    if (!noVoice(choice)) localStorage.setItem("voice", choice)
-    change({ voice: choice })
+    // Scenes with this voice now follow it, as they will in the file.
+    change({
+      voice: choice,
+      scenes: latest.current.scenes.map((s) =>
+        s.voice === choice ? { ...s, voice: undefined } : s
+      ),
+    })
   }
   // Whoever asks for these voices wants to use one.
   const shown = useRef(true)
@@ -608,10 +555,9 @@ export function StoryboardPage({
   }, [])
   async function getVoices() {
     const before = latest.current.voice
-    if (!(await downloadVoices())) return
-    localStorage.setItem("voice", firstVoice)
+    if (!(await downloadVoices("kokoro"))) return
     if (shown.current && latest.current.voice === before)
-      change({ voice: firstVoice })
+      change({ voice: "kokoro/af_heart" })
   }
   async function make() {
     sample.stop()
@@ -619,6 +565,23 @@ export function StoryboardPage({
   }
   const blank = draft.scenes.findIndex((s) => !s.say.trim() && !s.show.trim())
   const spoken = !noVoice(draft.voice)
+  const voice = spoken ? currentVoice(draft.voice, voices) : undefined
+  // Any voice in the video that takes directions can use the main delivery.
+  const directed = [draft.voice, ...draft.scenes.map((s) => s.voice)].some(
+    (id) => id !== undefined && currentVoice(id, voices)?.delivery
+  )
+  const [spelling, spell] = useState(false)
+  const words = draft.pronunciation ?? []
+  const known = words.filter((w) => w.word && w.say).length
+  const spelled = known
+    ? known + (known === 1 ? " word" : " words")
+    : "As written"
+  const spellWord = (index: number, next?: Partial<(typeof words)[number]>) =>
+    change({
+      pronunciation: words.flatMap((w, i) =>
+        i !== index ? [w] : next ? [{ ...w, ...next }] : []
+      ),
+    })
   const speech = draft.scenes.find((s) => s.say)?.say
   const looks = stylesFor(project).filter((s) =>
     ["looks", "mine"].includes(kindOf(s))
@@ -632,7 +595,9 @@ export function StoryboardPage({
   // A button that disappears hands the keyboard to the next one in its row.
   const keepFocus = (index: number, at: number) =>
     requestAnimationFrame(() => {
-      const row = list.current?.children[index]?.querySelector(".scene-style")
+      const row = list.current?.children[index]?.querySelector(
+        ".scene-style:not(.scene-voice)"
+      )
       const buttons = row?.querySelectorAll<HTMLElement>("button")
       buttons?.[Math.min(at, buttons.length - 1)]?.focus()
     })
@@ -694,11 +659,12 @@ export function StoryboardPage({
                     title="Hear this voice"
                     disabled={!spoken}
                     onClick={() =>
-                      void sample.play(
+                      void sample.say(
                         "voice",
                         draft.voice,
                         draft.speed,
-                        speech || "This is how your video will sound."
+                        "This is how your video will sound.",
+                        { delivery: draft.delivery, volume: draft.volume }
                       )
                     }
                   >
@@ -768,7 +734,148 @@ export function StoryboardPage({
                   <Icon icon={ArrowDown01Icon} size={14} />
                 </button>
               </label>
+              {spoken && speech && (
+                <>
+                  <label
+                    title={
+                      directed
+                        ? undefined
+                        : "This voice has one delivery. Cloud voices such as ElevenLabs, Gemini and Cartesia take directions."
+                    }
+                  >
+                    Delivery
+                    <select
+                      className="preview-choice"
+                      value={directed ? (draft.delivery ?? "") : ""}
+                      disabled={!directed}
+                      onChange={(e) =>
+                        change({ delivery: e.target.value || undefined })
+                      }
+                    >
+                      <option value="">Natural</option>
+                      {deliveries.map((name) => (
+                        <option key={name} value={name}>
+                          {titled(name)}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  <label>
+                    Pauses
+                    <select
+                      className="preview-choice"
+                      title="Quiet between two scenes"
+                      value={draft.pause ?? 0.65}
+                      onChange={(e) => {
+                        const pause = Number(e.target.value)
+                        change({ pause: pause === 0.65 ? undefined : pause })
+                      }}
+                    >
+                      {!pauses.some(
+                        (p) => p.value === (draft.pause ?? 0.65)
+                      ) && <option value={draft.pause}>{draft.pause} s</option>}
+                      {pauses.map((p) => (
+                        <option key={p.value} value={p.value}>
+                          {p.label}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  <label>
+                    Voice volume
+                    <select
+                      className="preview-choice"
+                      value={draft.volume ?? 1}
+                      onChange={(e) => {
+                        const volume = Number(e.target.value)
+                        change({ volume: volume === 1 ? undefined : volume })
+                      }}
+                    >
+                      {!volumes.includes(draft.volume ?? 1) && (
+                        <option value={draft.volume}>
+                          {Math.round(draft.volume! * 100)}%
+                        </option>
+                      )}
+                      {volumes.map((n) => (
+                        <option key={n} value={n}>
+                          {Math.round(n * 100)}%
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  <label>
+                    Pronunciation
+                    <button
+                      type="button"
+                      className="preview-choice"
+                      aria-expanded={spelling}
+                      aria-label={"Pronunciation: " + spelled}
+                      title="Say names and brands the right way"
+                      onClick={() => {
+                        if (!spelling && !words.length)
+                          change({ pronunciation: [{ word: "", say: "" }] })
+                        spell(!spelling)
+                      }}
+                    >
+                      <span>{spelled}</span>
+                      <Icon icon={ArrowDown01Icon} size={14} />
+                    </button>
+                  </label>
+                </>
+              )}
             </fieldset>
+            {spelling && spoken && speech && (
+              <fieldset
+                className="spellings"
+                aria-label="Pronunciation"
+                disabled={locked}
+              >
+                <small>
+                  Write a name as it sounds. Words on screen keep their
+                  spelling.
+                </small>
+                {words.map((w, i) => (
+                  <div key={i}>
+                    <input
+                      aria-label={"Word " + (i + 1)}
+                      placeholder="Kyiv"
+                      maxLength={60}
+                      value={w.word}
+                      onChange={(e) => spellWord(i, { word: e.target.value })}
+                    />
+                    <span>sounds like</span>
+                    <input
+                      aria-label={"Sound of word " + (i + 1)}
+                      placeholder="Keev"
+                      maxLength={120}
+                      value={w.say}
+                      onChange={(e) => spellWord(i, { say: e.target.value })}
+                    />
+                    <button
+                      type="button"
+                      aria-label={"Remove word " + (i + 1)}
+                      title="Remove"
+                      onClick={() => spellWord(i)}
+                    >
+                      <Icon icon={Cancel01Icon} size={14} />
+                    </button>
+                  </div>
+                ))}
+                {words.length < 50 && (
+                  <button
+                    type="button"
+                    className="scene-add"
+                    onClick={() =>
+                      change({
+                        pronunciation: [...words, { word: "", say: "" }],
+                      })
+                    }
+                  >
+                    <Icon icon={Add01Icon} size={12} strokeWidth={2} /> Add word
+                  </button>
+                )}
+              </fieldset>
+            )}
             {choosing && chosenFor >= 0 && (
               <StylePicker
                 key={choosing.kind}
@@ -867,37 +974,48 @@ export function StoryboardPage({
                 </button>
               )}
             </small>
-            {speech && personal(draft.voice, voices) && (
+            {voice?.cloud && (
               <small className="storyboard-length">
-                {getting.percent !== undefined ? (
-                  <>
-                    Downloading Kokoro’s voices, {getting.percent}%
-                    <button
-                      onClick={() => void window.chop.stopVoiceDownload()}
-                    >
-                      Stop
-                    </button>
-                  </>
-                ) : (
-                  <>
-                    {getting.error ??
-                      "Apple allows the Mac’s voices for personal videos only."}
-                    {voices.some((v) => v.engine) ? (
-                      " To publish this one, choose one of Kokoro’s."
-                    ) : (
-                      <button
-                        disabled={locked}
-                        onClick={() => void getVoices()}
-                      >
-                        {getting.error
-                          ? "Try again"
-                          : "Get free voices you can publish (354 MB)"}
-                      </button>
-                    )}
-                  </>
-                )}
+                {voice.source} reads this on your account. Lines you have heard
+                are not recorded again.
               </small>
             )}
+            {speech &&
+              [draft.voice, ...draft.scenes.map((s) => s.voice)].some(
+                (id) => id !== undefined && personal(id, voices)
+              ) && (
+                <small className="storyboard-length">
+                  {getting.percent !== undefined ? (
+                    <>
+                      Downloading Kokoro’s voices, {getting.percent}%
+                      <button
+                        onClick={() =>
+                          void window.chop.stopVoiceDownload("kokoro")
+                        }
+                      >
+                        Stop
+                      </button>
+                    </>
+                  ) : (
+                    <>
+                      {getting.error ??
+                        "Apple allows the Mac’s voices for personal videos only."}
+                      {voices.some((v) => v.engine) ? (
+                        " To publish this one, choose a downloaded voice."
+                      ) : (
+                        <button
+                          disabled={locked}
+                          onClick={() => void getVoices()}
+                        >
+                          {getting.error
+                            ? "Try again"
+                            : "Get free voices you can publish (354 MB)"}
+                        </button>
+                      )}
+                    </>
+                  )}
+                </small>
+              )}
             <ol className="scenes" ref={list}>
               {draft.scenes.map((scene, i) => (
                 <li key={scene.id}>
@@ -932,6 +1050,19 @@ export function StoryboardPage({
                         onChange={(e) => edit(i, { show: e.target.value })}
                       />
                     </label>
+                    {spoken && scene.say.trim() && (
+                      <SceneVoice
+                        scene={scene}
+                        number={i + 1}
+                        board={draft}
+                        voices={voices}
+                        locked={locked}
+                        change={(next) => {
+                          sample.stop()
+                          edit(i, next)
+                        }}
+                      />
+                    )}
                     <SceneStyle
                       scene={scene}
                       number={i + 1}
@@ -961,9 +1092,12 @@ export function StoryboardPage({
                         onClick={() =>
                           void sample.play(
                             scene.id,
-                            draft.voice,
-                            draft.speed,
-                            scene.say
+                            // What is heard here is what goes in the video.
+                            async () =>
+                              (await flush())
+                                ? window.chop.hearScene(id, scene.id)
+                                : undefined,
+                            draft.volume
                           )
                         }
                       >
@@ -972,6 +1106,11 @@ export function StoryboardPage({
                             sample.playing === scene.id ? StopIcon : PlayIcon
                           }
                           size={15}
+                          className={
+                            sample.playing === scene.id && sample.waiting
+                              ? "preparing"
+                              : undefined
+                          }
                         />
                       </button>
                     ) : (

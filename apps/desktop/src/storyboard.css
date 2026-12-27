@@ -362,3 +362,72 @@
   font-size: 11.5px;
   color: var(--muted);
 }
+.spellings {
+  display: grid;
+  justify-items: start;
+  gap: 7px;
+  margin: 0;
+  padding: 12px 14px;
+  min-width: 0;
+  border: 0;
+  border-radius: 6px;
+  background: var(--token);
+}
+.spellings small {
+  margin: 0;
+  overflow: visible;
+  white-space: normal;
+  font-size: 12px;
+  color: var(--muted);
+}
+.spellings > div {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: min(480px, 100%);
+}
+.spellings span {
+  flex: none;
+  font-size: 12px;
+  color: var(--muted);
+}
+.reference-view.storyboard .spellings input {
+  flex: 1;
+  min-width: 0;
+  height: 32px;
+  padding: 0 10px;
+  font-size: 13px;
+}
+.spellings button {
+  flex: none;
+  padding: 7px;
+  color: var(--muted);
+  border-radius: 5px;
+}
+.spellings .scene-add {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  width: auto;
+  font-size: 12px;
+}
+.scene-style + .scene-style {
+  padding-top: 1px;
+}
+.hear-line .preparing {
+  animation: preparing 0.7s ease-in-out infinite alternate;
+}
+@keyframes preparing {
+  to {
+    opacity: 0.25;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hear-line .preparing {
+    animation: none;
+    opacity: 0.5;
+  }
+}
+.storyboard-options select:disabled {
+  opacity: 0.5;
+}

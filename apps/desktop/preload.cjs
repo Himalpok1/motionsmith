@@ -74,19 +74,27 @@ contextBridge.exposeInMainWorld("chop", {
   },
   stopSpeech: (id) => ipcRenderer.invoke("chop:stopSpeech", id),
   voices: () => ipcRenderer.invoke("chop:voices"),
-  downloadVoices: async (progress) => {
-    const update = (_, percent) => progress(percent)
+  voiceModels: () => ipcRenderer.invoke("chop:voiceModels"),
+  usualVoice: (id) => ipcRenderer.invoke("chop:usualVoice", id),
+  voiceServices: (action = "list", ...args) =>
+    ipcRenderer.invoke("chop:voiceServices", action, ...args),
+  removeVoices: (id) => ipcRenderer.invoke("chop:removeVoices", id),
+  downloadVoices: async (id, progress) => {
+    const update = (_, model, percent) => {
+      if (model === id) progress(percent)
+    }
     ipcRenderer.on("chop:voiceDownload", update)
     try {
-      return await ipcRenderer.invoke("chop:downloadVoices")
+      return await ipcRenderer.invoke("chop:downloadVoices", id)
     } finally {
       ipcRenderer.removeListener("chop:voiceDownload", update)
     }
   },
-  stopVoiceDownload: () => ipcRenderer.invoke("chop:stopVoiceDownload"),
+  stopVoiceDownload: (id) => ipcRenderer.invoke("chop:stopVoiceDownload", id),
   voiceSettings: () => ipcRenderer.invoke("chop:voiceSettings"),
-  voiceSample: (voice, speed, text) =>
-    ipcRenderer.invoke("chop:voiceSample", voice, speed, text),
+  voiceSample: (voice, speed, text, how) =>
+    ipcRenderer.invoke("chop:voiceSample", voice, speed, text, how),
+  hearScene: (id, scene) => ipcRenderer.invoke("chop:hearScene", id, scene),
   storyboard: (id) => ipcRenderer.invoke("chop:storyboard", id),
   saveStoryboard: (id, board, base) =>
     ipcRenderer.invoke("chop:saveStoryboard", id, board, base),

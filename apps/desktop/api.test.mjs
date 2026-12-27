@@ -3,7 +3,7 @@ import assert from "node:assert/strict"
 import { createServer } from "node:http"
 import { existsSync, promises as fs } from "node:fs"
 import { createHash } from "node:crypto"
-import { join } from "node:path"
+import { dirname, join } from "node:path"
 import { tmpdir } from "node:os"
 import connectionsModule from "./connections.cjs"
 import providers from "./providers.cjs"
@@ -1218,12 +1218,12 @@ test(
     await assert.rejects(kokoro.install(options), /damaged/)
     body = Buffer.alloc(200000)
     await assert.rejects(kokoro.install(options), /not the file/)
-    assert.deepEqual(await fs.readdir(dir), [])
+    assert.deepEqual(await fs.readdir(kokoro.folder()), [])
     body = good
     const seen = []
     await kokoro.install({ ...options, progress: (n) => seen.push(n) })
     assert.equal(seen.at(-1), good.length)
-    assert.deepEqual(await fs.readFile(join(dir, "voice.bin")), good)
+    assert.deepEqual(await fs.readFile(join(kokoro.folder(), "voice.bin")), good)
     // What is already here is not downloaded again.
     await kokoro.install(options)
     assert.equal(requests, 3)
@@ -1240,7 +1240,7 @@ test(
   { skip: !existsSync(join(downloaded, "kokoro-v1.0.onnx")) },
   async (t) => {
     const before = process.env.MOTIONSMITH_VOICES
-    process.env.MOTIONSMITH_VOICES = downloaded
+    process.env.MOTIONSMITH_VOICES = dirname(downloaded)
     t.after(() => (process.env.MOTIONSMITH_VOICES = before))
     const dir = await boardFolder(t, { ...board, voice: "George" })
     const made = await storyboards.make(dir)

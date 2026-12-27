@@ -10,7 +10,7 @@ Motionsmith is not affiliated with or endorsed by Chop or its author. The Chop n
 
 - New name, icon, bundle ID and library folder.
 - Added local and custom API providers, with their own agent loop and tools.
-- Added storyboards and voiceovers in `apps/desktop/storyboard.cjs`, `voice.cjs` and `native/Speak.swift`. They use the voices built into macOS, which Apple licenses for personal, non-commercial use, or Kokoro through `kokoro.cjs`. No voices are included.
+- Added storyboards and voiceovers in `apps/desktop/storyboard.cjs`, `voice.cjs` and `native/Speak.swift`. They use the voices built into macOS, which Apple licenses for personal, non-commercial use, or models that people download, through `kokoro.cjs` and `voice-models.cjs`. `voice-cloud.cjs` uses cloud services with the person's own key. No voices are included.
 - Added ten video formats in `apps/desktop/kit/formats`, with website capture in `site.cjs` and cutting to music in `beats.cjs`. They are original work on top of HyperFrames.
 - Added 42 ready-made shots in `apps/desktop/kit/lib/shots.js`. They are original work.
 - Added 16 effects for footage in `apps/desktop/kit/lib/effects.js` and a person finder in `apps/desktop/native/Subject.swift`. Both are original work.
@@ -31,10 +31,17 @@ Motionsmith is not affiliated with or endorsed by Chop or its author. The Chop n
 | Fonts from [Fontsource](https://github.com/fontsource/font-files) | Text in the preview | OFL-1.1, `kit/fonts/LICENSES.md` |
 | [ONNX Runtime](https://github.com/microsoft/onnxruntime) | Running the Kokoro voice model | MIT |
 | [phonemizer.js](https://github.com/xenova/phonemizer.js) | Turning words into sounds for Kokoro | Apache-2.0. Contains [eSpeak NG](https://github.com/espeak-ng/espeak-ng), GPL-3.0-or-later |
-| [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx) | Running the Parakeet speech model | Apache-2.0 |
+| [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx) | Running the Parakeet speech model and the downloaded voices | Apache-2.0 |
 | [AI SDK](https://github.com/vercel/ai) | Talking to API providers | Apache-2.0 |
 
 The app offers to download [Kokoro-82M](https://huggingface.co/hexgrad/Kokoro-82M) (Apache-2.0) in the files that [kokoro-onnx](https://github.com/thewh1teagle/kokoro-onnx) (MIT) publishes. It is not part of the app.
+
+It also offers these voice models, in the files [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx/releases/tag/tts-models) publishes. None is part of the app:
+
+- [Supertonic 3](https://huggingface.co/Supertone/supertonic-3) by Supertone (OpenRAIL-M)
+- [Pocket TTS](https://huggingface.co/kyutai/pocket-tts) by Kyutai (CC-BY-4.0), with [recordings donated by LibriVox readers](https://huggingface.co/kyutai/tts-voices) (CC0)
+- [Kitten TTS Mini](https://huggingface.co/KittenML/kitten-tts-mini-0.8) by KittenML (Apache-2.0)
+- [Piper](https://huggingface.co/rhasspy/piper-voices) voices Cori and Norman (MIT), made from public domain recordings
 
 Transcribing downloads NVIDIA’s [Parakeet TDT 0.6B v3](https://huggingface.co/nvidia/parakeet-tdt-0.6b-v3) (CC-BY-4.0) in the files [converted for sherpa-onnx](https://huggingface.co/csukuangfj/sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8). It is not part of the app either.
 

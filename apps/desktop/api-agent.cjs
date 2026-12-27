@@ -323,7 +323,7 @@ const definitions = {
     input: object(
       {
         voice: text(
-          "Name of a voice on this Mac, such as Heart or Samantha. Leave out to use the one in the storyboard."
+          "Name of a voice on this Mac, such as Heart or Samantha. Leave out to use the one in the storyboard. A cloud voice costs the user money, so only name one they asked for."
         ),
         speed: {
           type: "number",
@@ -797,7 +797,7 @@ function createTools({ files, sees, signal }) {
       const { make, summary } = require("./storyboard.cjs")
       // The keys stay in the app, so only it can use a connection's voices.
       const store = process.versions.electron
-        ? require("./connections.cjs").connections()
+        ? require("./voice-cloud.cjs").voiceStore()
         : undefined
       return summary(await make(dir, { voice, speed, store, signal }))
     },

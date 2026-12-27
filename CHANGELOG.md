@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- **A new Audio section.** Try any voice with your own words and choose the one new videos start with. Five free models can be downloaded and run on your Mac: Kokoro, Supertonic (31 languages), Pocket TTS, Kitten TTS and Piper. Or connect ElevenLabs, Google Gemini, Cartesia or Deepgram with your own API key.
+- **More control over the voice.** The storyboard now sets the delivery, the pauses between scenes, the voice's volume and how names are pronounced. A scene can have its own speaker, delivery or another take. What you hear there is the recording that goes in the video.
+- **Word times for downloaded and cloud voices.** When a voice doesn't say when it speaks each word, the speech model that transcribes footage listens to the recording. Before, the times were estimated.
 - **Tables in replies look like tables.** They used to show as lines of text with `|` marks. A wide one scrolls sideways.
 - **“Watch cut” no longer covers “Saved to Assets”** under a reply.
 - **Quicker checks by agents.** One `review` step checks a video and takes its pictures together, in about half the time. A check that couldn't run no longer reads as “No errors”.

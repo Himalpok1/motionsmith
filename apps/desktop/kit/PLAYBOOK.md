@@ -87,14 +87,15 @@ Write a storyboard instead of `edit/plan.md` when the user asks for one, wants a
 ```
 
 - `say` is read aloud exactly as written. Write for the ear: short sentences, one idea each, 5 to 20 words a scene. Speech runs at about 2.5 words a second, so 30 seconds is about 70 words. The first line earns attention and the last one lands the point.
-- Spell things the way they should sound. Leave out stage directions, emoji, headings and symbols such as →.
+- Write names and numbers the usual way. If a voice would get a name wrong, add `"pronunciation": [{ "word": "Kyiv", "say": "Keev" }]` beside `title`: the voice says it that way and the words on screen keep their spelling. Leave out stage directions, emoji, headings and symbols such as →.
 - `show` says what is on screen, what moves and the few words that appear. Don't put the whole sentence on screen: show what the voice can't.
 - `look` at the top is the main look: the exact name of a folder in `KIT/looks/` or of the user's style. Run `looks show NAME` before you write `show`, so the scenes suit it.
 - `look` in a scene is for a scene in another look. Leave it out where the main look goes on. Scenes next to each other in the same part share one.
 - Before you write the scenes, think through the form for **Parts** above. Its answers become `look`, `use` and the end of `show`, which says what carries over into the next part.
 - `use` in a scene names the ready-made shots, effects or formats it is made with, by their exact names in `KIT/STYLES.md`, four at most. Leave it out for a scene you draw yourself. The user sees both as pictures and can change them.
 - `seconds` is how long a scene lasts when no voice reads it. Give it for every scene without `say`, and for **every** scene when `voice` is `"none"`. A recorded voice decides the length of the scenes it reads.
-- Leave `voice` out unless the user named one. `voice list` shows who can read. The Mac's own voices are for personal videos only, so if the user will publish the video, use one of Kokoro's (such as Heart or George) or tell them. And use `"none"` for a video without a voice. Then `say` holds the words on screen, and the video is as long as the `seconds` add up to. That includes the user's own footage with their own voice: set `"none"`, and make each scene's `seconds` the length of the footage you keep for it. Add them up before you tell the user how long the video is.
+- Leave `voice` out unless the user named one. `voice list` shows who can read. The Mac's own voices are for personal videos only, so if the user will publish the video, use a downloaded one (Kokoro's Heart or George, or any other that `voice list` shows from a downloaded model) or tell them. Never pick a voice from a cloud service yourself: it costs the user money. And use `"none"` for a video without a voice. Then `say` holds the words on screen, and the video is as long as the `seconds` add up to. That includes the user's own footage with their own voice: set `"none"`, and make each scene's `seconds` the length of the footage you keep for it. Add them up before you tell the user how long the video is.
+- Only when the user asks for it: `voice` in a scene gives it another speaker, such as for a dialogue. Beside `title`, `pause` is the seconds of quiet between two spoken scenes (0.65 if you leave it out) and `volume` (0 to 1) turns the voice down. `delivery`, for the video or a scene, is calm, warm, cheerful, excited, confident, serious, mysterious or sad, and only some cloud voices follow it. The user can change all of these.
 - Use the user's facts only, as above.
 
 **Then stop.** Reply in two or three sentences: what the video says, how long it is, which looks it uses and where, and that they can edit it and press Make video. Don't build anything yet.
@@ -108,7 +109,7 @@ When the storyboard is approved, or you recorded it, `edit/voiceover.json` holds
 - Build each scene in the `look` it has there. `use` names its shots, effects and formats. For a format, follow the part of its `format.md` in `KIT/formats/` that fits the scene. Several shots in one scene share its time, one after the other. If something can't be used, such as an effect in a video without footage, draw the same idea yourself and say so in your reply.
 - Put every line of `audio` inside `#root` unchanged. The recordings are finished, so don't convert or move them.
 - Land each visual on the word it belongs to. `["lid", 10.75, 10.95]` means the lid drops at 10.75, or 10750 in `tl.add`. Start the move about 0.1s early so it arrives on the word.
-- Each scene opens 0.3s before its first word. Its picture is already there in its first frame, large and filling the frame, and only the detail waits for a word. Never cut to an empty background.
+- Each scene opens a moment before its first word, usually 0.3s. Its picture is already there in its first frame, large and filling the frame, and only the detail waits for a word. Never cut to an empty background.
 - Words on screen match the words being said, or are a short label for them. Don't reword a line.
 - A scene longer than 4 seconds needs two or three changes of picture. Every scene still follows the rules above.
 - Lower other sounds to 0.15 to 0.3 while someone speaks, and turn off any that hide a word.

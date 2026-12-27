@@ -638,6 +638,7 @@ module.exports = {
   discover,
   explain,
   isLocal,
+  keychainVault,
   languageModel,
   listModels,
   modelRef,

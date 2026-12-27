@@ -22,8 +22,11 @@ const styles = {
 }
 // Agents run outside the app, so the place can't depend on the app's profile.
 const folder = () =>
-  process.env.MOTIONSMITH_VOICES ||
-  join(homedir(), "Library/Application Support/Motionsmith Voices/kokoro-v1.0")
+  join(
+    process.env.MOTIONSMITH_VOICES ||
+      join(homedir(), "Library/Application Support/Motionsmith Voices"),
+    "kokoro-v1.0"
+  )
 
 // The phonemizer only knows English. Better voices come first.
 const names = {
@@ -51,6 +54,13 @@ async function install({
   if (process.arch !== "arm64")
     throw Error("Kokoro needs a Mac with Apple silicon.")
   await download({ dir: folder(), from, files, signal, progress })
+}
+
+async function remove() {
+  for (const { name } of [model, styles])
+    for (const end of ["", ".part"])
+      await fs.rm(join(folder(), name + end), { force: true })
+  await fs.rmdir(folder()).catch(() => {})
 }
 
 // Read a passage into a WAV file. Returns when each word is said.
@@ -462,7 +472,7 @@ async function synthesize(text, name, speed) {
   return { audio, length, words: times }
 }
 
-function wav({ audio, length }) {
+function wav({ audio, length, rate: speed = rate }) {
   const data = Buffer.alloc(44 + length * 2)
   data.write("RIFF")
   data.writeUInt32LE(36 + length * 2, 4)
@@ -470,8 +480,8 @@ function wav({ audio, length }) {
   data.writeUInt32LE(16, 16)
   data.writeUInt16LE(1, 20)
   data.writeUInt16LE(1, 22)
-  data.writeUInt32LE(rate, 24)
-  data.writeUInt32LE(rate * 2, 28)
+  data.writeUInt32LE(speed, 24)
+  data.writeUInt32LE(speed * 2, 28)
   data.writeUInt16LE(2, 32)
   data.writeUInt16LE(16, 34)
   data.write("data", 36)
@@ -500,11 +510,13 @@ module.exports = {
   installed,
   passages,
   readWords,
+  remove,
   shareSounds,
   size: model.size + styles.size,
   sounds,
   speak,
   voices,
+  wav,
 }
 if (require.main === module)
   main(process.argv.slice(2)).then(
