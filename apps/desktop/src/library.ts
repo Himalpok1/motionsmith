@@ -234,6 +234,9 @@ export type Progress = {
   preview?: Partial<Video>
 }
 export type Thread = {
+  // A line of the saved conversation can't be read. Nothing is added to it
+  // until someone recovers the rest.
+  damaged?: { line: number; count: number }
   threadTitle?: string
   id: string
   messages: Message[]
@@ -346,6 +349,8 @@ declare global {
         progress?: (done: number, total: number) => void
       ): Promise<StoryboardState | null>
       variation(id: string): Promise<Video>
+      video(id: string): Promise<Video | null>
+      recoverConversation(id: string, threadId: string): Promise<Video>
       lastExport(
         id: string,
         action?: "play" | "reveal"

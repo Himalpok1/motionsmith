@@ -34,6 +34,7 @@ import {
   route,
   withConversation,
 } from "./threads"
+import { Recover } from "./Recover"
 import { ThreadPicker, VideoLinks } from "./ThreadPicker"
 import { restoreDraft, restored, discardDraft } from "./drafts"
 import { motion } from "motion/react"
@@ -443,7 +444,7 @@ function Workspace({
     [busy, working] = useState(false),
     [error, warn] = useState(
       libraryData.warnings.length
-        ? "Some videos could not be opened. Originals were preserved."
+        ? "Some conversations or videos could not be read. Originals were preserved."
         : ""
     )
   const [pools, setPools] = useState(libraryData.pools)
@@ -503,15 +504,8 @@ function Workspace({
       .filter((pool) => pool.project && archivedProjects.includes(pool.key))
       .map((pool) => pool.project)
   )
-  function archiveProject(name: string, hide: boolean) {
-    const key = projectPools.get(name)?.key
-    if (!key) return
-    const next = archivedProjects.filter((k) => k !== key)
-    if (hide) next.push(key)
-    localStorage.setItem(draftKey("archivedProjects"), JSON.stringify(next))
-    setArchivedProjects(next)
-    if (hide && project === name) library()
-  }
+  const creating = page === "new" || page.startsWith("new/")
+  const projectPools = new Map(pools.map((pool) => [pool.project, pool]))
   const [gallery, setGallery] = useState<{ project: string; filter?: string }>({
     project: "",
   })
@@ -519,6 +513,8 @@ function Workspace({
   const conversation = video
     ? (threads(video).find((t) => t.id === threadId)?.messages ?? [])
     : []
+  const damaged =
+    video && threads(video).find((t) => t.id === threadId)?.damaged
   useEffect(() => {
     if (!video) return
     lastThread[video.id] = threadId
@@ -570,7 +566,7 @@ function Workspace({
       })
       .catch(() => setTools({}))
   }, [])
-  const { current, defaults, rememberThread } = useAgentSettings(
+  const { current, defaults, rememberThread, agents } = useAgentSettings(
     draftKey("agentPicks"),
     address,
     detected,
@@ -610,14 +606,43 @@ function Workspace({
     if (range.source) playSource(range.source, range.start, range.end)
     else watch({ ...range })
   }
+  const open = useCallback(
+    (id: string) => {
+      showGuide(null)
+      showMedia(false)
+      editCut(false)
+      editStyle(null)
+      setNaming(false)
+      editTitle(undefined)
+      renameProject(undefined)
+      confirmRemoval(undefined)
+      navigate(({ stack, index, visited }) =>
+        stack[index] === id
+          ? { stack, index, visited }
+          : {
+              stack: [...stack.slice(0, index + 1), id],
+              index: index + 1,
+              visited: visit(visited, id),
+            }
+      )
+    },
+    [showMedia, editStyle, showGuide]
+  )
   async function variation(v: Video) {
     try {
       const next = hydrate(await window.chop.variation(v.id))
       save((all) => [next, ...all])
       setPreview(true)
       open(next.id)
-    } catch {
-      warn("Couldn’t copy this cut. Check that its media is available.")
+    } catch (error) {
+      // Say which file is gone, so it can be put back.
+      const [missing] = String(error).match(/Missing file.*$/) ?? []
+      warn(
+        missing
+          ? missing.replace("·", "for this copy:") +
+              ". The original is unchanged."
+          : "Couldn’t copy this cut. Check that its media is available."
+      )
     }
   }
   function episode(v: Video) {
@@ -654,6 +679,37 @@ function Workspace({
     setDest((old) => ({ ...old, [slot]: v.project }))
     open(slot)
   }
+  function library(q = "") {
+    search("")
+    open(q ? "folder/" + q : "library")
+    const input = document.querySelector<HTMLDivElement>(
+      ".library .search-field"
+    )
+    input?.focus({ preventScroll: true })
+    input?.scrollIntoView({ block: "nearest" })
+  }
+  function setArchived(id: string, value: boolean) {
+    const ids = archived.filter((n) => n !== id)
+    if (value) ids.push(id)
+    localStorage.setItem(draftKey("archived"), JSON.stringify(ids))
+    archive(ids)
+    if (value && id === page)
+      open(
+        videos.find(
+          (v) =>
+            v.id !== id && !ids.includes(v.id) && !hiddenProjects.has(v.project)
+        )?.id ?? "library"
+      )
+  }
+  function archiveProject(name: string, hide: boolean) {
+    const key = projectPools.get(name)?.key
+    if (!key) return
+    const next = archivedProjects.filter((k) => k !== key)
+    if (hide) next.push(key)
+    localStorage.setItem(draftKey("archivedProjects"), JSON.stringify(next))
+    setArchivedProjects(next)
+    if (hide && project === name) library()
+  }
   const [preview, setPreview] = useState(localStorage.preview !== "hidden")
   const [bindings, setBindings] = useState(loadKeys)
   const { storage, manageDownloads } = useDownloadStorage(libraryData.root)
@@ -661,6 +717,7 @@ function Workspace({
     storage,
     shortcuts: shortcutList(bindings),
     ...defaults,
+    agents,
     theme: appearance,
     root: libraryData.root,
     tools,
@@ -727,6 +784,19 @@ function Workspace({
         location.reload()
         break
       // A paired iPhone changed the library or asked for one of these.
+      case "refreshVideo":
+        void window.chop
+          .video(value)
+          .then((next) =>
+            save((all) =>
+              next
+                ? [hydrate(next), ...all.filter((v) => v.id !== value)].sort(
+                    (a, b) => b.time - a.time
+                  )
+                : all.filter((v) => v.id !== value)
+            )
+          )
+        break
       case "refresh":
         void load().then((next) => {
           save(() => next.videos)
@@ -858,28 +928,6 @@ function Workspace({
     )
   }
 
-  const open = useCallback(
-    (id: string) => {
-      showGuide(null)
-      showMedia(false)
-      editCut(false)
-      editStyle(null)
-      setNaming(false)
-      editTitle(undefined)
-      renameProject(undefined)
-      confirmRemoval(undefined)
-      navigate(({ stack, index, visited }) =>
-        stack[index] === id
-          ? { stack, index, visited }
-          : {
-              stack: [...stack.slice(0, index + 1), id],
-              index: index + 1,
-              visited: visit(visited, id),
-            }
-      )
-    },
-    [showMedia, editStyle, showGuide]
-  )
   // The first messages often say what a video is about before any work is
   // done. Name it alongside the reply, then leave the name alone.
   function suggestName(v: Video, threadId: string, requested?: "video") {
@@ -995,19 +1043,6 @@ function Workspace({
     )
       travel(-1)
     else startVideo(gallery.project)
-  }
-  function setArchived(id: string, value: boolean) {
-    const ids = archived.filter((n) => n !== id)
-    if (value) ids.push(id)
-    localStorage.setItem(draftKey("archived"), JSON.stringify(ids))
-    archive(ids)
-    if (value && id === page)
-      open(
-        videos.find(
-          (v) =>
-            v.id !== id && !ids.includes(v.id) && !hiddenProjects.has(v.project)
-        )?.id ?? "library"
-      )
   }
   const travel = useCallback(
     (step: number) => {
@@ -1128,7 +1163,6 @@ function Workspace({
   const listedProjects = (
     isArchive ? [...hiddenProjects] : activeProjects
   ).filter((name) => name.toLowerCase().includes(filter.trim().toLowerCase()))
-  const creating = page === "new" || page.startsWith("new/")
   const setup = {
     sample: async () => {
       const next = hydrate(await window.chop.sample())
@@ -1186,7 +1220,6 @@ function Workspace({
     : page === "styles" || page === "assets" || page === "audio"
       ? gallery.project
       : target
-  const projectPools = new Map(pools.map((pool) => [pool.project, pool]))
   const shared = poolName ? (projectPools.get(poolName)?.items ?? []) : []
   const globalMedia = projectPools.get("")?.items ?? []
   useLayoutEffect(() => {
@@ -1446,15 +1479,6 @@ function Workspace({
       return () => clearTimeout(timer)
     }
   }, [page, asset, visiblePreview, unseen, viewing, video?.revision])
-  function library(q = "") {
-    search("")
-    open(q ? "folder/" + q : "library")
-    const input = document.querySelector<HTMLDivElement>(
-      ".library .search-field"
-    )
-    input?.focus({ preventScroll: true })
-    input?.scrollIntoView({ block: "nearest" })
-  }
   const projectInput = naming && (
     <ProjectName
       projects={projects}
@@ -3329,24 +3353,45 @@ function Workspace({
                     )}
                     {warning}
                     <motion.div layoutId="prompt">
-                      <Composer
-                        key={threadId}
-                        compact
-                        replay={replay}
-                        insertRef={insert}
-                        agent={picker}
-                        known={known}
-                        pending={active(page) && !currentJob?.inputId}
-                        responding={
-                          currentJob?.inputId ? currentJob.provider : undefined
-                        }
-                        draftId={draftKey(address)}
-                        restored={restored.get(draftKey(address))}
-                        openMedia={() => showMedia(true)}
-                        projectName={target}
-                        storyboard={!cut && !currentJob}
-                        send={send}
-                      />
+                      {damaged ? (
+                        <Recover
+                          damaged={damaged}
+                          messages={conversation.length}
+                          recover={async () => {
+                            const next = hydrate(
+                              await window.chop.recoverConversation(
+                                page,
+                                threadId
+                              )
+                            )
+                            save((all) =>
+                              all.map((v) => (v.id === next.id ? next : v))
+                            )
+                          }}
+                          show={() => void window.chop.reveal(page)}
+                        />
+                      ) : (
+                        <Composer
+                          key={threadId}
+                          compact
+                          replay={replay}
+                          insertRef={insert}
+                          agent={picker}
+                          known={known}
+                          pending={active(page) && !currentJob?.inputId}
+                          responding={
+                            currentJob?.inputId
+                              ? currentJob.provider
+                              : undefined
+                          }
+                          draftId={draftKey(address)}
+                          restored={restored.get(draftKey(address))}
+                          openMedia={() => showMedia(true)}
+                          projectName={target}
+                          storyboard={!cut && !currentJob}
+                          send={send}
+                        />
+                      )}
                     </motion.div>
                   </div>
                   <div

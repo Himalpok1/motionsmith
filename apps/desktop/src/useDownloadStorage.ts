@@ -58,8 +58,8 @@ export function useDownloadStorage(root: string) {
         ).length
         report(
           moved === ids.length
-            ? "Moved to Trash. Empty Trash to reclaim space."
-            : "Some downloads are in use. Try again when work finishes."
+            ? `Moved ${moved === 1 ? "1 download" : moved + " downloads"} to Trash. Empty Trash to reclaim space.`
+            : `Moved ${moved} to Trash and kept ${ids.length - moved} still in use. Try again when work finishes.`
         )
       } else report("")
     } catch {

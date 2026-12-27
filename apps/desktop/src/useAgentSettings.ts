@@ -197,9 +197,30 @@ export function useAgentSettings(
       return next
     })
   }
+  // A connected iPhone shows and uses the same model as each thread here.
+  const chosen = ({ provider, model, labels, reasoning }: typeof current) => ({
+    provider,
+    model,
+    label: model ? (labels[model] ?? model) : reasoning.defaultModel,
+    effort: reasoning.effort,
+  })
+  const agents = {
+    providers: Object.fromEntries(
+      providers.map((name) => [name, chosen(resolve(catalog, name, get, save))])
+    ),
+    threads: Object.fromEntries(
+      Object.entries(threads).flatMap(([id, own]) => {
+        const name = providers.find((n) => n === own.agent)
+        if (!name) return []
+        const pick = (key: string) => own[key] ?? get(key)
+        return [[id, chosen(resolve(catalog, name, pick, save))]]
+      })
+    ),
+  }
   return {
     current,
     defaults: resolve(catalog, fallback, get, save),
     rememberThread,
+    agents,
   }
 }

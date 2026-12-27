@@ -7,7 +7,10 @@ const { dirname, join, posix } = require("node:path")
 
 const media =
   "mp4|m4v|mov|webm|mkv|mp3|aac|flac|ogg|m4a|wav|opus|png|jpe?g|webp|avif|gif|svg|woff2?|ttf|otf|vtt"
-const known = new RegExp(`\\.(?:${media}|css|m?js|json|glb|gltf|splat|ply|spz|wasm|csv|txt|srt)$`, "i")
+const known = new RegExp(
+  `\\.(?:${media}|css|m?js|json|glb|gltf|splat|ply|spz|wasm|csv|txt|srt)$`,
+  "i"
+)
 const readable = /\.(?:css|m?js|json|svg|gltf)$/i
 const imported = /^assets\/[a-f0-9]{64}\.[a-z0-9]{1,12}(?:$|\/)/
 const frozen = /^Versions\/Media\/[a-f0-9]{64}\.\w+$/
@@ -44,7 +47,10 @@ function local(raw, folder = "") {
     return
   }
   const name = posix.normalize(posix.join(folder, path))
-  if (/[\\\x00]/.test(name) || name.split("/").some((p) => !p || p.startsWith(".")))
+  if (
+    /[\\\x00]/.test(name) ||
+    name.split("/").some((p) => !p || p.startsWith("."))
+  )
     return
   return name
 }
@@ -56,7 +62,9 @@ function inStyles(css) {
   const text = css.replace(/\/\*[\s\S]*?\*\//g, "")
   for (const m of text.matchAll(/@import\s+(?:url\(\s*)?["']([^"'\n]+)["']/gi))
     found.push({ raw: m[1], needed: true })
-  for (const m of text.matchAll(/url\(\s*(?:"([^"\n]*)"|'([^'\n]*)'|([^"')\s]+))\s*\)/gi))
+  for (const m of text.matchAll(
+    /url\(\s*(?:"([^"\n]*)"|'([^'\n]*)'|([^"')\s]+))\s*\)/gi
+  ))
     found.push({ raw: m[1] ?? m[2] ?? m[3] })
   return found
 }
@@ -69,8 +77,10 @@ function inScript(code) {
   // Each quote is looked at on its own, so an apostrophe hides nothing.
   for (const m of code.matchAll(/["'`]([^"'`\n]{1,400})(?=["'`])/g)) {
     const [start] = m[1].split("${")
-    if (start !== m[1]) found.push({ raw: start.replace(/[^/]*$/, ""), folder: true })
-    else if (known.test(m[1].replace(/[?#].*$/, ""))) found.push({ raw: m[1], module: true })
+    if (start !== m[1])
+      found.push({ raw: start.replace(/[^/]*$/, ""), folder: true })
+    else if (known.test(m[1].replace(/[?#].*$/, "")))
+      found.push({ raw: m[1], module: true })
     else if (m[1].endsWith("/")) found.push({ raw: m[1], folder: true })
   }
   return found
@@ -85,13 +95,18 @@ async function inPage(html) {
   const found = []
   const scripts = []
   function visit(node) {
-    const attrs = Object.fromEntries((node.attrs ?? []).map((a) => [a.name, a.value]))
+    const attrs = Object.fromEntries(
+      (node.attrs ?? []).map((a) => [a.name, a.value])
+    )
     const tag = node.tagName
     if (attrs.src !== undefined && tag !== "iframe")
       found.push({ raw: attrs.src, needed: true })
     if (attrs.poster) found.push({ raw: attrs.poster, needed: true })
     if (tag === "link" && attrs.href)
-      found.push({ raw: attrs.href, needed: /\bstylesheet\b/i.test(attrs.rel ?? "") })
+      found.push({
+        raw: attrs.href,
+        needed: /\bstylesheet\b/i.test(attrs.rel ?? ""),
+      })
     if (["image", "use"].includes(tag))
       found.push({ raw: attrs.href ?? attrs["xlink:href"] ?? "" })
     for (const part of (attrs.srcset ?? "").split(","))
@@ -133,7 +148,9 @@ async function inputs(dir, html) {
     return info.isFile() ? info : info.isDirectory() ? "folder" : undefined
   }
   async function every(folder) {
-    for (const entry of await fs.readdir(join(root, folder), { withFileTypes: true })) {
+    for (const entry of await fs.readdir(join(root, folder), {
+      withFileTypes: true,
+    })) {
       const name = folder + "/" + entry.name
       if (entry.name.startsWith(".") || beside.test(name)) continue
       if (entry.isDirectory()) await every(name)
@@ -151,11 +168,17 @@ async function inputs(dir, html) {
     if (/\.css$/i.test(name)) return follow(inStyles(text), dirname(name))
     if (/\.svg$/i.test(name))
       return follow(
-        [...text.matchAll(/href\s*=\s*["']([^"'\n]{1,400})["']/gi)].map((m) => ({ raw: m[1] })),
+        [...text.matchAll(/href\s*=\s*["']([^"'\n]{1,400})["']/gi)].map(
+          (m) => ({ raw: m[1] })
+        ),
         dirname(name)
       )
     // The kit's own engines are known not to load anything else by themselves.
-    if (/\.m?js$/i.test(name) && !(await fromKit(name, path)) && secretive(text))
+    if (
+      /\.m?js$/i.test(name) &&
+      !(await fromKit(name, path)) &&
+      secretive(text)
+    )
       unsure = true
     return follow(inScript(text), dirname(name), true)
   }
@@ -164,7 +187,13 @@ async function inputs(dir, html) {
       if (whole) {
         // Such as "edit/sequence/" with a number added to it.
         const name = local(raw.replace(/\/+$/, ""))
-        if (!name || name === "assets" || beside.test(name) || folders.has(name)) continue
+        if (
+          !name ||
+          name === "assets" ||
+          beside.test(name) ||
+          folders.has(name)
+        )
+          continue
         if ((await kind(name)) !== "folder") continue
         folders.add(name)
         await every(name)
@@ -173,7 +202,9 @@ async function inputs(dir, html) {
       // Pages and stylesheets have one meaning for a path. In a script it can
       // start at the page or, in a module, at the script itself.
       const places = script ? (module ? [folder, ""] : [""]) : [folder]
-      const names = [...new Set(places.map((p) => local(raw, p === "." ? "" : p)))].filter(Boolean)
+      const names = [
+        ...new Set(places.map((p) => local(raw, p === "." ? "" : p))),
+      ].filter(Boolean)
       let seen = false
       for (const name of names) {
         if (beside.test(name) || (!needed && !known.test(name))) continue

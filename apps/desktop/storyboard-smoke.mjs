@@ -53,7 +53,7 @@ try {
       /\bdata-composition-id=/.test(readFileSync(join(profile, file), "utf8"))
   )
   await p.getByRole("button", { name: "New video" }).first().click()
-  const toggle = button("Storyboard first")
+  const toggle = button("Draft storyboard")
   await size(940, 620)
   await shot("storyboard-new-940")
   await size(1280, 820)

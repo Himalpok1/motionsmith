@@ -27,6 +27,7 @@ const { actions } = require("./phone-actions.cjs")
 
 const usualPort = 47615
 const codeLife = 10 * 60 * 1000
+const { pause } = require("./waiting.cjs")
 const maxUpload = 20 * 1024 ** 3
 // Room the Mac keeps for itself, and how long an unsent file waits.
 const spare = 2 * 1024 ** 3
@@ -210,7 +211,8 @@ async function phone({
   listen((id, state, part) => {
     if (part && part !== "library") return touch(undefined, false, part)
     // Files in a message join the project's media.
-    if (!state || state.created || state.conversation) parts.media = revision + 1
+    if (!state || state.created || state.conversation)
+      parts.media = revision + 1
     if (state?.exporting) outcomes.delete(id)
     else if (state?.exportError || state?.exported || state?.ready)
       outcomes.set(id, {
@@ -323,8 +325,7 @@ async function phone({
         "revision",
       ]),
       cut: hasCut(v),
-      archived:
-        archived.has(v.id) || hidden.has(all.pools.get(v.project)?.key),
+      archived: archived.has(v.id) || hidden.has(all.pools.get(v.project)?.key),
       changed: boot + ":" + (revisions.get(v.id) ?? 0),
     })
     const since = patches ? newer(knownLibrary) : undefined
@@ -358,25 +359,7 @@ async function phone({
   async function changes(url, request) {
     const since = url.searchParams.get("since")
     if (since === boot + ":" + revision)
-      await new Promise((resolve) => {
-        // The socket stays open for the next request, so nothing may be left
-        // on it when this one is answered.
-        const { socket } = request
-        let soon
-        const finish = () => {
-          clearTimeout(limit)
-          clearTimeout(soon)
-          waiting.delete(wake)
-          socket.off("close", finish)
-          resolve()
-        }
-        // Replies arrive a few letters at a time. Gather them up.
-        const wake = () => (soon ??= setTimeout(finish, 250))
-        const limit = setTimeout(finish, testing ? 1500 : 25000)
-        waiting.add(wake)
-        socket.once("close", finish)
-        if (socket.destroyed) finish()
-      })
+      await pause(request.socket, waiting, testing ? 1500 : 25000)
     return overview(
       url.searchParams.get("library"),
       url.searchParams.has("patch")
@@ -404,7 +387,8 @@ async function phone({
       })),
       messages: thread.messages.map(shownMessage),
       movie: movie?.key,
-      agent: shownAgent(agentFor(id, thread)),
+      agent: preferences() && shownAgent(agentFor(id, thread)),
+      damaged: thread.damaged,
       // What the timeline can use, once each.
       footage: [
         ...new Map(
@@ -792,14 +776,15 @@ async function phone({
       ? { id: threadId, messages: [] }
       : threadFor(record.video, threadId)
     if (!thread) throw new Refused(404, "That thread is no longer on the Mac.")
+    if (thread.damaged)
+      throw new Refused(
+        409,
+        `Line ${thread.damaged.line} of this conversation can’t be read. Recover the other messages first.`,
+        "damaged"
+      )
     const text = written(body)
     const added = await mentions(body)
-    const {
-      sources,
-      assets,
-      finish,
-      targets: kept,
-    } = attachments(body.uploads)
+    const { sources, assets, finish, targets: kept } = attachments(body.uploads)
     assets.push(...added.assets)
     for (const target of kept)
       if (all.records.has(target)) added.targets.add(target)
@@ -825,8 +810,7 @@ async function phone({
         job.deliver({ id, inputId, message, mode }, sources)
       // Like on the Mac, the agent hears it now if it can, or next.
       const sent =
-        (body.mode !== "queue" &&
-          (await pass("steer").catch(() => false))) ||
+        (body.mode !== "queue" && (await pass("steer").catch(() => false))) ||
         (await pass("queue"))
       if (!sent)
         throw new Refused(

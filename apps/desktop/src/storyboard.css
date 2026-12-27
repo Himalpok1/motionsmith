@@ -335,24 +335,34 @@
 .add-scene {
   justify-self: start;
 }
-.style-button.storyboard-toggle {
-  margin-left: -3px;
+/* The two ways to begin. One of them is always on. */
+.start-with {
+  display: flex;
+  flex: none;
+  padding: 2px;
+  border-radius: var(--round);
+  background: var(--token);
 }
-.composer:not(.mini) .storyboard-toggle {
-  width: auto;
-  gap: 6px;
-  padding-inline: 10px;
+.start-with button {
+  gap: 5px;
+  height: 26px;
+  padding: 0 9px;
+  border-radius: var(--round);
   color: var(--muted);
+  white-space: nowrap;
 }
-.composer:not(.mini) .storyboard-toggle span {
-  position: static;
-  clip-path: none;
-  width: auto;
-  height: auto;
-}
-.storyboard-toggle.style-button[aria-pressed="true"] {
+.start-with button[aria-pressed="true"] {
   color: var(--ink);
   background: var(--pressed);
+}
+.composer.mini .start-with button {
+  padding: 0 6px;
+}
+.composer.mini .start-with span {
+  position: absolute;
+  clip-path: inset(50%);
+  width: 1px;
+  height: 1px;
 }
 .sent-step {
   display: flex;

@@ -8,7 +8,7 @@ import {
   existsSync,
 } from "node:fs"
 import { request } from "node:https"
-import { createHash } from "node:crypto"
+import { createHash, randomUUID } from "node:crypto"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 
@@ -116,7 +116,11 @@ try {
   expect((await send("GET", "/changes")).status).toBe(401)
   expect((await send("POST", "/pair", { code: "wrong" })).status).toBe(403)
   const code = link.searchParams.get("code")
-  token = (await good("POST", "/pair", { code, name: "Test iPhone" })).token
+  const paired = await good("POST", "/pair", { code, name: "Test iPhone" })
+  token = paired.token
+  // Both halves say what they are before anything else happens.
+  expect(paired.app.bridge).toBe(2)
+  expect(paired.app.version).toBeTruthy()
   expect((await send("POST", "/pair", { code })).status).toBe(403)
   expect(
     (await send("GET", "/changes", undefined, {}, "x".repeat(43))).status
@@ -145,10 +149,18 @@ try {
       "content-type": "image/png",
     }
   )
-  const { id } = await good("POST", "/videos", {
+  const first = {
     text: "Hello from the phone",
     uploads: [upload],
-  })
+    request: randomUUID(),
+  }
+  // The reply got lost twice. It is still one video.
+  const [{ id }, twin] = await Promise.all([
+    good("POST", "/videos", first),
+    good("POST", "/videos", first),
+  ])
+  expect(twin.id).toBe(id)
+  expect((await good("POST", "/videos", first)).id).toBe(id)
   expect((await next).body.videos).toHaveLength(1)
   const idle = () =>
     expect
@@ -163,8 +175,12 @@ try {
   // The Mac shows it without a restart, and can carry on from there.
   await page.getByText("Hello from the phone").first().click()
   await expect(page.locator(".chat")).toContainText("Hello from the phone")
-  await good("POST", `/videos/${id}/messages`, { text: "And a second one" })
+  const second = { text: "And a second one", request: randomUUID() }
+  await good("POST", `/videos/${id}/messages`, second)
   await idle()
+  await good("POST", `/videos/${id}/messages`, second)
+  await idle()
+  expect((await good("GET", "/videos/" + id)).messages).toHaveLength(4)
   await expect(page.locator(".chat")).toContainText("And a second one")
   await page.locator(".entry").fill("Third, from the Mac")
   await page.locator(".entry").press("Enter")
@@ -196,6 +212,39 @@ try {
   await idle()
   await good("POST", `/videos/${id}/messages`, { text: "Question test" })
   await expect.poll(async () => (await job())?.questions).toBeTruthy()
+  // A waiting message comes back whole, with its files, before it is removed.
+  const attached = (
+    await good("POST", "/uploads?name=Later.png", picture, {
+      "content-type": "image/png",
+    })
+  ).upload
+  const later = {
+    text: "And then this",
+    uploads: [{ upload: attached, reference: true, note: "The colours" }],
+    mode: "queue",
+    request: randomUUID(),
+  }
+  await good("POST", `/videos/${id}/messages`, later)
+  await good("POST", `/videos/${id}/messages`, later)
+  expect((await job()).queued).toBe(1)
+  const waiting = { id, index: 0, text: later.text }
+  const { text: words, items } = await good("POST", "/call/queued", {
+    ...waiting,
+    change: "read",
+  })
+  expect(words).toBe(later.text)
+  expect(items).toMatchObject([
+    { name: "Later.png", reference: true, note: "The colours" },
+  ])
+  expect((await job()).queued).toBe(1)
+  await good("POST", "/call/queued", { ...waiting, change: "remove" })
+  expect(
+    await good("POST", "/call/uploads", { tokens: [items[0].upload, "x"] })
+  ).toEqual({ gone: ["x"] })
+  await good("DELETE", "/uploads/" + items[0].upload)
+  expect(
+    (await good("POST", "/call/uploads", { tokens: [items[0].upload] })).gone
+  ).toHaveLength(1)
   await good("POST", `/videos/${id}/approve`, {
     requestId: (await job()).requestId,
     allow: ["Pop"],
@@ -227,6 +276,18 @@ try {
   const poster = await send("GET", `/videos/${made}/poster`)
   expect(poster.headers["content-type"]).toBe("image/jpeg")
   await good("POST", `/videos/${made}/movie`, {})
+  // Asking again follows the one that is being made.
+  expect((await good("POST", `/videos/${made}/movie`, {})).state).toBe(
+    "following"
+  )
+  expect((await good("GET", "/changes")).exports[made].state).toMatch(
+    /queued|preparing|rendering/
+  )
+  await good("POST", `/videos/${made}/stop`, {})
+  await expect
+    .poll(async () => (await good("GET", "/changes")).exports[made]?.state)
+    .toBe("cancelled")
+  await good("POST", `/videos/${made}/movie`, {})
   await expect
     .poll(async () => (await good("GET", "/videos/" + made)).movie, {
       timeout: 40000,
@@ -237,6 +298,21 @@ try {
   })
   expect(part.status).toBe(206)
   expect(part.body.toString()).toBe("ftyp")
+  // A phone gets the version it asked for or none, never an older one.
+  const { movie } = await good("GET", "/videos/" + made)
+  expect((await good("GET", "/changes")).exports[made].state).toBe("ready")
+  expect(
+    (await send("GET", `/videos/${made}/movie?key=${movie}`)).headers.etag
+  ).toBe(`"${movie}"`)
+  expect(
+    (await send("GET", `/videos/${made}/movie?key=${"0".repeat(64)}`)).status
+  ).toBe(409)
+  await good("POST", `/videos/${made}/movie`, {})
+  await expect
+    .poll(async () => (await good("GET", "/changes")).jobs[made] ?? null, {
+      timeout: 3000,
+    })
+    .toBe(null)
   // The Mac's own last export is untouched.
   expect(await page.evaluate((id) => window.chop.lastExport(id), made)).toBe(
     null
@@ -260,7 +336,18 @@ try {
 
   await act("createProject", { name: "Summer" })
   await refuse("createProject", { name: "Summer" }, "already")
+  // A new title sends one row, not the whole library.
+  const before = await good("GET", "/changes")
   await act("rename", { id: made, title: "Beach day" })
+  const { videos, patch } = await good(
+    "GET",
+    `/changes?library=${before.library}&patch=1`
+  )
+  expect(videos).toBe(undefined)
+  expect(patch).toMatchObject({
+    videos: [{ id: made, title: "Beach day" }],
+    removed: [],
+  })
   await act("move", { id: made, project: "Summer" })
   expect(await find(made)).toMatchObject({
     title: "Beach day",
@@ -324,6 +411,11 @@ try {
     style: { id: own.id, title: "Sunny nights", detail: "Cool and slow" },
   })
   const mine = (await act("styles")).styles.find((s) => s.id === own.id)
+  // Saving over a version the phone never saw keeps both safe.
+  const late = await send("POST", "/call/saveStyle", {
+    style: { id: own.id, version: "old", title: "Late", detail: "Lost" },
+  })
+  expect([late.status, late.body.code]).toEqual([409, "conflict"])
   expect(mine).toMatchObject({
     displayName: "Sunny nights",
     detail: "Cool and slow",
@@ -403,6 +495,20 @@ try {
   await edit({ action: "undo" })
   expect((await cut()).clips.find((c) => c.text).text).toBe("Orbit")
   await refuse("edit", { id: sample, change: { action: "undo" } })
+  // One gesture that changes two clips is one step back.
+  const fresh = await cut()
+  const { timeline: moved } = await edit({
+    action: "batch",
+    changes: fresh.clips.map((c) => ({ ...c, duration: c.duration / 2 })),
+  })
+  expect(moved.clips.map((c) => c.duration)).toEqual(
+    fresh.clips.map((c) => c.duration / 2)
+  )
+  expect(moved.revision).toBe((await cut()).revision)
+  await edit({ action: "undo" })
+  expect((await cut()).clips.map((c) => c.duration)).toEqual(
+    fresh.clips.map((c) => c.duration)
+  )
   const { footage } = await good("GET", "/videos/" + sample)
   await edit({ add: { assetId: footage[0].id, start: 6 } })
   expect((await find(sample)).duration).toBe(12)
@@ -445,6 +551,18 @@ try {
   expect((await agent()).permissions).toBe(permissions)
   for (const name of ["save", "openTerminal", "connections", "constructor"])
     expect((await send("POST", "/call/" + name, {})).status).toBe(404)
+  // The model shown for a thread is the one that answers in it.
+  const shown = (await good("GET", "/videos/" + id)).agent
+  expect(shown.provider).toBe("codex")
+  const mismatch = await send("POST", `/videos/${id}/messages`, {
+    text: "Wrong model",
+    agent: { provider: "claude", slug: "opus" },
+  })
+  expect([mismatch.status, mismatch.body.code]).toEqual([409, "agent"])
+  const signedIn = await act("signedIn")
+  for (const key of ["codex", "claude"])
+    expect(["in", "out", "unknown"]).toContain(signedIn[key])
+  await refuse("storage", { action: "clear", ids: "a,b" }, "Choose")
   await act("settings")
   await act("voices")
   const audio = await act("voiceModels")

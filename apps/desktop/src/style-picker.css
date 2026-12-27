@@ -713,3 +713,15 @@
     display: none;
   }
 }
+
+.picker-actions .favourite {
+  margin-right: auto;
+  padding-inline: 10px;
+}
+.picker-actions .favourite[aria-pressed="true"] {
+  color: var(--ink);
+  background: var(--pressed);
+}
+.picker-actions .favourite[aria-pressed="true"] path {
+  fill: currentColor;
+}

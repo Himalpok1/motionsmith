@@ -100,10 +100,7 @@ test("a variation names the file that is missing and leaves the original", async
   const before = library.records.size
   await assert.rejects(variation(library, id), /BigCount\.js/)
   assert.equal(library.records.size, before)
-  assert.equal(
-    await fs.readFile(join(dir, "index.html"), "utf8"),
-    stage(shot)
-  )
+  assert.equal(await fs.readFile(join(dir, "index.html"), "utf8"), stage(shot))
   assert.deepEqual(await fs.readdir(dirname(dir)), ["Original"])
 })
 
@@ -198,4 +195,97 @@ test("finished videos are kept by version, and a chosen file is replaced whole",
   await assert.rejects(publish(join(dir, "gone.mp4"), chosen))
   assert.equal(await fs.readFile(chosen, "utf8"), "changed")
   assert.deepEqual((await fs.readdir(dir)).sort(), ["mine.mp4", "renders"])
+})
+
+test("a phone that asks a thousand times leaves nothing on its connection", async () => {
+  const { EventEmitter } = require("node:events")
+  const { pause } = require("./waiting.cjs")
+  const socket = new EventEmitter()
+  const waiting = new Set()
+  const timers = () =>
+    process.getActiveResourcesInfo().filter((r) => r === "Timeout").length
+  const before = timers()
+  for (let n = 0; n < 1000; n++) {
+    const reply = pause(socket, waiting, 60000, 0)
+    assert.equal(socket.listenerCount("close"), 1)
+    for (const wake of [...waiting]) {
+      wake()
+      wake()
+    }
+    await reply
+  }
+  // Hanging up ends the wait too.
+  const last = pause(socket, waiting, 60000)
+  socket.emit("close")
+  await last
+  assert.equal(socket.listenerCount("close"), 0)
+  assert.equal(waiting.size, 0)
+  assert.ok(timers() <= before)
+})
+
+test("a damaged line hides one message, never the video", async (t) => {
+  const { library, id, dir } = await cut(t, stage(), {})
+  const line = (text) => JSON.stringify({ text, assets: [], role: "user" })
+  const path = join(dir, "conversation.jsonl")
+  const damaged = [line("One"), '{"text":"Tw', line("Three")].join("\n") + "\n"
+  await fs.writeFile(path, damaged)
+  const opened = await new Projects(library.root).open()
+  const { video } = opened.records.get(id)
+  assert.deepEqual(
+    video.messages.map((m) => m.text),
+    ["One", "Three"]
+  )
+  assert.deepEqual(video.damaged, { line: 2, count: 1 })
+  assert.equal(opened.warnings.length, 1)
+  // Nothing is added on top of it, and the file stays as it was.
+  await assert.rejects(
+    opened.save({ ...video, messages: [...video.messages, video.messages[0]] }),
+    /Recover this conversation/
+  )
+  assert.equal(await fs.readFile(path, "utf8"), damaged)
+  await opened.recover(id)
+  const again = await new Projects(library.root).open()
+  assert.equal(again.warnings.length, 0)
+  assert.equal(again.records.get(id).video.damaged, undefined)
+  assert.equal(again.records.get(id).video.messages.length, 2)
+  const [kept] = await fs.readdir(join(dir, "Threads"))
+  assert.equal(await fs.readFile(join(dir, "Threads", kept), "utf8"), damaged)
+})
+
+test("a long thread sends what matters now and lists the rest", () => {
+  const { attachments } = require("./attachments.cjs")
+  const file = (n, more) => ({
+    id: String(n),
+    name: `Clip ${n}.mp4`,
+    media: String(n).padStart(64, "0") + ".mp4",
+    mime: "video/mp4",
+    note: "",
+    ...more,
+  })
+  const style = {
+    name: "Paper",
+    style: true,
+    instructions: "Cut paper. ".repeat(200),
+  }
+  const messages = [
+    { text: "Start", assets: [style] },
+    ...Array.from({ length: 30 }, (_, n) => ({
+      text: "Next",
+      assets: [file(n), style],
+    })),
+    { text: "Use Clip 3.mp4 again", assets: [file(99)] },
+  ]
+  const { all, files, rest } = attachments(messages)
+  assert.equal(all.length, 62)
+  assert.deepEqual(
+    files.map((a) => a.name),
+    [
+      "Clip 3.mp4",
+      ...Array.from({ length: 7 }, (_, n) => `Clip ${n + 23}.mp4`),
+      "Paper",
+      "Clip 99.mp4",
+    ]
+  )
+  assert.equal(files.length + rest.length, 32)
+  assert.ok(JSON.stringify({ files, rest }).length < 12000)
 })

@@ -168,6 +168,11 @@ function actions({
       return {}
     },
 
+    recover: async ({ id, threadId = id }) => {
+      await recordOf(id)
+      await call("recoverConversation", id, threadId)
+      return refresh({}, id)
+    },
     // Files a saved draft still counts on, and which of them are gone.
     uploads: ({ tokens }) => ({
       gone: (Array.isArray(tokens) ? tokens : []).filter(

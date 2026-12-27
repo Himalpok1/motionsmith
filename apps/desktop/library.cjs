@@ -1,3 +1,4 @@
+const { note } = require("./timings.cjs")
 const { app, protocol, ipcMain, net, dialog, shell } = require("electron")
 const { mediaType, streamMedia } = require("./media.cjs")
 const { randomUUID, randomBytes, subtle } = require("node:crypto")
@@ -187,6 +188,7 @@ function register(testing) {
     trashVideo: "library",
     sample: "library",
     variation: "library",
+    recoverConversation: "library",
     changeProject: "library",
     choose: "library",
     pool: "media",
@@ -484,11 +486,13 @@ function register(testing) {
       // Record exactly what the user approved.
       if ((await board.status(dir))?.key !== key)
         throw Error("The storyboard changed. Look at it again.")
+      const started = Date.now()
       await board.make(dir, {
         store: voiceStore(),
         signal: controller.signal,
         progress,
       })
+      void note("record", { total: Date.now() - started })
       return await board.status(dir)
     } catch (error) {
       if (controller.signal.aborted) return null
@@ -712,6 +716,11 @@ function register(testing) {
         .catch(() => {})
     }
     return library.list()
+  })
+  // Keeps the damaged file, and goes on with the messages that can be read.
+  handle("recoverConversation", async (id, threadId) => {
+    if (jobs.has(id)) throw Error("Wait for the agent to finish.")
+    return library.recover(id, threadId)
   })
   handle("video", (id) => library.records.get(id)?.video ?? null)
   const resources = require("./resources.cjs")

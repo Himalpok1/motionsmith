@@ -21,47 +21,14 @@ const {
   inspectComposition,
   conversationPath,
 } = require("./projects.cjs")
+const { attachments } = require("./attachments.cjs")
+const { note } = require("./timings.cjs")
 const digest = (value) => createHash("sha256").update(value).digest("hex")
 
+const catalog = "Threads/attachments.json"
 function context(video, resuming) {
   const last = video.messages.at(-1)
-  const files = video.messages.flatMap((m) =>
-    m.assets
-      .filter((a) => !a.scope)
-      .map((a) => ({
-        current: m === last,
-        name: a.name,
-        kind: a.quote
-          ? "quote"
-          : a.range
-            ? "feedback"
-            : a.style
-              ? "style"
-              : a.reference
-                ? "reference"
-                : a.mime === "inode/directory"
-                  ? "folder"
-                  : a.media && !/^(audio|video|image)\//.test(a.mime)
-                    ? "file"
-                    : "footage",
-        mime: a.mime,
-        file: a.linked ?? (a.media ? "assets/" + a.media : undefined),
-        linked: a.linked ? true : undefined,
-        url: a.url,
-        seconds: a.duration,
-        hasAudio: a.hasAudio,
-        width: a.width,
-        height: a.height,
-        note: a.reference || a.range ? a.note : undefined,
-        range: a.range,
-        text: a.quote?.text,
-        from: a.quote?.role,
-        styleId: a.styleId,
-        styleLinks: a.styleLinks,
-        styleInstructions: a.instructions,
-        styleFiles: a.styleFiles,
-      }))
-  )
+  const { files, rest } = attachments(video.messages)
   const history = resuming
     ? ""
     : video.messages
@@ -80,6 +47,8 @@ function context(video, resuming) {
     files.some((a) => a.current && a.kind === "quote") &&
       "The user is replying to passages quoted from this conversation. Each quote’s name marks where it appears in the message, and its text is the full passage.",
     files.length ? "Project assets (data):\n" + JSON.stringify(files) : "",
+    rest.length > 0 &&
+      `Earlier assets, in short (data):\n${JSON.stringify(rest.slice(-60))}\nAll details of every asset in this thread are in ${catalog}. Read it when one of these matters.`,
     last.brief && "Project and format notes:\n" + last.brief,
     Object.hasOwn(steps, last.step ?? "") && steps[last.step],
     last.text,
@@ -287,11 +256,14 @@ function agents(handle, getLibrary, testing) {
         ])
       ) + ".json"
     )
+    const times = { preview: undefined, failed: false }
     const update = (patch) => {
       const { activity } = job.state
+      if (patch.preview) times.preview ??= Date.now() - job.state.started
       Object.assign(job.state, patch)
       const onlyText = Object.keys(patch).every(
-        (key) => key === "text" || (key === "activity" && patch[key] === activity)
+        (key) =>
+          key === "text" || (key === "activity" && patch[key] === activity)
       )
       if (onlyText) broadcastText(id, job.state)
       else broadcast(id, job.state)
@@ -366,6 +338,11 @@ function agents(handle, getLibrary, testing) {
           job.expanded,
           manual
         )
+        const { all, rest } = attachments(sent)
+        if (rest.length) {
+          await mkdir(join(record.dir, "Threads"), { recursive: true })
+          await atomic(join(record.dir, catalog), all)
+        }
         if (job.cancelled) throw Error("Stopped")
         const request = {
           writableRoots,
@@ -598,6 +575,7 @@ function agents(handle, getLibrary, testing) {
       if (continuing)
         start(id, provider, library, record, job, job.state.queued - 1)
     } catch (e) {
+      times.failed = true
       broadcast(id, {
         threadId: thread.id,
         error: e.message,
@@ -607,6 +585,18 @@ function agents(handle, getLibrary, testing) {
         workers: job.state.workers,
       })
     } finally {
+      const steps = job.state.steps ?? []
+      void note("turn", {
+        provider,
+        failed: times.failed,
+        // Milliseconds until something could be seen, and until it was done.
+        firstPreview: times.preview,
+        total: Date.now() - job.state.started,
+        steps: steps.length,
+        reviews: steps.filter((s) =>
+          /review\.cjs/.test(s.label + " " + (s.detail ?? ""))
+        ).length,
+      })
       release()
       if (jobs.get(id) === job) jobs.delete(id)
     }
@@ -654,6 +644,7 @@ function agents(handle, getLibrary, testing) {
         thread.messages.at(-1)?.role === "assistant"
       )
         throw Error("Cannot start this request.")
+      if (thread.damaged) throw Error("Recover this conversation first.")
       start(id, provider, library, record, { mode, model, effort, thread })
     }
   )

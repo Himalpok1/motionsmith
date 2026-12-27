@@ -10,6 +10,7 @@ const { atomic, probe, directory, videoAssets } = require("./projects.cjs")
 const { timeline } = require("./timeline.cjs")
 const { identify, renders, publish, quality } = require("./export-cache.cjs")
 const { complete } = require("./inputs.cjs")
+const { note } = require("./timings.cjs")
 const index = (r) => join(r.dir, "index.html")
 
 async function expectsAudio(record) {
@@ -117,24 +118,23 @@ function render(record, tmp, notify, key, now) {
         )
       else resolve()
     })
-  })
-    .then(async () => {
-      const check = await probe(tmp)
-      if (
-        !check.width ||
-        !check.duration ||
-        Math.abs(check.duration - record.video.duration) > 0.5 ||
-        check.width !== record.video.width ||
-        check.height !== record.video.height
+  }).then(async () => {
+    const check = await probe(tmp)
+    if (
+      !check.width ||
+      !check.duration ||
+      Math.abs(check.duration - record.video.duration) > 0.5 ||
+      check.width !== record.video.width ||
+      check.height !== record.video.height
+    )
+      throw Error(
+        "Export verification failed. Check the cut size and duration."
       )
-        throw Error(
-          "Export verification failed. Check the cut size and duration."
-        )
-      if (!check.hasAudio && (await expectsAudio(record)))
-        throw Error("The export is missing audio. Check your sound tracks.")
-      if (stopped || key !== (await now()))
-        throw Error("The export stopped or the cut changed. Export again.")
-    })
+    if (!check.hasAudio && (await expectsAudio(record)))
+      throw Error("The export is missing audio. Check your sound tracks.")
+    if (stopped || key !== (await now()))
+      throw Error("The export stopped or the cut changed. Export again.")
+  })
   return {
     done,
     stop() {
@@ -342,8 +342,13 @@ function edits(handle, getLibrary, jobs, testing) {
                 cancel()
               },
             }
+            const started = Date.now()
             await work.done
             if (job.cancelled) return
+            void note("render", {
+              total: Date.now() - started,
+              seconds: record.video.duration,
+            })
             file = await store.keep(key, tmp)
           } finally {
             await fs.rm(tmp, { force: true })

@@ -124,6 +124,8 @@ contextBridge.exposeInMainWorld("chop", {
     ),
   exportVideo: (id) => ipcRenderer.invoke("chop:export", id),
   tools: () => ipcRenderer.invoke("chop:tools"),
+  recoverConversation: (id, threadId) =>
+    call("recoverConversation", id, threadId),
   video: (id) => ipcRenderer.invoke("chop:video", id),
   poster: (id, revision) => ipcRenderer.invoke("chop:poster", id, revision),
   openTerminal: () => ipcRenderer.invoke("chop:openTerminal"),

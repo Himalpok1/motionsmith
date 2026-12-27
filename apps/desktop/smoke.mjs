@@ -643,7 +643,7 @@ try {
   // A format fills in the start of the message. One is chosen at a time.
   const formats = p.getByRole("group", { name: "Ways to start" })
   const format = (name) => formats.getByRole("button", { name })
-  const plan = p.getByRole("button", { name: "Storyboard first" })
+  const plan = p.getByRole("button", { name: "Draft storyboard" })
   // Ten formats, each with a picture, and the ways to an example or to more.
   await expect(formats.locator(".style-tile img")).toHaveCount(10)
   await expect(formats.getByRole("button")).toHaveCount(12)
@@ -990,7 +990,9 @@ try {
     .toBe("dark")
   await size(1340, 860)
   await expect(p.locator(".send")).toBeDisabled()
-  await p.locator(".style-button:not(.storyboard-toggle, .asset-button)").click()
+  await p
+    .locator(".style-button:not(.storyboard-toggle, .asset-button)")
+    .click()
   await key("Escape")
   await expect(entry).toHaveText("")
   await type("Before  after")

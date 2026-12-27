@@ -18,7 +18,7 @@ import { AssetPicker } from "./AssetPicker"
 import { AssetArtFor } from "./AssetArt"
 import { ManageAssets, mentionOf } from "./assets"
 import { StyleStage, StyleTile } from "./StyleTile"
-import { stylesFor, token } from "./style-kinds"
+import { styleKey, stylesFor, token } from "./style-kinds"
 import { Artwork } from "./Shortcuts"
 import { StylePreview } from "./StylePreview"
 import { ComposerChevron, Icon } from "./Icon"
@@ -36,6 +36,7 @@ import {
   ArrowUp02Icon,
   HashtagIcon,
   ClapperboardIcon,
+  Film01Icon,
   Cancel01Icon,
   Link01Icon,
   MusicNote01Icon,
@@ -61,6 +62,8 @@ import {
 import { showQuote } from "./ChatSelection"
 import { WebLink } from "./WebLink"
 import { webLinks } from "./links"
+import { choosePlan, chosenPlan, suggestsPlan } from "./plans"
+import { usedStyle } from "./favourites"
 import { saveDraft, drafts, restored as savedDrafts } from "./drafts"
 import type { InputMode, Provider } from "./library"
 import "prosemirror-view/style/prosemirror.css"
@@ -703,12 +706,6 @@ function StyleHover({ token, asset }: { token: HTMLElement; asset: Asset }) {
   )
 }
 
-// Drafts that ask for a storyboard first. Leaving the page keeps the choice.
-const planned = new Set<string>()
-// Drafts with a format that starts with a storyboard. It turns the storyboard
-// on once, and the choice is the user's after that.
-const suggested = new Set<string>()
-
 export function Composer({
   send,
   known = [],
@@ -871,15 +868,25 @@ export function Composer({
   const mode = responding ? preference : undefined
   const action =
     mode === "steer" ? "Steer" : mode === "queue" ? "Queue" : "Send"
-  const [planning, plan] = useState(() => planned.has(draftId))
+  // Nothing chosen means the app suggests. A choice stays with the draft.
+  const [choice, choose] = useState(() => chosenPlan(draftId))
   const [picker, setPicker] = useState<{ query: string }>()
   const [pickingAsset, pickAsset] = useState(false)
   const manageAssets = useContext(ManageAssets)
+  // A long reply about a video that is already being made is not a new plan.
+  const wanted = assets.some((a) => formatOf(a)?.storyboard)
+  const planning =
+    choice ??
+    (wanted ||
+      (!compact &&
+        suggestsPlan(
+          text,
+          assets.some((a) => !a.reference && isMedia(a))
+        )))
   const planFirst = !!storyboard && planning
-  function togglePlan() {
-    if (planning) planned.delete(draftId)
-    else planned.add(draftId)
-    plan(!planning)
+  function setPlan(next: boolean) {
+    choosePlan(draftId, next)
+    choose(next)
     editor.current?.view.focus()
   }
   const formats = compact ? [] : samples.filter((s) => s.format)
@@ -904,8 +911,8 @@ export function Composer({
       mode && alternate ? (mode === "steer" ? "queue" : "steer") : mode
     )
     if (sent) {
-      planned.delete(draftId)
-      plan(false)
+      choosePlan(draftId)
+      choose(undefined)
     }
     return sent
   })
@@ -934,6 +941,9 @@ export function Composer({
     editor.current?.view.focus()
   }
   const initialDraft = useRef(restored)
+  const written = useRef(false)
+  const chosenFormat = useRef<string>(undefined)
+  const ready = useRef(false)
   useLayoutEffect(() => {
     const prompt = createPrompt(
       host.current!,
@@ -944,12 +954,22 @@ export function Composer({
         change: (message) => {
           update(message)
           if (message.assets.some(isAttachment)) setShowTargets(false)
-          const wanted = message.assets.some((a) => formatOf(a)?.storyboard)
-          if (wanted === suggested.has(draftId)) return
-          for (const drafts of [planned, suggested])
-            if (wanted) drafts.add(draftId)
-            else drafts.delete(draftId)
-          plan(wanted)
+          // An empty draft starts over, also with this choice.
+          if (!message.text && !message.assets.length && written.current) {
+            choosePlan(draftId)
+            choose(undefined)
+          }
+          written.current = !!message.text || message.assets.length > 0
+          const format = message.assets.map(formatOf).find((s) => !!s)?.name
+          if (format === chosenFormat.current) return
+          // A new format brings its own way to start.
+          if (chosenFormat.current !== undefined || format) {
+            if (ready.current) {
+              choosePlan(draftId)
+              choose(undefined)
+            }
+          }
+          chosenFormat.current = format
         },
         suggest,
         activate,
@@ -966,6 +986,8 @@ export function Composer({
       initialDraft.current
     )
     editor.current = prompt
+    // From here on a change is the user's, not the draft being opened.
+    ready.current = true
     // A successful drop can replace its own target (e.g. the empty tile hint).
     // Route it only once, based on the original event path.
     function drop(e: DragEvent) {
@@ -1338,17 +1360,28 @@ export function Composer({
             <span>Asset</span>
           </button>
           {storyboard && (
-            <button
-              className="style-button storyboard-toggle"
-              title="Write a script and scenes for you to approve before making the video"
-              aria-label="Storyboard first"
-              data-command="Storyboard first"
-              aria-pressed={planning}
-              onClick={togglePlan}
-            >
-              <Icon icon={ClapperboardIcon} size={16} />
-              <span>Storyboard</span>
-            </button>
+            <div className="start-with" role="group" aria-label="Start with">
+              <button
+                title="Write a script and scenes for you to approve before making the video"
+                aria-label="Draft storyboard"
+                data-command="Draft storyboard first"
+                aria-pressed={planning}
+                onClick={() => setPlan(true)}
+              >
+                <Icon icon={ClapperboardIcon} size={16} />
+                <span>Draft storyboard</span>
+              </button>
+              <button
+                title="Make the video right away"
+                aria-label="Make cut"
+                data-command="Make cut right away"
+                aria-pressed={!planning}
+                onClick={() => setPlan(false)}
+              >
+                <Icon icon={Film01Icon} size={16} />
+                <span>Make cut</span>
+              </button>
+            </div>
           )}
           <div className={"send-group" + (mode ? " choosing" : "")}>
             {mode && (
@@ -1453,7 +1486,10 @@ export function Composer({
                 aria-pressed={format?.name === s.name}
                 title={s.summary + (s.needs ? ".\nNeeds: " + s.needs : "")}
                 data-command={"Start a " + s.displayName}
-                onClick={() => editor.current!.format(token(s))}
+                onClick={() => {
+                  usedStyle(styleKey(s))
+                  editor.current!.format(token(s))
+                }}
               />
             ))}
           </div>

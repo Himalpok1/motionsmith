@@ -64,11 +64,14 @@ try {
   await p.locator("aside").getByText("Orbit · Sample").first().click()
   const find = () =>
     p.frames().find((f) => /^chop:.*\/index\.html/.test(f.url()))
-  await expect.poll(() => Boolean(find())).toBe(true)
+  // An edit or a reload swaps the frame, and an old one can go away while it is
+  // being asked. Ask the frame that is there now, and again if it went.
+  const inCut = (ask, arg) =>
+    Promise.resolve(find()?.evaluate(ask, arg)).catch(() => undefined)
+  await expect.poll(() => inCut(() => document.readyState)).toBe("complete")
   const cut = find()
-  await cut.waitForLoadState("load")
   const broken = () =>
-    cut.evaluate(() => ({
+    inCut(() => ({
       images: [...document.images]
         .filter((i) => !i.complete || !i.naturalWidth)
         .map((i) => i.src),
@@ -122,7 +125,7 @@ try {
     await expect.poll(() => Boolean(find())).toBe(true)
     await expect
       .poll(() =>
-        find().evaluate(() => ({
+        inCut(() => ({
           drawn: [...document.querySelectorAll("[data-effect]")].every(
             (el) => el.shadowRoot?.childElementCount > 1
           ),
@@ -136,9 +139,7 @@ try {
     await p.mouse.click(box.x + box.width * 0.12, box.y + box.height / 2)
     await expect
       .poll(() =>
-        find().evaluate(
-          () => document.querySelector("video").style.transform !== ""
-        )
+        inCut(() => document.querySelector("video").style.transform !== "")
       )
       .toBe(true)
     if (process.env.CHOP_SHOTS)
@@ -156,8 +157,8 @@ try {
     await p.reload()
     await p.locator("aside").getByText("Orbit · Sample").first().click()
     await expect.poll(() => Boolean(find())).toBe(true)
-    const drawn = () =>
-      find().evaluate(() =>
+    const drawn = async () =>
+      (await inCut(() =>
         [...document.querySelectorAll("[data-shot]")].map((el) =>
           [...(el.shadowRoot?.querySelectorAll("div") ?? [])]
             .filter((part) => !part.childElementCount)
@@ -165,7 +166,7 @@ try {
             .join(" ")
             .trim()
         )
-      )
+      )) ?? []
     await expect.poll(async () => (await drawn()).length).toBe(2)
     const bar = await p.getByRole("slider").first().boundingBox()
     await p.mouse.click(bar.x + bar.width * 0.4, bar.y + bar.height / 2)

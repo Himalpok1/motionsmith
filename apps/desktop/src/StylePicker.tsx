@@ -1,6 +1,10 @@
 import { useEffectEvent, useId, useLayoutEffect, useRef, useState } from "react"
 import { createPortal } from "react-dom"
-import { Cancel01Icon, Search01Icon } from "@hugeicons/core-free-icons"
+import {
+  Cancel01Icon,
+  FavouriteIcon,
+  Search01Icon,
+} from "@hugeicons/core-free-icons"
 import { Icon } from "./Icon"
 import type { Style } from "./prompt"
 import {
@@ -16,6 +20,7 @@ import {
 } from "./style-kinds"
 import { StyleFacts, StyleStage, StyleTile } from "./StyleTile"
 import { neighbour } from "./tiles"
+import { useFavourites, usedStyle } from "./favourites"
 
 // Reopening the picker continues where the last choice was made.
 let lastKind: Kind = "looks"
@@ -67,6 +72,17 @@ export function StylePicker({
   const searching = !!query.trim()
   const shelf = styles.filter((s) => kindOf(s) === kind)
   const groups = groupsOf(shelf)
+  // A long catalog starts with what someone knows. Each style is shown once.
+  const { favourites, recents, toggle } = useFavourites()
+  const known = (keys: string[], most: number, skip: Style[] = []) =>
+    group
+      ? []
+      : keys
+          .flatMap((key) => shelf.find((s) => styleKey(s) === key) ?? [])
+          .filter((s) => !skip.includes(s))
+          .slice(0, most)
+  const liked = known(favourites, 12)
+  const recent = known(recents, 4, liked)
   const results = searching
     ? tabs
         .map((t) => ({
@@ -76,7 +92,18 @@ export function StylePicker({
             .sort(byName(query)),
         }))
         .filter((section) => section.items.length)
-    : sections(shelf.filter((s) => !group || s.group === group))
+    : [
+        { group: "Favourites", items: liked },
+        { group: "Recent", items: recent },
+        ...sections(
+          shelf.filter(
+            (s) =>
+              (!group || s.group === group) &&
+              !liked.includes(s) &&
+              !recent.includes(s)
+          )
+        ),
+      ].filter((section) => section.items.length)
   const shown = results.flatMap((section) => section.items)
   const index = Math.max(
     0,
@@ -98,7 +125,12 @@ export function StylePicker({
     close()
     action?.()
   }
-  const pick = (style = active) => style && finish(() => onPick(style))
+  const pick = (style = active) =>
+    style &&
+    finish(() => {
+      usedStyle(styleKey(style))
+      onPick(style)
+    })
   const cancel = useEffectEvent(() => finish())
   useLayoutEffect(() => {
     const element = dialog.current!
@@ -297,6 +329,20 @@ export function StylePicker({
               )}
             </div>
             <div className="picker-actions">
+              <button
+                type="button"
+                className="pill favourite"
+                aria-label="Favourite"
+                aria-pressed={favourites.includes(styleKey(active))}
+                title="Keep this at the top of the list"
+                onClick={() => {
+                  // It moves to the top. Stay on it.
+                  select(styleKey(active))
+                  toggle(styleKey(active))
+                }}
+              >
+                <Icon icon={FavouriteIcon} size={15} />
+              </button>
               {active.example && onExample && (
                 <button
                   type="button"

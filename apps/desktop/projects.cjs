@@ -188,38 +188,56 @@ function savedAssets(value) {
     .filter((a) => uuid.test(a?.id) && typeof a.name === "string")
     .map(({ id, name }) => ({ id, name }))
 }
+// Reads what can be read. A damaged line is reported by its number, and the
+// file is left as it is.
 async function readConversation(path) {
   if (!(await fs.lstat(path)).isFile()) throw Error("Invalid conversation")
-  const messages = (await fs.readFile(path, "utf8"))
-    .trim()
-    .split("\n")
-    .filter(Boolean)
-    .map((line) => JSON.parse(line))
-  if (!messages.length) throw Error("Missing conversation")
-  for (const m of messages) {
-    if (typeof m.text !== "string" || !Array.isArray(m.assets))
-      throw Error("Invalid message")
-    if (m.workers != null) m.workers = workers(m.workers)
-    if (m.targets != null) m.targets = targets(m.targets)
-    if (m.saved != null) m.saved = savedAssets(m.saved)
-    for (const a of m.assets) {
-      delete a.file
-      delete a.folder
-      delete a.src
-      if (typeof a.origin !== "string") delete a.origin
-      if (typeof a.linked !== "string" || !isAbsolute(a.linked)) delete a.linked
-      if (typeof a.sourceVideo !== "string") delete a.sourceVideo
-      if (
-        typeof a.name !== "string" ||
-        typeof a.id !== "string" ||
-        (a.scope && !validScope(a.scope)) ||
-        (a.quote && typeof a.quote.text !== "string") ||
-        (a.media && (!mediaName.test(a.media) || typeof a.mime !== "string"))
-      )
-        throw Error("Invalid asset")
+  const lines = (await fs.readFile(path, "utf8")).split("\n")
+  const messages = []
+  let damaged
+  for (const [index, line] of lines.entries()) {
+    if (!line.trim()) continue
+    try {
+      messages.push(readMessage(line))
+    } catch {
+      damaged ??= { line: index + 1, count: 0 }
+      damaged.count++
     }
   }
-  return messages
+  if (!messages.length) {
+    damaged ??= { line: 1, count: 0 }
+    messages.push({
+      role: "assistant",
+      text: "The messages of this conversation can’t be read.",
+      assets: [],
+    })
+  }
+  return { messages, damaged }
+}
+function readMessage(line) {
+  const m = JSON.parse(line)
+  if (typeof m.text !== "string" || !Array.isArray(m.assets))
+    throw Error("Invalid message")
+  if (m.workers != null) m.workers = workers(m.workers)
+  if (m.targets != null) m.targets = targets(m.targets)
+  if (m.saved != null) m.saved = savedAssets(m.saved)
+  for (const a of m.assets) {
+    delete a.file
+    delete a.folder
+    delete a.src
+    if (typeof a.origin !== "string") delete a.origin
+    if (typeof a.linked !== "string" || !isAbsolute(a.linked)) delete a.linked
+    if (typeof a.sourceVideo !== "string") delete a.sourceVideo
+    if (
+      typeof a.name !== "string" ||
+      typeof a.id !== "string" ||
+      (a.scope && !validScope(a.scope)) ||
+      (a.quote && typeof a.quote.text !== "string") ||
+      (a.media && (!mediaName.test(a.media) || typeof a.mime !== "string"))
+    )
+      throw Error("Invalid asset")
+  }
+  return m
 }
 async function readThreads(dir, video, warnings) {
   const folder = join(dir, "Threads")
@@ -256,12 +274,14 @@ async function readThreads(dir, video, warnings) {
   for (const [id, saved] of meta) {
     const path = conversationPath(dir, video.id, id)
     try {
-      const messages = await readConversation(path)
+      const { messages, damaged } = await readConversation(path)
+      if (damaged) warnings.push(path)
       const time = saved?.time ?? (await fs.lstat(path)).mtimeMs
       threads.push({
         id,
         time,
         messages,
+        damaged,
         threadTitle:
           typeof saved?.threadTitle === "string"
             ? saved.threadTitle
@@ -376,7 +396,10 @@ class Projects {
             )
               throw Error("Invalid video")
             if (typeof v.threadTitle !== "string") delete v.threadTitle
-            const messages = await readConversation(conversationPath(dir, v.id))
+            const { messages, damaged } = await readConversation(
+              conversationPath(dir, v.id)
+            )
+            if (damaged) this.warnings.push(conversationPath(dir, v.id))
             const threads = await readThreads(dir, v, this.warnings)
             const preview = await inspectComposition(
               { dir, video: v },
@@ -384,7 +407,7 @@ class Projects {
               true
             ).catch(() => null)
             if (preview) Object.assign(v, preview)
-            const video = { ...v, project: name, messages, threads }
+            const video = { ...v, project: name, messages, damaged, threads }
             this.remember(name, videoAssets(video))
             this.records.set(v.id, { dir, video })
           } catch {
@@ -749,6 +772,28 @@ class Projects {
   }
   // Only new messages enter this path, both on a fresh turn and while steering.
   // Never re-import the files or style snapshots in earlier messages.
+  // The file with the damaged line is kept, unchanged, beside the threads.
+  async recover(id, threadId = id) {
+    const record = this.records.get(id)
+    const thread =
+      threadId === id
+        ? record?.video
+        : record?.video.threads?.find((t) => t.id === threadId)
+    if (!thread?.damaged) throw Error("This conversation is fine.")
+    const path = conversationPath(record.dir, id, threadId)
+    await directory(join(record.dir, "Threads"))
+    await fs.copyFile(
+      path,
+      join(record.dir, "Threads", `damaged-${Date.now()}-${threadId}.txt`),
+      constants.COPYFILE_EXCL
+    )
+    await atomic(
+      path,
+      thread.messages.map((m) => JSON.stringify(m)).join("\n") + "\n"
+    )
+    delete thread.damaged
+    return record.video
+  }
   async prepareMessages(input, sources, dir, projectDir) {
     const { id, project } = input
     const current = this.records.get(id)
@@ -930,6 +975,11 @@ class Projects {
       })
     )
       throw Error("Conversation changed. Reopen the video.")
+    if (
+      (primary ? previous : threads[position])?.damaged &&
+      selected.messages.length > history.length
+    )
+      throw Error("Recover this conversation first.")
     if (previous?.project && previous.project !== project)
       await this.storePool(previous.project, [])
     const projectDir = await this.ensureProject(project)
@@ -1024,6 +1074,7 @@ class Projects {
         ...meta,
         project,
         messages,
+        damaged: previous?.damaged,
         threads,
         revision: generated ? undefined : previous?.revision,
       }
