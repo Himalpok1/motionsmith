@@ -284,7 +284,7 @@ export function StyleIdeas({
               }
               title={
                 inline
-                  ? "Hide in chat · Still available in Styles"
+                  ? "Hide in chat · Still available in Suggestions"
                   : "Dismiss suggestion"
               }
               onClick={() =>
@@ -324,7 +324,7 @@ export function StyleIdeas({
             ) : (
               <Icon icon={PaintbrushIcon} size={15} />
             )}
-            <span>Styles</span>
+            <span>Suggestions</span>
             {items.length > 0 && <b>{items.length}</b>}
           </button>
         </div>

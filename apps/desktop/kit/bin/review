@@ -1,0 +1,8 @@
+#!/bin/sh
+# Checks a video and takes pictures of it in one go. Run `review` in its folder.
+app="$(cd "$(dirname "$0")/../.." && pwd)"
+if [ -n "$MOTIONSMITH_NODE" ]; then
+  export ELECTRON_RUN_AS_NODE=1
+  exec "$MOTIONSMITH_NODE" "$app/review.cjs" "$@"
+fi
+exec node "$app/review.cjs" "$@"

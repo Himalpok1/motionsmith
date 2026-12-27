@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- **Tables in replies look like tables.** They used to show as lines of text with `|` marks. A wide one scrolls sideways.
+- **“Watch cut” no longer covers “Saved to Assets”** under a reply.
+- **Quicker checks by agents.** One `review` step checks a video and takes its pictures together, in about half the time. A check that couldn't run no longer reads as “No errors”.
+- **No unasked MP4s.** Agents leave exporting to the Export button unless you ask for a file.
+- **Exporting an unchanged video is instant.** The last file is used again, unless anything in the video changed.
+- **Smoother long chats.** Earlier replies no longer redraw while a new one is being written.
+- **Clearer names.** The button above a chat is now **Suggestions**, examples are always **Try an example**, and the number for footage is **Number card**.
 - **Assets.** A new section beside Library and Styles keeps characters, objects, backgrounds and icons, each made for one style. Describe one and your agent draws it, or add your own pictures. Put it in a video with the new button in the message box or by typing `@`. Agents check your assets before they draw something new, and save what they made well and can use again.
 - **Looks move the way they should.** A blueprint now draws itself and Bauhaus shapes turn on their grid. Before, agents often took only a look's colours. Every look has short rules for its movement and working code, which agents get with one command before they build. Shots can take a look's colours and font too.
 - **A better big number.** The shot has a line above the number, larger words below in the video's own font, and a count that can start from any number, such as 40 to 4,250.

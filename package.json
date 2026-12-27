@@ -5,7 +5,7 @@
   "private": true,
   "scripts": {
     "build": "turbo build",
-    "test:unit": "node --test apps/desktop/projects.test.mjs apps/desktop/providers.test.mjs apps/desktop/release.test.mjs apps/desktop/api.test.mjs apps/desktop/formats.test.mjs apps/desktop/speech.test.mjs apps/desktop/style-assets.test.mjs",
+    "test:unit": "node --test apps/desktop/projects.test.mjs apps/desktop/providers.test.mjs apps/desktop/release.test.mjs apps/desktop/api.test.mjs apps/desktop/formats.test.mjs apps/desktop/speech.test.mjs apps/desktop/style-assets.test.mjs apps/desktop/quick.test.mjs",
     "test:desktop": "if [ -z \"$CHOP_APP\" ]; then bun run --cwd apps/desktop build; fi && bun run test:unit && node apps/desktop/startup-smoke.mjs && node apps/desktop/onboarding-smoke.mjs && node apps/desktop/attachment-smoke.mjs && node apps/desktop/audio-smoke.mjs && node apps/desktop/storage-smoke.mjs && node apps/desktop/clip-tools-smoke.mjs && node apps/desktop/preview-smoke.mjs && node apps/desktop/storyboard-smoke.mjs && node apps/desktop/assets-smoke.mjs && node apps/desktop/api-smoke.mjs && node apps/desktop/smoke.mjs",
     "dev": "bun run --cwd apps/desktop dev",
     "lint": "turbo lint",

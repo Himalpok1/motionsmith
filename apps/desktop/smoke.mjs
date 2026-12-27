@@ -938,7 +938,7 @@ try {
   // An example fills an empty message with a look and something to make.
   await stylesButton.click()
   await p.keyboard.type("paper cut")
-  await stylePicker.getByRole("button", { name: "Try this example" }).click()
+  await stylePicker.getByRole("button", { name: "Try an example" }).click()
   await expect(entry).toContainText("#PaperCut Tell the water cycle")
   await clear()
   await chooseStyle("warmfilm", "WarmFilm")

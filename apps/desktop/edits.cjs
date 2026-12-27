@@ -7,6 +7,7 @@ const { randomUUID } = require("node:crypto")
 const { hash, freeze } = require("./history.cjs")
 const { atomic, probe, directory, videoAssets } = require("./projects.cjs")
 const { timeline } = require("./timeline.cjs")
+const { contents, reuse, quality } = require("./export-cache.cjs")
 const index = (r) => join(r.dir, "index.html")
 
 async function fingerprint(record) {
@@ -66,7 +67,7 @@ function render(record, destination, notify, key) {
       "--workers",
       workers(),
       "--quality",
-      "standard",
+      quality,
     ],
     { env, detached: true, stdio: ["ignore", "pipe", "pipe"] }
   )
@@ -302,10 +303,19 @@ function edits(handle, getLibrary, jobs, testing) {
         if (key !== (await fingerprint(record)))
           throw Error("The cut changed. Export again.")
         if (job.cancelled) throw Error("Export cancelled")
-        job.process = render(record, destination, notify, key)
-        await job.process.done
+        const made = await contents(record.dir, app.getVersion())
+        const last = await fs
+          .readFile(file, "utf8")
+          .then(JSON.parse)
+          .catch(() => null)
+        if (!(await reuse(last, key, made, destination))) {
+          job.process = render(record, destination, notify, key)
+          await job.process.done
+        }
         await atomic(file, {
           key,
+          // A change during the render means this file may show the old cut.
+          made: made === (await contents(record.dir, app.getVersion())) ? made : undefined,
           path: destination,
           modified: (await fs.stat(destination)).mtimeMs,
         })

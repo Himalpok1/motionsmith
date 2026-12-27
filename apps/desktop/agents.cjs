@@ -93,7 +93,20 @@ function agents(handle, getLibrary, testing) {
   // them. Quitting Motionsmith clears it.
   const allowed = new Map()
   const sessions = join(app.getPath("userData"), "agent-sessions")
+  // Replies arrive a few letters at a time, and each state holds all of the
+  // text so far. Sending them in small groups is as smooth to read.
+  const late = new Map()
+  function broadcastText(id, state) {
+    if (!late.has(id))
+      late.set(
+        id,
+        setTimeout(() => broadcast(id, state), 40)
+      )
+  }
   function broadcast(id, state) {
+    // This state is newer than any that waits.
+    clearTimeout(late.get(id))
+    late.delete(id)
     for (const w of BrowserWindow.getAllWindows())
       if (!w.isDestroyed()) w.webContents.send("chop:progress", id, state)
   }
@@ -275,8 +288,13 @@ function agents(handle, getLibrary, testing) {
       ) + ".json"
     )
     const update = (patch) => {
+      const { activity } = job.state
       Object.assign(job.state, patch)
-      broadcast(id, job.state)
+      const onlyText = Object.keys(patch).every(
+        (key) => key === "text" || (key === "activity" && patch[key] === activity)
+      )
+      if (onlyText) broadcastText(id, job.state)
+      else broadcast(id, job.state)
     }
     try {
       const scope = resolveScope(library, record, sent.at(-1))

@@ -80,7 +80,7 @@ export function StyleDetail({
             )}
             {onExample && (
               <button className="pill" onClick={onExample}>
-                Try this example
+                Try an example
               </button>
             )}
             {onCopy && (

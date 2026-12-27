@@ -59,7 +59,7 @@ export function StyleOverview({
               )}
               {onExample && featured.example && (
                 <button className="pill" onClick={() => onExample(featured)}>
-                  Try its example
+                  Try an example
                 </button>
               )}
             </div>

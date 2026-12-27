@@ -1,6 +1,6 @@
 import { setTheme } from "./theme-smoke.mjs"
 import { _electron as electron, expect } from "@playwright/test"
-import { mkdtempSync, rmSync, readFileSync } from "node:fs"
+import { mkdtempSync, rmSync, readFileSync, statSync } from "node:fs"
 import { join } from "node:path"
 import { tmpdir } from "node:os"
 
@@ -167,6 +167,21 @@ try {
       timeout: 180000,
     })
     await shot("exported")
+    // Nothing changed, so the same file is used instead of drawing it again.
+    const file = join(profile, "export.mp4")
+    const before = statSync(file).mtimeMs
+    await p.evaluate(() => {
+      window.exports = []
+      window.chop.progress((id, state) => window.exports.push(state))
+    })
+    await click("Export")
+    await expect
+      .poll(() => p.evaluate(() => window.exports.some((s) => s.exported)))
+      .toBe(true)
+    expect(statSync(file).mtimeMs).toBe(before)
+    expect(
+      await p.evaluate(() => window.exports.some((s) => s.percent > 0))
+    ).toBe(false)
   }
   console.log(
     "Passed sample, tasks, waveforms, clip adjustments, typography, SRT, multi-selection and restoration"

@@ -1062,24 +1062,27 @@ function Workspace({
               .includes(filter.trim().replace(/^#/, "").toLowerCase())
         )
       : []
-  const matches = videos.filter(
-    (v) =>
-      archived.includes(v.id) === isArchive &&
-      (isArchive || !!project || !hiddenProjects.has(v.project)) &&
-      (!project || v.project === project) &&
-      [
-        v.title,
-        v.project,
-        ...threads(v).map((t) => t.threadTitle),
-        ...allMessages(v).flatMap((m) => [
-          m.text,
-          ...m.assets.flatMap((a) => [a.name, a.note]),
-        ]),
-      ]
-        .join(" ")
-        .toLowerCase()
-        .includes(filter.trim().toLowerCase())
-  )
+  // Reads every message, so only for the page that shows the result.
+  const matches = !inLibrary
+    ? []
+    : videos.filter(
+        (v) =>
+          archived.includes(v.id) === isArchive &&
+          (isArchive || !!project || !hiddenProjects.has(v.project)) &&
+          (!project || v.project === project) &&
+          [
+            v.title,
+            v.project,
+            ...threads(v).map((t) => t.threadTitle),
+            ...allMessages(v).flatMap((m) => [
+              m.text,
+              ...m.assets.flatMap((a) => [a.name, a.note]),
+            ]),
+          ]
+            .join(" ")
+            .toLowerCase()
+            .includes(filter.trim().toLowerCase())
+      )
   const projects = [
     ...new Set([
       ...videos.map((v) => v.project).filter(Boolean),
@@ -1364,6 +1367,15 @@ function Workspace({
   const allAssets = video ? allMessages(video).flatMap((m) => m.assets) : []
   const chatAssets = new Map(allAssets.map((a) => [a.id, a]))
   const refs = conversation.flatMap((m) => m.assets).filter((a) => a.reference)
+  // One callback for good, so finished replies don't redraw with the page.
+  const latestManage = useRef(manage)
+  useEffect(() => {
+    latestManage.current = manage
+  })
+  const saveReply = useCallback(
+    (detail: string) => latestManage.current({ detail }),
+    []
+  )
   const videoFiles = [
     ...new Map(
       allAssets.filter((a) => a.media && !a.reference).map((a) => [a.media, a])
@@ -3127,7 +3139,7 @@ function Workspace({
                               usage={
                                 j === conversation.length - 1 ? m : undefined
                               }
-                              saveStyle={() => manage({ detail: m.text })}
+                              saveStyle={saveReply}
                             />
                             {m.saved && <SavedAssets saved={m.saved} />}
                             {m.targets?.some((id) => id !== page) && (

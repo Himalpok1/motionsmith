@@ -304,7 +304,7 @@ export function StylePicker({
                   title="Fill your message with this look and something to make"
                   onClick={() => finish(() => onExample(active))}
                 >
-                  Try this example
+                  Try an example
                 </button>
               )}
               <button

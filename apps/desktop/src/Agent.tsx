@@ -1,4 +1,4 @@
-import { useState, useEffect, type ReactNode } from "react"
+import { memo, useState, useEffect, type ReactNode } from "react"
 import { Icon } from "./Icon"
 import { AgentControls } from "./AgentControls"
 import {
@@ -12,6 +12,7 @@ import {
 import "./activity.css"
 import Markdown from "react-markdown"
 import { WebLink } from "./WebLink"
+import { remarkTables } from "./tables"
 import { modelName } from "./modelChoices"
 import type { MenuItem, PlanLimit, Progress, Provider } from "./library"
 import { names, providers } from "./providers"
@@ -242,7 +243,10 @@ function Usage({
     </div>
   )
 }
-export function Reply({
+const tables = [remarkTables]
+// Memoised, because an open chat redraws many times a second while the agent
+// writes, and each finished reply has Markdown to read again.
+export const Reply = memo(function Reply({
   usage,
   saveStyle,
   resolvedModel,
@@ -252,7 +256,7 @@ export function Reply({
   provider,
 }: {
   usage?: Pick<Progress, "tokens" | "contextSize" | "limits">
-  saveStyle?: () => void
+  saveStyle?: (text: string) => void
   resolvedModel?: string
   workers?: Progress["workers"]
   text: string
@@ -286,7 +290,7 @@ export function Reply({
           </button>
         )}
         {saveStyle && (
-          <button className="copy-reply" onClick={saveStyle}>
+          <button className="copy-reply" onClick={() => saveStyle(text)}>
             Save as style
           </button>
         )}
@@ -294,7 +298,19 @@ export function Reply({
       <Subagents workers={workers} />
       <Markdown
         skipHtml
+        remarkPlugins={tables}
         components={{
+          table: ({ children }) => (
+            // Focusable, so the arrow keys can scroll a wide table.
+            <div
+              className="reply-table"
+              role="region"
+              aria-label="Table"
+              tabIndex={0}
+            >
+              <table>{children}</table>
+            </div>
+          ),
           img: ({ alt }) => <span>{alt}</span>,
           a: ({ children, href }) =>
             id && href && /^(?:\.\/)?[^./:?#][^:?#]*$/.test(href) ? (
@@ -327,7 +343,7 @@ export function Reply({
       {usage && <Usage data={usage} />}
     </article>
   )
-}
+})
 function Subagents({
   workers,
   live = false,

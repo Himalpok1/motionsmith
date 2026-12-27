@@ -17,6 +17,8 @@ const {
   sep,
 } = require("node:path")
 
+const { report, summarizeCheck } = require("./review.cjs")
+
 const maxSteps = 120
 const maxOutput = 24000
 const imageTypes = {
@@ -28,7 +30,7 @@ const imageTypes = {
 const hyperframes = () =>
   join(__dirname, "node_modules/hyperframes/bin/hyperframes.mjs")
 
-const toolGuide = `You work through the tools provided. Paths may be relative to the default video. Read index.html before changing it, prefer edit_file for small changes, and write large files in parts if needed. After changing a composition, call check_composition and fix every error, then call look_at_frames without times to see the whole video, look closely at the moments that matter, and fix what looks wrong before you finish. Never claim to have checked something you did not check. If a tool returns an error, read it and change your approach instead of repeating the same call. When the work is done, reply with a short plain summary.`
+const toolGuide = `You work through the tools provided. Paths may be relative to the default video. Read index.html before changing it, prefer edit_file for small changes, and write large files in parts if needed. After changing a composition, call review_video, with the times of the moments that matter. It checks for errors and shows the whole video at once. Fix every error and what looks wrong before you finish. Use check_composition or look_at_frames alone only for one small question. Never claim to have checked something you did not check. If a tool returns an error, read it and change your approach instead of repeating the same call. When the work is done, reply with a short plain summary.`
 
 const text = (description) => ({ type: "string", description })
 const object = (properties, required = Object.keys(properties)) => ({
@@ -111,6 +113,24 @@ const definitions = {
     input: object({
       video: text("Video folder. Use . for the default video."),
     }),
+    label: ["Bash", () => ({ command: "hyperframes check" })],
+  },
+  review_video: {
+    description:
+      "Check index.html for errors and look at the whole video as evenly spaced frames, in one step. Give times to also look closely at moments, in the middle of movements as well as at finished states.",
+    input: object(
+      {
+        video: text("Video folder. Use . for the default video."),
+        times: {
+          type: "array",
+          description: "Seconds to look at closely.",
+          items: { type: "number", minimum: 0 },
+          minItems: 1,
+          maxItems: 9,
+        },
+      },
+      ["video"]
+    ),
     label: ["Bash", () => ({ command: "hyperframes check" })],
   },
   look_at_frames: {
@@ -523,46 +543,6 @@ function runHyperframes(args, options) {
     env,
   })
 }
-// The CLI prints progress before its JSON report.
-function report(stdout) {
-  const start = stdout.search(/^\{\s*$/m)
-  if (start < 0) return null
-  try {
-    return JSON.parse(stdout.slice(start))
-  } catch {
-    return null
-  }
-}
-
-// Advice for a different editor that splits scenes into separate files. This
-// app keeps the whole cut in index.html.
-const ignored = new Set(["nested_structure_needs_subcomposition"])
-
-function summarizeCheck(data) {
-  const lines = []
-  let errors = 0
-  for (const [area, result] of Object.entries(data)) {
-    for (const finding of result?.findings ?? []) {
-      // Notes such as "no sound" are the user's choice, not a fault.
-      if (finding.severity === "info" || ignored.has(finding.code)) continue
-      if (finding.severity === "error") errors++
-      lines.push(
-        `${finding.severity.toUpperCase()} ${area}/${finding.code}` +
-          (finding.time ? ` at ${finding.time}s` : "") +
-          (finding.selector ? ` on ${finding.selector}` : "") +
-          ": " +
-          finding.message +
-          (finding.fixHint ? " Fix: " + finding.fixHint : "")
-      )
-    }
-  }
-  lines.sort((a, b) => Number(b.startsWith("E")) - Number(a.startsWith("E")))
-  return (
-    (errors ? errors + " error(s) to fix.\n" : "No errors.\n") +
-    lines.slice(0, 40).join("\n")
-  ).trim()
-}
-
 function createTools({ files, sees, signal }) {
   const scratch = []
   async function temporary() {
@@ -764,6 +744,24 @@ function createTools({ files, sees, signal }) {
             : "Rendered the whole video as evenly spaced frames") +
           ". The frames follow, labelled with their times.",
         images,
+      }
+    },
+    async review_video({ video, times }) {
+      if (!sees)
+        return (
+          (await run.check_composition({ video })) +
+          "\nThis model can’t view images. Tell the user the frames were not looked at."
+        )
+      const [checked, ...looks] = await Promise.allSettled([
+        run.check_composition({ video }),
+        run.look_at_frames({ video }),
+        ...(times ? [run.look_at_frames({ video, times })] : []),
+      ])
+      const words = ({ status, value, reason }) =>
+        status === "rejected" ? reason.message : (value.text ?? value)
+      return {
+        text: [checked, ...looks].map(words).join("\n\n"),
+        images: looks.flatMap(({ value }) => value?.images ?? []),
       }
     },
     async capture_site({ url, video = "." }) {

@@ -251,7 +251,11 @@ header .destination:hover,
   padding: 0;
 }
 .replay {
-  margin: -12px 0 16px;
+  margin: 12px 0 16px;
+}
+/* A reply already leaves room below itself. */
+.reply + .replay {
+  margin-top: -12px;
 }
 .look-preview {
   padding: 12px;

@@ -294,9 +294,19 @@ function MakeButton({
 }
 
 export function StoryboardCard({ board }: { board: StoryboardControl }) {
+  // Listing the voices starts a helper, so wait for a storyboard to show.
+  return board.state && board.waiting ? (
+    <WaitingCard board={board} state={board.state} />
+  ) : null
+}
+function WaitingCard({
+  board,
+  state,
+}: {
+  board: StoryboardControl
+  state: NonNullable<StoryboardControl["state"]>
+}) {
   const voices = useVoices()
-  const { state } = board
-  if (!state || !board.waiting) return null
   const { scenes, title, voice } = state.board
   const looks = looksIn(state.board).filter(Boolean).map(styleTitle)
   return (
