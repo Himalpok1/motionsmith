@@ -18,7 +18,10 @@ import {
 import { Icon } from "./Icon"
 import type { MenuItem, Scene, StoryboardState, Voice } from "./library"
 import type { Storyboard } from "./library"
-import { builtinKind, samples } from "./prompt"
+import { StylePicker } from "./StylePicker"
+import { StylePreview } from "./StylePreview"
+import { samples } from "./prompt"
+import { kindOf, stylesFor } from "./style-kinds"
 import { WorkspacePage } from "./WorkspacePage"
 import "./storyboard.css"
 
@@ -498,11 +501,11 @@ export function StoryboardPage({
   const blank = draft.scenes.findIndex((s) => !s.say.trim() && !s.show.trim())
   const spoken = !noVoice(draft.voice)
   const speech = draft.scenes.find((s) => s.say)?.say
-  const looks = samples.filter(
-    (s) =>
-      ["", "Look"].includes(builtinKind(s)) &&
-      (!s.project || s.project === project)
+  const looks = stylesFor(project).filter((s) =>
+    ["looks", "mine"].includes(kindOf(s))
   )
+  const look = looks.find((s) => s.name === draft.look)
+  const [choosing, choose] = useState(false)
   const starts = seconds.map((_, i) =>
     seconds.slice(0, i).reduce((a, b) => a + b, 0)
   )
@@ -615,23 +618,33 @@ export function StoryboardPage({
               </label>
               <label>
                 Look
-                <select
-                  className="preview-choice"
-                  value={draft.look}
-                  onChange={(e) => change({ look: e.target.value })}
+                <button
+                  type="button"
+                  className="preview-choice look-choice"
+                  aria-haspopup="dialog"
+                  onClick={() => choose(true)}
                 >
-                  <option value="">Agent chooses</option>
-                  {draft.look && !looks.some((s) => s.name === draft.look) && (
-                    <option value={draft.look}>{draft.look}</option>
-                  )}
-                  {looks.map((s) => (
-                    <option key={s.id ?? s.name} value={s.name}>
-                      {s.displayName || s.name}
-                    </option>
-                  ))}
-                </select>
+                  {look && <StylePreview style={look} compact />}
+                  <span>
+                    {look?.displayName || draft.look || "Agent chooses"}
+                  </span>
+                  <Icon icon={ArrowDown01Icon} size={14} />
+                </button>
               </label>
             </fieldset>
+            {choosing && (
+              <StylePicker
+                title="Choose a look"
+                styles={looks}
+                current={draft.look}
+                none={{
+                  label: "Let the agent choose",
+                  pick: () => change({ look: "" }),
+                }}
+                onPick={(s) => change({ look: s.name })}
+                close={() => choose(false)}
+              />
+            )}
             <small className="storyboard-length" role="status">
               {board.error ||
                 (blank >= 0

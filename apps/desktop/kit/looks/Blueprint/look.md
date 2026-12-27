@@ -1,5 +1,7 @@
 title: Blueprint
 summary: Technical drawing that constructs itself
+group: Drawn
+best: How a thing works, engineering, inventions
 try: Show how a bicycle bell works in 15 seconds: a thumb pushes the lever, gears spin two small discs, the discs hit the dome and it rings. Label each part.
 
 An engineer's drawing on blue paper, being drawn as you watch.

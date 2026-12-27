@@ -1,5 +1,7 @@
 title: Riso print
 summary: Two inks, rough registration, visible grain
+group: Hand-made
+best: Local events, zines, music
 try: Make a 10 second poster for a neighbourhood book swap. Saturday, 11 to 3. Bring one, take one.
 
 A two-colour stencil print. Only paper plus two inks, and a third colour where they overlap.

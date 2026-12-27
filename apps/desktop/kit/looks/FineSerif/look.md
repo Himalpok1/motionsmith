@@ -1,5 +1,7 @@
 title: Fine serif
 summary: Quiet luxury with large, elegant type
+group: Cinema
+best: Crafts, fashion, hotels, quiet brands
 try: Make a 15 second film for a small pottery studio with three lines: Thrown by hand. Fired twice. Made to be used.
 
 An expensive magazine page that moves slowly. It says little and leaves room.

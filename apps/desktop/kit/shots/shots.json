@@ -3,9 +3,14 @@
     "name": "TitleSlam",
     "title": "Title slam",
     "summary": "Big words hit the screen one after another",
+    "group": "Titles",
     "words": "1 to 4 short lines, one per line. The last one takes the accent colour.",
     "duration": 2.5,
-    "example": ["MAKE", "IT", "MOVE"],
+    "example": [
+      "MAKE",
+      "IT",
+      "MOVE"
+    ],
     "bg": "#f3efe6",
     "ink": "#111114",
     "accent": "#e63322",
@@ -17,9 +22,14 @@
     "name": "BandStack",
     "title": "Stacked bands",
     "summary": "Bold bands slide in from both sides and lock together",
+    "group": "Titles",
     "words": "2 to 5 short lines, one per line.",
     "duration": 3,
-    "example": ["Less noise", "More signal", "Every day"],
+    "example": [
+      "Less noise",
+      "More signal",
+      "Every day"
+    ],
     "bg": "#fff4d6",
     "ink": "#1b1b3a",
     "accent": "#ff5c39",
@@ -31,9 +41,15 @@
     "name": "WordSwap",
     "title": "Word swap",
     "summary": "One line stays while the word under it keeps changing",
+    "group": "Words",
     "words": "The fixed line first, then 2 to 6 words that take turns. The last one stays.",
     "duration": 4,
-    "example": ["Made for", "makers", "teams", "you"],
+    "example": [
+      "Made for",
+      "makers",
+      "teams",
+      "you"
+    ],
     "bg": "#101418",
     "ink": "#f5f7f8",
     "accent": "#38e08b",
@@ -45,9 +61,13 @@
     "name": "EchoTitle",
     "title": "Echo title",
     "summary": "Outlined copies spring out above and below a title",
+    "group": "Titles",
     "words": "One word or short phrase. Optional second line: a small note.",
     "duration": 3,
-    "example": ["LOUDER", "The autumn release"],
+    "example": [
+      "LOUDER",
+      "The autumn release"
+    ],
     "bg": "#1d0f3b",
     "ink": "#ffffff",
     "accent": "#ffb000",
@@ -59,9 +79,13 @@
     "name": "TypeOn",
     "title": "Typed line",
     "summary": "A sentence types itself with a block cursor",
+    "group": "Words",
     "words": "One short sentence. Each line starts on a new line.",
     "duration": 3.5,
-    "example": ["Start with", "one good question."],
+    "example": [
+      "Start with",
+      "one good question."
+    ],
     "bg": "#0f1a14",
     "ink": "#e9fff0",
     "accent": "#5dff9b",
@@ -71,9 +95,13 @@
     "name": "ShapeReveal",
     "title": "Shape reveal",
     "summary": "A dot of colour grows until it fills the frame",
+    "group": "Titles",
     "words": "The title first. Optional second line: a sentence that arrives after the change.",
     "duration": 3,
-    "example": ["A new way to pay", "Out this spring"],
+    "example": [
+      "A new way to pay",
+      "Out this spring"
+    ],
     "bg": "#f6f6f2",
     "ink": "#14213d",
     "accent": "#ff7a1a",
@@ -85,9 +113,14 @@
     "name": "WordTunnel",
     "title": "Word tunnel",
     "summary": "Words rush past the camera and the last one stops",
+    "group": "Titles",
     "words": "2 to 6 single words, one per line.",
     "duration": 3,
-    "example": ["Think", "Build", "Ship"],
+    "example": [
+      "Think",
+      "Build",
+      "Ship"
+    ],
     "bg": "#0b0d12",
     "ink": "#ffffff",
     "accent": "#5b8cff",
@@ -99,9 +132,12 @@
     "name": "WordWall",
     "title": "Word wall",
     "summary": "Rows of one word slide in opposite directions",
+    "group": "Titles",
     "words": "One short word.",
     "duration": 3,
-    "example": ["FRESH"],
+    "example": [
+      "FRESH"
+    ],
     "bg": "#eaf4ff",
     "ink": "#0d2b52",
     "accent": "#ff4d6d",
@@ -113,9 +149,13 @@
     "name": "QuoteLight",
     "title": "Quote",
     "summary": "A quote lights up word by word",
+    "group": "Words",
     "words": "The quote first, in the person's exact words. Last line: who said it.",
     "duration": 5,
-    "example": ["Good design is as little design as possible.", "Dieter Rams"],
+    "example": [
+      "Good design is as little design as possible.",
+      "Dieter Rams"
+    ],
     "bg": "#17130f",
     "ink": "#fbf3e6",
     "accent": "#f0a04b",
@@ -125,9 +165,13 @@
     "name": "BigCount",
     "title": "Big number",
     "summary": "One huge number counts up",
+    "group": "Numbers",
     "words": "The number with its symbols, such as 84% or $1,250. Then what it means.",
     "duration": 3,
-    "example": ["84%", "of orders arrive the next day"],
+    "example": [
+      "84%",
+      "of orders arrive the next day"
+    ],
     "bg": "#f3efe6",
     "ink": "#111114",
     "accent": "#e63322",
@@ -139,9 +183,15 @@
     "name": "BarRise",
     "title": "Bar chart",
     "summary": "Bars grow and the largest one stands out",
+    "group": "Numbers",
     "words": "2 to 7 lines of Label: value. Use --title for a heading.",
     "duration": 4,
-    "example": ["Mon: 12", "Tue: 19", "Wed: 31", "Thu: 24"],
+    "example": [
+      "Mon: 12",
+      "Tue: 19",
+      "Wed: 31",
+      "Thu: 24"
+    ],
     "bg": "#10131a",
     "ink": "#f4f6fa",
     "accent": "#ffc53d",
@@ -153,9 +203,16 @@
     "name": "LineClimb",
     "title": "Line chart",
     "summary": "A line draws itself while its value counts along",
+    "group": "Numbers",
     "words": "3 to 12 lines of Label: value, in order. Use --title for a heading.",
     "duration": 4,
-    "example": ["Jan: 120", "Feb: 180", "Mar: 165", "Apr: 260", "May: 410"],
+    "example": [
+      "Jan: 120",
+      "Feb: 180",
+      "Mar: 165",
+      "Apr: 260",
+      "May: 410"
+    ],
     "bg": "#f4f7f5",
     "ink": "#10241c",
     "accent": "#0c9b62",
@@ -167,9 +224,14 @@
     "name": "DonutShare",
     "title": "Donut chart",
     "summary": "Shares of a whole fill a ring",
+    "group": "Numbers",
     "words": "2 to 5 lines of Label: value. The first is highlighted. Use --title for a heading.",
     "duration": 4,
-    "example": ["Video: 58%", "Photo: 27%", "Text: 15%"],
+    "example": [
+      "Video: 58%",
+      "Photo: 27%",
+      "Text: 15%"
+    ],
     "bg": "#fff8ef",
     "ink": "#2b1a12",
     "accent": "#f25f3a",
@@ -181,9 +243,13 @@
     "name": "DotHundred",
     "title": "Dots of 100",
     "summary": "A hundred dots fill in to show how many",
+    "group": "Numbers",
     "words": "A number from 0 to 100. Then what it means.",
     "duration": 3.5,
-    "example": ["73", "people in every 100 watch with the sound off"],
+    "example": [
+      "73",
+      "people in every 100 watch with the sound off"
+    ],
     "bg": "#12122b",
     "ink": "#f7f7ff",
     "accent": "#ff6f91",
@@ -195,9 +261,15 @@
     "name": "RankBoard",
     "title": "Leaderboard",
     "summary": "Rows arrive from last place to the winner",
+    "group": "Numbers",
     "words": "2 to 6 lines of Label: value, sorted for you. Use --title for a heading.",
     "duration": 4,
-    "example": ["Lisbon: 91", "Osaka: 87", "Oslo: 74", "Lima: 69"],
+    "example": [
+      "Lisbon: 91",
+      "Osaka: 87",
+      "Oslo: 74",
+      "Lima: 69"
+    ],
     "bg": "#f3efe6",
     "ink": "#16213e",
     "accent": "#ffce3a",
@@ -209,9 +281,13 @@
     "name": "VersusSplit",
     "title": "Side by side",
     "summary": "Two halves slide in to compare two things",
+    "group": "Ideas",
     "words": "Two lines of Label: detail, such as Before: 6 hours. Use --title for the badge, which says vs.",
     "duration": 3.5,
-    "example": ["Before: 6 hours", "After: 9 minutes"],
+    "example": [
+      "Before: 6 hours",
+      "After: 9 minutes"
+    ],
     "bg": "#f1f1ee",
     "ink": "#17171c",
     "accent": "#3557ff",
@@ -223,6 +299,7 @@
     "name": "MilestoneLine",
     "title": "Milestones",
     "summary": "Dates appear along a line as it grows",
+    "group": "Ideas",
     "words": "2 to 6 lines of Date: what happened, in order. Use --title for a heading.",
     "duration": 5,
     "example": [
@@ -242,9 +319,15 @@
     "name": "StepPath",
     "title": "Steps on a path",
     "summary": "A line runs through numbered steps and lights each one",
+    "group": "Ideas",
     "words": "2 to 5 steps in order, 1 to 4 words each. Use --title for a heading.",
     "duration": 5,
-    "example": ["Pick a clip", "Trim it", "Add words", "Share"],
+    "example": [
+      "Pick a clip",
+      "Trim it",
+      "Add words",
+      "Share"
+    ],
     "bg": "#0e1b2c",
     "ink": "#f3f8ff",
     "accent": "#35d0ba",
@@ -256,9 +339,17 @@
     "name": "HubSpokes",
     "title": "Hub and spokes",
     "summary": "Parts connect to one centre and signals run between them",
+    "group": "Ideas",
     "words": "The centre first, then 2 to 8 parts, 1 to 2 words each.",
     "duration": 4,
-    "example": ["Core", "Web", "Phone", "Email", "Store", "Chat"],
+    "example": [
+      "Core",
+      "Web",
+      "Phone",
+      "Email",
+      "Store",
+      "Chat"
+    ],
     "bg": "#f2f5fb",
     "ink": "#18203a",
     "accent": "#ff6b35",
@@ -270,9 +361,14 @@
     "name": "LayerLift",
     "title": "Lifted layers",
     "summary": "A solid block separates into labelled layers",
+    "group": "Ideas",
     "words": "2 to 5 layers from top to bottom, 1 to 3 words each. Use --title for a heading.",
     "duration": 4,
-    "example": ["Interface", "Rules", "Storage"],
+    "example": [
+      "Interface",
+      "Rules",
+      "Storage"
+    ],
     "bg": "#f7f3ea",
     "ink": "#26233a",
     "accent": "#ff8a3d",
@@ -284,9 +380,14 @@
     "name": "CardDeal",
     "title": "Dealt cards",
     "summary": "Big cards land on a pile, one thought each",
+    "group": "Words",
     "words": "2 to 6 cards, one per line, up to 8 words each.",
     "duration": 4.5,
-    "example": ["Say one thing", "Say it early", "Then stop"],
+    "example": [
+      "Say one thing",
+      "Say it early",
+      "Then stop"
+    ],
     "bg": "#d9e4dc",
     "ink": "#17322b",
     "accent": "#ff6a4d",
@@ -298,9 +399,13 @@
     "name": "PhoneTilt",
     "title": "Phone",
     "summary": "A phone swings in with your app on its screen",
+    "group": "Screens",
     "words": "The path of a screenshot such as assets/app.png, then a headline, then an optional sentence. A plain drawing is shown without a screenshot.",
     "duration": 4,
-    "example": ["Your day in one place", "Out now on iPhone"],
+    "example": [
+      "Your day in one place",
+      "Out now on iPhone"
+    ],
     "bg": "#eef0ff",
     "ink": "#15162b",
     "accent": "#6a5cff",
@@ -312,9 +417,13 @@
     "name": "BrowserScroll",
     "title": "Browser",
     "summary": "A browser window rises and scrolls down your page",
+    "group": "Screens",
     "words": "The path of a tall page screenshot, a web address and a short headline, in any order. A plain drawing is shown without a screenshot.",
     "duration": 4.5,
-    "example": ["example.com", "See everything at once"],
+    "example": [
+      "example.com",
+      "See everything at once"
+    ],
     "bg": "#10261f",
     "ink": "#f2fff9",
     "accent": "#37d39b",
@@ -326,6 +435,7 @@
     "name": "TerminalRun",
     "title": "Terminal",
     "summary": "Commands type themselves and the output follows",
+    "group": "Screens",
     "words": "2 to 9 lines. Start a command with \"$ \". Other lines are output. Lines that start with ✓ or Done are highlighted.",
     "duration": 4.5,
     "example": [
@@ -340,12 +450,13 @@
     "accent": "#4cd97b",
     "font": "Inter",
     "sound": "typing/fs-416777-digital-typing-wav.ogg",
-    "soundLength": 1.0
+    "soundLength": 1
   },
   {
     "name": "ChatThread",
     "title": "Chat",
     "summary": "Messages pop in like a real conversation",
+    "group": "Screens",
     "words": "2 to 6 messages, one per line. Start the ones sent from the right with \">\". Use --title for a heading.",
     "duration": 5,
     "example": [
@@ -365,6 +476,7 @@
     "name": "SearchType",
     "title": "Search",
     "summary": "A search types itself and picks the first result",
+    "group": "Screens",
     "words": "The search first, then up to 4 suggestions.",
     "duration": 4,
     "example": [
@@ -384,9 +496,12 @@
     "name": "PictureWall",
     "title": "Picture wall",
     "summary": "Tilted columns of pictures drift past a title",
+    "group": "Pictures and cuts",
     "words": "The paths of 1 to 12 pictures, then one short title. Coloured tiles are shown without pictures.",
     "duration": 4,
-    "example": ["Our year"],
+    "example": [
+      "Our year"
+    ],
     "bg": "#f6efe4",
     "ink": "#1c1a17",
     "accent": "#ef5b3c",
@@ -395,9 +510,209 @@
     "soundLength": 0.42
   },
   {
+    "name": "TextWindow",
+    "title": "Text window",
+    "summary": "A picture or moving colour shows through giant letters",
+    "group": "Titles",
+    "words": "One short word, up to 8 letters. Add the path of a picture to show it through the letters, and a second line for a small note.",
+    "duration": 3.5,
+    "example": [
+      "SUMMER",
+      "Three weeks by the sea"
+    ],
+    "bg": "#fff6ea",
+    "ink": "#1b1b2f",
+    "accent": "#ff6a3d",
+    "font": "Archivo Black",
+    "sound": "kit/whoosh.ogg",
+    "soundLength": 0.42
+  },
+  {
+    "name": "MarkerLine",
+    "title": "Highlighter",
+    "summary": "A marker runs over the words that matter",
+    "group": "Words",
+    "words": "One sentence of 4 to 14 words. Put *stars* around the words to highlight.",
+    "duration": 4,
+    "example": [
+      "Most people decide in the *first two seconds*"
+    ],
+    "bg": "#fbfaf5",
+    "ink": "#17181c",
+    "accent": "#ffe14d",
+    "font": "Inter",
+    "sound": "transition/fs-850347-swipe-various.ogg",
+    "soundLength": 3.67
+  },
+  {
+    "name": "GlitchTitle",
+    "title": "Glitch title",
+    "summary": "A title breaks into slices and snaps back",
+    "group": "Titles",
+    "words": "One or two lines: a title of 1 to 3 words and a small note.",
+    "duration": 3,
+    "example": [
+      "OFFLINE",
+      "the day the network stopped"
+    ],
+    "bg": "#0c0d12",
+    "ink": "#f5f6fa",
+    "accent": "#ff2e63",
+    "font": "Archivo Black",
+    "sound": "kit/tick.ogg",
+    "soundLength": 0.02
+  },
+  {
+    "name": "FlapBoard",
+    "title": "Departures board",
+    "summary": "Letters turn over until your words appear",
+    "group": "Titles",
+    "words": "1 to 6 lines of up to 18 characters. The first one takes the accent colour.",
+    "duration": 4,
+    "example": [
+      "Now boarding",
+      "Lisbon 09:40",
+      "Gate 12"
+    ],
+    "bg": "#14161a",
+    "ink": "#f6f1e4",
+    "accent": "#ffc93c",
+    "font": "Inter",
+    "sound": "kit/tick.ogg",
+    "soundLength": 0.02
+  },
+  {
+    "name": "GaugeDial",
+    "title": "Dial",
+    "summary": "A needle swings up to your number",
+    "group": "Numbers",
+    "words": "One line of Label: value. Unless it is a percentage, add a second line of Label: value with the highest value on the dial.",
+    "duration": 3.5,
+    "example": [
+      "Battery health: 92%"
+    ],
+    "bg": "#f2f4f8",
+    "ink": "#141a2b",
+    "accent": "#12a56b",
+    "font": "Inter",
+    "sound": "kit/riser.ogg",
+    "soundLength": 2.01
+  },
+  {
+    "name": "CompareSlider",
+    "title": "Before and after",
+    "summary": "A handle slides across to change one picture into another",
+    "group": "Ideas",
+    "words": "The paths of two pictures, before and after, and two short labels. Without pictures, two short lines.",
+    "duration": 4,
+    "example": [
+      "Before",
+      "After"
+    ],
+    "bg": "#dfe4ec",
+    "ink": "#13182a",
+    "accent": "#ff7a3d",
+    "font": "Inter",
+    "sound": "kit/whoosh.ogg",
+    "soundLength": 0.42
+  },
+  {
+    "name": "CursorTap",
+    "title": "Button click",
+    "summary": "A pointer clicks a button and it says done",
+    "group": "Screens",
+    "words": "One or two lines: the button's words, then what it says after the click.",
+    "duration": 3.5,
+    "example": [
+      "Publish",
+      "It’s live"
+    ],
+    "bg": "#eef1ff",
+    "ink": "#15183a",
+    "accent": "#19b36b",
+    "font": "Inter",
+    "sound": "kit/click.ogg",
+    "soundLength": 0.09
+  },
+  {
+    "name": "VoiceWave",
+    "title": "Voice wave",
+    "summary": "A quote lights up over a moving sound wave",
+    "group": "Words",
+    "words": "One or two lines: the words that are said, then who says them.",
+    "duration": 5,
+    "example": [
+      "I never planned to stay. Then the sea said otherwise.",
+      "Marta, keeper of the lighthouse"
+    ],
+    "bg": "#101a24",
+    "ink": "#f3f7fa",
+    "accent": "#ffb454",
+    "font": "Outfit"
+  },
+  {
+    "name": "CardRing",
+    "title": "Card ring",
+    "summary": "Cards turn on a ring and stop one at a time",
+    "group": "Words",
+    "words": "3 to 8 short lines, or the paths of 3 to 8 pictures.",
+    "duration": 5,
+    "example": [
+      "Plan the week",
+      "Cook once",
+      "Eat for days",
+      "Waste nothing"
+    ],
+    "bg": "#f4efe6",
+    "ink": "#1d2b24",
+    "accent": "#f0592a",
+    "font": "Poppins",
+    "sound": "kit/whoosh.ogg",
+    "soundLength": 0.42
+  },
+  {
+    "name": "CalendarDays",
+    "title": "Calendar",
+    "summary": "Days are crossed off until your date comes up",
+    "group": "Ideas",
+    "words": "2 to 3 lines: the month, the day as a number, and what happens then.",
+    "duration": 4,
+    "example": [
+      "March",
+      "14",
+      "Doors open at ten"
+    ],
+    "bg": "#fdf4ea",
+    "ink": "#2a1b16",
+    "accent": "#e5484d",
+    "font": "Outfit",
+    "sound": "kit/tick.ogg",
+    "soundLength": 0.02
+  },
+  {
+    "name": "NoticeStack",
+    "title": "Notifications",
+    "summary": "Notifications land one by one and stack up",
+    "group": "Screens",
+    "words": "2 to 5 lines of Title: message. Keep a message under 40 characters.",
+    "duration": 4.5,
+    "example": [
+      "Ana: The files are ready",
+      "Studio: Your export is done",
+      "Calendar: Premiere tonight at 8"
+    ],
+    "bg": "#cfe0ff",
+    "ink": "#14213d",
+    "accent": "#5b4bff",
+    "font": "Inter",
+    "sound": "kit/pop.ogg",
+    "soundLength": 0.11
+  },
+  {
     "name": "ShapeWipe",
     "title": "Circle wipe",
     "summary": "A transition: a circle covers one shot and opens on the next",
+    "group": "Pictures and cuts",
     "words": "None. Place it on the cut: its middle hides the frame.",
     "duration": 1,
     "example": [],
@@ -413,6 +728,7 @@
     "name": "PanelSweep",
     "title": "Panel sweep",
     "summary": "A transition: panels sweep across to the next shot",
+    "group": "Pictures and cuts",
     "words": "None. Place it on the cut: its middle hides the frame.",
     "duration": 1,
     "example": [],
@@ -425,12 +741,33 @@
     "soundLength": 0.42
   },
   {
+    "name": "TileFlip",
+    "title": "Tile flip",
+    "summary": "A transition: tiles turn over and open on the next shot",
+    "group": "Pictures and cuts",
+    "words": "None. Place it on the cut: its middle hides the frame.",
+    "duration": 1,
+    "example": [],
+    "bg": "#f3efe6",
+    "ink": "#111114",
+    "accent": "#5b4bff",
+    "font": "Inter",
+    "transition": true,
+    "sound": "kit/whoosh.ogg",
+    "soundLength": 0.42
+  },
+  {
     "name": "EndCard",
     "title": "End card",
     "summary": "A name, a line and a button to finish on",
+    "group": "Pictures and cuts",
     "words": "The name first, then an optional sentence, then an optional button or web address. A logo's path can go first.",
     "duration": 3.5,
-    "example": ["Northwind", "Coffee that travels well", "northwind.example"],
+    "example": [
+      "Northwind",
+      "Coffee that travels well",
+      "northwind.example"
+    ],
     "bg": "#fdf6e9",
     "ink": "#23150d",
     "accent": "#e4572e",

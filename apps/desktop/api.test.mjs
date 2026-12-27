@@ -564,11 +564,18 @@ test("a signed-in plan is never replaced by an API key in the environment", () =
 
 test("every built-in look has direction, an example and a preview", async () => {
   const all = await looksModule.looks()
-  assert.equal(all.length, 20)
-  assert.equal(new Set(all.map((look) => look.displayName)).size, 20)
-  assert.equal(new Set(all.map((look) => look.example)).size, 20)
+  assert.equal(all.length, 40)
+  assert.equal(new Set(all.map((look) => look.displayName)).size, 40)
+  assert.equal(new Set(all.map((look) => look.example)).size, 40)
   for (const look of all) {
     assert.ok(look.summary && look.displayName && look.detail.length > 400)
+    // The gallery sorts looks by group and says what each one suits.
+    assert.match(
+      look.group,
+      /^(Graphic|Hand-made|Drawn|Screen|3D|Cinema)$/,
+      look.name
+    )
+    assert.ok(look.best, look.name)
     // The prompt that "Try an example" fills in. It says how long to make it.
     assert.match(look.example, /\b\d+ seconds?\b/)
     assert.ok(look.example.length < 200 && !look.detail.includes("try:"))
@@ -1113,13 +1120,14 @@ test("every shot is described, drawn and has a preview", async () => {
     engine,
     /Math\.random|Date\.now|setTimeout|requestAnimationFrame|https?:\/\/(?!www\.w3)/
   )
-  assert.equal(shotsModule.catalogue.length, 30)
+  assert.equal(shotsModule.catalogue.length, 42)
   const taken = new Set([
     ...(await looksModule.looks()).map((look) => look.name),
     ...effectsModule.catalogue.map((effect) => effect.name),
   ])
   for (const item of shotsModule.catalogue) {
     assert.ok(item.title && item.summary && item.words && item.font)
+    assert.ok(item.group, item.name)
     assert.ok(item.transition || item.example.length)
     // The engine times each shot for the length the catalogue gives.
     assert.ok(

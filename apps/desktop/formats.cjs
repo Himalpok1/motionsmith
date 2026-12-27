@@ -7,7 +7,18 @@ const { kit } = require("./studio.cjs")
 
 const folder = join(kit, "formats")
 // In the order people see them.
-const names = ["ProductPromo", "Explainer", "TalkingBroll", "BeatCut"]
+const names = [
+  "ProductPromo",
+  "Explainer",
+  "HypeReel",
+  "TalkingBroll",
+  "PodcastClip",
+  "PhotoStory",
+  "BeatCut",
+  "DataStory",
+  "ScreenDemo",
+  "TopList",
+]
 
 function parse(name) {
   const text = readFileSync(join(folder, name, "format.md"), "utf8")

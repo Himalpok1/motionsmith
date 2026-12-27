@@ -1,0 +1,51 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8" />
+<style>
+  body { margin: 0; }
+  #root { position: relative; width: 1280px; height: 720px; overflow: hidden; background: #f2e8d5; }
+  .clip { position: absolute; inset: 0; }
+  svg { position: absolute; left: 560px; top: 0; }
+  h1 { position: absolute; left: 70px; top: 96px; margin: 0; font: 700 124px/.92 Outfit; letter-spacing: -.05em; color: #17161a; }
+  h1 span { display: block; overflow: hidden; padding-bottom: .14em; margin-bottom: -.14em; } h1 b { display: block; font-weight: 700; }
+  #bar { position: absolute; left: 0; top: 540px; width: 560px; height: 90px; background: #17161a; transform-origin: left; }
+  #note { position: absolute; left: 74px; top: 562px; font: 700 34px/46px Outfit; color: #f2e8d5; }
+</style>
+</head>
+<body>
+<div id="root" data-composition-id="root" data-width="1280" data-height="720" data-start="0" data-duration="4">
+<section class="clip" id="scene" data-start="0" data-duration="4" data-track-index="0">
+<h1><span><b>form</b></span><span><b>follows</b></span><span><b>play</b></span></h1>
+<div id="bar"></div><div id="note">open day, 14 march</div>
+<svg width="720" height="720" viewBox="0 0 4 4">
+<g class="s" style="transform-origin:0px 1px"><path d="M0 1A1 1 0 0 1 1 0V1Z" fill="#d8352a"/></g>
+<g class="s" style="transform-origin:2px 1px"><rect x="1" width="1" height="1" fill="#1f4e9e"/><circle cx="1.5" cy=".5" r=".3" fill="#f2e8d5"/></g>
+<g class="s" style="transform-origin:4px 0px"><path d="M2 0H4A2 2 0 0 1 2 2Z" fill="#f0b323"/></g>
+<g class="s" style="transform-origin:0px 1px"><path d="M0 1H2A2 2 0 0 1 0 3Z" fill="#17161a"/></g>
+<g class="s" style="transform-origin:3px 3px"><path d="M2 2H4V3H2Z" fill="#d8352a"/></g>
+<g class="s" style="transform-origin:0px 4px"><path d="M0 4A1 1 0 0 1 1 3V4Z" fill="#f0b323"/></g>
+<g class="s" style="transform-origin:2px 4px"><path d="M1 3H2V4H1Z" fill="#1f4e9e"/><path d="M1 4A1 1 0 0 1 2 3V4Z" fill="#f2e8d5"/></g>
+<g class="s" style="transform-origin:3px 3px"><circle cx="2.5" cy="3.5" r=".5" fill="#17161a"/></g>
+<g class="s" style="transform-origin:4px 4px"><path d="M3 4L4 3V4Z" fill="#1f4e9e"/><path d="M3 4V3H4Z" fill="#f0b323"/></g>
+<g id="ball"><circle cx="1.5" cy="2.5" r=".36" fill="#d8352a"/></g>
+</svg>
+</section>
+</div>
+<script src="edit/lib/anime.umd.min.js"></script>
+<script src="edit/lib/motion.js"></script>
+<script>
+const { createTimeline, stagger, steps, svg } = anime
+const tl = createTimeline({ autoplay: false, defaults: { ease: "outExpo", duration: 800 } })
+// Every shape turns a quarter around a corner of its own cell and clicks in.
+tl.add(".s", { scale: [0, 1], rotate: [-90, 0], duration: 620, delay: stagger(110), ease: "inOutQuart" }, 0)
+  .add("h1 b", { y: ["110%", "0%"], duration: 620, delay: stagger(110), ease: "inOutQuart" }, 250)
+  .add("#bar", { scaleX: [0, 1], duration: 500, ease: "inOutQuart" }, 900)
+  .add("#note", { x: [-420, 0], duration: 600 }, 1150)
+  .add("#ball", { scale: [0, 1], duration: 400, ease: "outBack" }, 1500)
+  .add("#ball", { x: [0, 2], duration: 700, ease: "inOutQuart" }, 2700)
+  .add("#ball circle", { fill: "#f0b323", duration: 200, ease: "linear" }, 3000)
+window.__timelines = { root: motion(tl) }
+</script>
+</body>
+</html>

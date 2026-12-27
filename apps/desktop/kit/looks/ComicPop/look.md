@@ -1,5 +1,7 @@
 title: Comic pop
 summary: Panels, dots and words that go bang
+group: Drawn
+best: Jokes, short stories, loud announcements
 try: Make a 10 second clip about a cat that hears a can being opened three rooms away.
 
 A page from a loud printed comic. Every beat is a new panel.

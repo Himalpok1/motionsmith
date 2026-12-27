@@ -1,0 +1,42 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8" />
+<style>
+  body { margin: 0; }
+  #root { position: relative; width: 1280px; height: 720px; overflow: hidden; background: #fffdf7; }
+  .clip { position: absolute; inset: 0; }
+  svg { position: absolute; inset: 0; } h1 { position: absolute; left: 84px; top: 84px; margin: 0; font: 700 84px/1.02 Outfit; letter-spacing: -.045em; color: #17181c; }
+</style>
+</head>
+<body>
+<div id="root" data-composition-id="root" data-width="1280" data-height="720" data-start="0" data-duration="4">
+<section class="clip" id="scene" data-start="0" data-duration="4" data-track-index="0">
+<svg viewBox="0 0 1280 720">
+<path id="line" d="M-20 560H240C275 560 292 535 296 506C368 516 368 420 300 432V400H150C150 505 158 560 210 560H430V430L520 350L610 430V560H560V480H500V560H660C700 560 700 520 720 470C660 480 640 420 690 400C680 340 760 320 780 370C840 350 870 420 820 450C800 480 760 470 740 465C750 520 750 560 790 560H850C910 560 940 400 1010 390A56 56 0 1 0 1009 390C1080 400 1100 560 1160 560H1300" fill="none" stroke="#17181c" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+<circle id="tip" r="12" fill="#ff5a3c"/></svg>
+<h1>A morning<br>in one line</h1>
+</section>
+</div>
+<script src="edit/lib/anime.umd.min.js"></script>
+<script src="edit/lib/motion.js"></script>
+<script>
+const { createTimeline, stagger, steps, svg } = anime
+const tl = createTimeline({ autoplay: false, defaults: { ease: "outExpo", duration: 800 } })
+const line = document.querySelector("#line"), tip = document.querySelector("#tip")
+const long = line.getTotalLength()
+line.style.strokeDasharray = long + " " + long
+const state = { at: long * 0.06 }
+const draw = () => {
+  line.style.strokeDashoffset = long - state.at
+  const p = line.getPointAtLength(state.at)
+  tip.setAttribute("cx", p.x)
+  tip.setAttribute("cy", p.y)
+}
+tl.add(state, { at: [long * 0.06, long], duration: 3500, ease: "inOutSine", onUpdate: draw, onRender: draw }, 0)
+  .add("h1", { clipPath: ["inset(-5% 100% -10% 0%)", "inset(-5% -2% -10% 0%)"], duration: 1200, ease: "inOutSine" }, 300)
+draw()
+window.__timelines = { root: motion(tl) }
+</script>
+</body>
+</html>

@@ -1,5 +1,7 @@
 title: Film title
 summary: Wide, slow and lit from behind
+group: Cinema
+best: Opening titles, trailers, places with a mood
 try: Make a 12 second opening title for a film called The Last Ferry, set in a foggy harbour before sunrise.
 
 The opening titles of a feature film. One landscape or object, one line of type, and time.

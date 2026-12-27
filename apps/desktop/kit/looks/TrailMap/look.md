@@ -1,5 +1,7 @@
 title: Trail map
 summary: A route that draws itself across the land
+group: Drawn
+best: Trips, history, routes and places
 try: Show a three-day walk across made-up land in 15 seconds: Harbour, Pine ridge, Old lighthouse.
 
 A hiking map that comes alive. For journeys, places, history and anything that goes from here to there.

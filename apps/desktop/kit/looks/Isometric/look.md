@@ -1,5 +1,7 @@
 title: Isometric
 summary: Tidy blocks that build a small working world
+group: 3D
+best: Processes, deliveries, how a system fits together
 try: Show in 20 seconds how a letter travels: postbox, sorting centre, night train, local post office, front door.
 
 A small world seen from one fixed angle, where every part shows how something works.

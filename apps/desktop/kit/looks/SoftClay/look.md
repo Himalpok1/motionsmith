@@ -1,5 +1,7 @@
 title: Soft clay
 summary: Rounded 3D objects with weight and bounce
+group: 3D
+best: Food, children, friendly products
 try: Make a 10 second clip of a clay breakfast: an egg, a slice of toast and an orange drop in one after another, then the words Good morning.
 
 Matte clay objects under soft studio light, rendered with Three.js.

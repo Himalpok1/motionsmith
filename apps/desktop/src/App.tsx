@@ -460,7 +460,7 @@ function Workspace({
     (close: (() => void) | null) => setTask(close ? { close } : undefined),
     []
   )
-  const queued = useRef<Asset[]>([])
+  const queued = useRef<Asset[] | Message>([])
   const [styles, editStyle] = useState<Seed | null>(null)
 
   // Exports can finish while another video is open.
@@ -1131,7 +1131,7 @@ function Workspace({
   const shared = poolName ? (projectPools.get(poolName)?.items ?? []) : []
   const globalMedia = projectPools.get("")?.items ?? []
   useLayoutEffect(() => {
-    if (queued.current.length && insert.current) {
+    if (insert.current && ("text" in queued.current || queued.current.length)) {
       insert.current(queued.current)
       queued.current = []
     }
@@ -2667,6 +2667,10 @@ function Workspace({
                 seed={{ filter: gallery.filter }}
                 project={gallery.project}
                 close={() => travel(-1)}
+                onExample={(message) => {
+                  queued.current = message
+                  startVideo(gallery.project)
+                }}
                 onUseStyle={(a) => {
                   queued.current = [a]
                   const prev = stack[index - 1]

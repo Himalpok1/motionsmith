@@ -1,5 +1,7 @@
 title: Neon wire
 summary: Glowing lines drawing themselves in the dark
+group: Screen
+best: Food, bars, late-night events
 try: Make a 10 second sign for a late-night noodle bar: a steaming bowl draws itself, then the words Open till 2.
 
 Glass tube signs on a near-black wall. Shapes are strokes only, never filled.

@@ -165,9 +165,10 @@ try {
   await expect(p.locator("html")).toHaveAttribute("data-appearance", "system")
   await expect(p.getByTitle("Toggle appearance")).toHaveCount(0)
   await p.getByLabel("Style library").click()
-  // With nothing saved, the page opens on the looks. My styles links to them.
+  // With nothing saved, the overview has no row for it. My styles links to
+  // the looks.
+  await expect(p.locator(".style-overview .shelf-heading")).toHaveCount(4)
   const firstLooks = p.locator('.catalog [data-style="SwissGrid"]')
-  await expect(firstLooks).toBeVisible()
   await p.getByRole("button", { name: "My styles", exact: true }).click()
   await expect(p.locator(".style-empty")).toContainText("No saved styles")
   await p.getByRole("button", { name: "Browse motion looks" }).click()
@@ -643,7 +644,9 @@ try {
   const formats = p.getByRole("group", { name: "Ways to start" })
   const format = (name) => formats.getByRole("button", { name })
   const plan = p.getByRole("button", { name: "Storyboard first" })
-  await expect(formats.getByRole("button")).toHaveCount(5)
+  // Ten formats, each with a picture, and the ways to an example or to more.
+  await expect(formats.locator(".style-tile img")).toHaveCount(10)
+  await expect(formats.getByRole("button")).toHaveCount(12)
   // An example fills an empty message, and changes until the user edits it.
   await format("Try an example").click()
   await expect(entry).toContainText(/#\w+ \w.{30}/)
@@ -874,11 +877,71 @@ try {
   const stylesButton = p
     .locator(".homebox")
     .getByRole("button", { name: "Styles", exact: true })
-  await chooseNative(stylesButton, "pick:2")
-  expect(await app.evaluate(() => globalThis.menuDetails)).toContainEqual([
-    "WarmFilm",
-    "Warm tones, fine grain",
-  ])
+  // The picker shows what every style makes before one is chosen.
+  const stylePicker = p.getByRole("dialog", { name: "Choose a style" })
+  const chooseStyle = async (query, title) => {
+    await stylesButton.click()
+    await expect(stylePicker).toBeVisible()
+    if (query) await key("Meta+a")
+    if (query) await p.keyboard.type(query)
+    await expect(
+      stylePicker.getByRole("option", { selected: true })
+    ).toContainText(title)
+    await key("Enter")
+    await expect(stylePicker).toHaveCount(0)
+  }
+  await stylesButton.click()
+  await expect(stylePicker.getByRole("combobox")).toBeFocused()
+  await expect(stylePicker.getByRole("option")).toHaveCount(40)
+  const pickerImages = stylePicker.locator("[role=option] img")
+  await expect(pickerImages).toHaveCount(40)
+  await expect
+    .poll(() => pickerImages.first().evaluate((el) => el.naturalWidth))
+    .toBe(960)
+  const firstLook = await stylePicker
+    .getByRole("option", { selected: true })
+    .textContent()
+  await key("ArrowRight")
+  const secondLook = stylePicker.getByRole("option", { selected: true })
+  await expect(secondLook).not.toHaveText(firstLook)
+  await expect(stylePicker.getByRole("region")).toContainText(
+    await secondLook.textContent()
+  )
+  await key("ArrowLeft")
+  await key("ArrowDown")
+  await expect(secondLook).not.toHaveText(firstLook)
+  await key("ArrowUp")
+  await expect(secondLook).toHaveText(firstLook)
+  await shot("style-picker")
+  await stylePicker.getByRole("button", { name: "Drawn" }).click()
+  await expect(stylePicker.getByRole("option")).toHaveCount(6)
+  for (const [name, count] of [
+    ["Formats", 10],
+    ["Shots", 42],
+    ["Effects", 16],
+    ["My styles", 3],
+    ["Motion looks", 40],
+  ]) {
+    await stylePicker
+      .getByRole("button", { name: new RegExp("^" + name) })
+      .click()
+    await expect(stylePicker.getByRole("option")).toHaveCount(count)
+  }
+  await p.keyboard.type("no such thing")
+  await expect(stylePicker.getByRole("status")).toContainText("Nothing matches")
+  await stylePicker.getByRole("button", { name: "Clear search" }).click()
+  await expect(stylePicker.getByRole("option")).toHaveCount(40)
+  await key("Escape")
+  await expect(stylePicker).toHaveCount(0)
+  await expect(entry).toBeFocused()
+  await expect(entry).toHaveText("")
+  // An example fills an empty message with a look and something to make.
+  await stylesButton.click()
+  await p.keyboard.type("paper cut")
+  await stylePicker.getByRole("button", { name: "Try this example" }).click()
+  await expect(entry).toContainText("#PaperCut Tell the water cycle")
+  await clear()
+  await chooseStyle("warmfilm", "WarmFilm")
   await expect(entry).toHaveText("#WarmFilm")
   await expect(menu).toHaveCount(0)
   await key("Backspace")
@@ -933,7 +996,7 @@ try {
   await type("Before  after")
 
   for (let i = 0; i < 6; i++) await key("ArrowLeft")
-  await type("#wAr")
+  await type("#wArmF")
   await expect(menu.getByRole("option")).toHaveCount(1)
   await expect(menu.getByRole("option")).toHaveCSS("font-weight", "400")
   await key("Tab")
@@ -941,13 +1004,14 @@ try {
   await clear()
   await type("Before  after")
   for (let i = 0; i < 6; i++) await key("ArrowLeft")
-  await chooseNative(stylesButton, "pick:0")
+  await chooseStyle("fastcuts", "FastCuts")
   await expect(entry).toHaveText("Before #FastCuts after")
   await expect(entry).toBeFocused()
   await clear()
-  await type("Edit #war")
+  await type("Edit #warmf")
   await expect(menu.getByRole("option")).toHaveCount(1)
-  await chooseNative(stylesButton, "pick:0")
+  // What was typed after # goes on as the search, and is replaced.
+  await chooseStyle("", "WarmFilm")
   await expect(entry).toHaveText("Edit #WarmFilm")
   await expect(menu).toHaveCount(0)
   await clear()
@@ -1177,16 +1241,16 @@ try {
   await type("into a reel with #")
   // Saved styles come first. The built-in looks follow with their previews.
   await expect(menu.getByRole("option").first()).toContainText("Cuts")
-  await expect(menu.locator(".pick-art")).toHaveCount(70)
+  await expect(menu.locator(".pick-art")).toHaveCount(108)
   await shot("picker")
   // Descriptions match too, and each item says what it is.
   await type("chart")
   await expect(
-    menu.getByRole("option").filter({ hasText: "BarRise" })
+    menu.getByRole("option").filter({ hasText: "Bar chart" })
   ).toContainText("Shot")
   await shot("picker-shots")
   for (const _ of "chart") await key("Backspace")
-  await expect(menu.locator(".pick-art")).toHaveCount(70)
+  await expect(menu.locator(".pick-art")).toHaveCount(108)
   await key("ArrowUp")
   await expect(menu.getByRole("option", { selected: true })).toContainText(
     "Countdown"
@@ -2742,10 +2806,24 @@ try {
   expect(saved.messages[0].assets[0].instructions).toContain("amber captions")
   await key("Meta+Shift+k")
   await click("Style library")
+  // The section opens on one look playing and a row of every kind.
+  await expect(p.getByRole("region", { name: "Look of the day" })).toBeVisible()
+  await expect(p.locator(".style-overview .shelf-heading")).toHaveCount(5)
+  await shot("styles-overview")
+  await p
+    .getByRole("region", { name: "Shots" })
+    .getByRole("button", { name: "See all 42" })
+    .click()
+  await expect(p.locator(".catalog article")).toHaveCount(42)
+  await p
+    .getByRole("group", { name: "Style library views" })
+    .getByRole("button", { name: "My styles" })
+    .click()
   await expect(p.locator(".style-browser .catalog")).toContainText("AmberCaps")
   // Keep tab widths stable and use the Mac system font without faux bold.
   const styleTabs = p.getByRole("group", { name: "Style library views" })
   for (const name of [
+    "Overview",
     "My styles",
     "Formats",
     "Motion looks",
@@ -2781,9 +2859,9 @@ try {
   await looksTab.press("Enter")
   await expect(looksTab).toHaveAttribute("aria-pressed", "true")
   expect(await styleTabs.boundingBox()).toEqual(tabPosition)
-  await expect(p.locator(".catalog article")).toHaveCount(20)
+  await expect(p.locator(".catalog article")).toHaveCount(40)
   await expect(p.locator(".style-scope")).toHaveCount(0)
-  await expect(p.locator(".catalog")).not.toContainText("AmberCaps")
+  await expect(p.locator(".page-results")).not.toContainText("AmberCaps")
   await p.locator('[data-style="SwissGrid"]').scrollIntoViewIfNeeded()
   await expect
     .poll(() =>
@@ -2791,7 +2869,7 @@ try {
         .locator('[data-style="SwissGrid"] img')
         .evaluate((el) => el.naturalWidth)
     )
-    .toBe(640)
+    .toBe(960)
   await p.locator('[data-style="SwissGrid"] .style-summary').hover()
   if (
     !(await p.evaluate(
@@ -2804,50 +2882,64 @@ try {
           .locator('[data-style="SwissGrid"] video')
           .evaluate((el) => el.videoWidth)
       )
-      .toBe(640)
+      .toBe(960)
   await shot("looks")
+  // A look opens on a page of its own, and going back returns to its card.
+  await p.locator('[data-style="SwissGrid"] .style-summary').click()
+  const detail = p.locator(".style-detail")
+  await expect(detail.getByRole("heading", { level: 2 })).toHaveText(
+    "Swiss grid"
+  )
+  await expect(detail).toContainText("Design, architecture")
+  await expect(detail.locator(".style-tile")).toHaveCount(4)
+  await shot("look-detail")
+  await key("Escape")
+  await expect(detail).toHaveCount(0)
+  await expect(
+    p.locator('[data-style="SwissGrid"] .style-summary')
+  ).toBeFocused()
   // Formats are recipes for a whole video.
   await styleTabs.getByRole("button", { name: "Formats" }).press("Enter")
-  await expect(p.locator(".catalog article")).toHaveCount(4)
+  await expect(p.locator(".catalog article")).toHaveCount(10)
   await p.locator('[data-style="BeatCut"]').scrollIntoViewIfNeeded()
   await expect
     .poll(() =>
       p.locator('[data-style="BeatCut"] img').evaluate((el) => el.naturalWidth)
     )
-    .toBe(640)
+    .toBe(960)
   await expect(
     p.locator('[data-style="BeatCut"] .style-summary')
-  ).toHaveAttribute("aria-label", "Use Cut to the beat")
+  ).toHaveAttribute("aria-label", "Open Cut to the beat")
   await shot("formats")
   // Shots and effects sit beside the looks. They can't be edited, only used.
   await styleTabs.getByRole("button", { name: "Shots" }).press("Enter")
-  await expect(p.locator(".catalog article")).toHaveCount(30)
-  await expect(p.locator(".catalog")).not.toContainText("Swiss")
+  await expect(p.locator(".catalog article")).toHaveCount(42)
+  await expect(p.locator(".page-results")).not.toContainText("Swiss")
   await p.locator('[data-style="EndCard"]').scrollIntoViewIfNeeded()
   await expect
     .poll(() =>
       p.locator('[data-style="EndCard"] img').evaluate((el) => el.naturalWidth)
     )
-    .toBe(640)
+    .toBe(960)
   await expect(
     p.locator('[data-style="EndCard"] .style-summary')
-  ).toHaveAttribute("aria-label", "Use End card")
+  ).toHaveAttribute("aria-label", "Open End card")
   await shot("shots")
   await styleTabs.getByRole("button", { name: "Effects" }).press("Enter")
   await expect(p.locator(".catalog article")).toHaveCount(16)
-  await expect(p.locator(".catalog")).not.toContainText("Swiss")
+  await expect(p.locator(".page-results")).not.toContainText("Swiss")
   await p.locator('[data-style="Orbit"]').scrollIntoViewIfNeeded()
   await expect
     .poll(() =>
       p.locator('[data-style="Orbit"] img').evaluate((el) => el.naturalWidth)
     )
-    .toBe(640)
+    .toBe(960)
   await shot("effects")
   await styleTabs.getByRole("button", { name: "My styles" }).press("Space")
   await expect(p.locator(".style-scope")).toBeVisible()
   await chooseNative(p.locator(".style-scope"), "global")
   await expect(p.locator(".catalog article")).toHaveCount(3)
-  await expect(p.locator(".catalog")).not.toContainText("Duplicate")
+  await expect(p.locator(".page-results")).not.toContainText("Duplicate")
   await expect(p.locator(".catalog .style-more")).toHaveCount(3)
   await chooseNative(p.locator(".style-scope"), "p:Earlier")
   await expect(p.locator(".catalog article")).toHaveCount(1)
@@ -2908,8 +3000,8 @@ try {
   await p.reload()
   await entry.waitFor()
   await click("Style library")
-  await expect(cover).toBeVisible()
   await search.fill("AmberCaps")
+  await expect(cover).toBeVisible()
   await click("Edit AmberCaps")
   await expect(p.getByLabel("Style preview")).toContainText(
     "Keep current preview"
@@ -3349,8 +3441,9 @@ try {
   await entry.click()
   await type("Keep this prompt ")
   await click("Style library")
+  await search.fill("PopCaptions")
   await p
-    .locator('[data-style="PopCaptions"] button')
+    .locator('.catalog [data-style="PopCaptions"] button')
     .filter({ hasText: "Use" })
     .click()
   await expect(entry).toContainText("Keep this prompt")
@@ -3384,6 +3477,10 @@ try {
   await size(940, 620)
   await p.getByRole("button", { name: "Style library", exact: true }).click()
   const gallery = p.locator(".style-browser")
+  await gallery
+    .getByRole("group", { name: "Style library views" })
+    .getByRole("button", { name: "My styles" })
+    .click()
   await expect(gallery.locator("article")).toHaveCount(154)
   await expect(gallery).not.toContainText("Legacy")
   await expect(gallery.getByRole("group", { name: "Categories" })).toHaveCount(
@@ -3429,7 +3526,7 @@ try {
   await search.fill("line 149.")
   await expect(gallery.locator("article")).toHaveCount(1)
   await expect.poll(fade).toBe(0)
-  await gallery.getByRole("button", { name: "Use", exact: true }).click()
+  await gallery.locator(".style-use").click()
   await expect(entry).toContainText("#SeriesCaptionWithAnExtraLongHandle149")
   await entry.click()
   await key("Meta+ArrowRight")
@@ -3454,7 +3551,9 @@ try {
   await p.reload()
   await entry.waitFor()
   await click("Style library")
-  await expect(p.locator('[data-style="WarmFilm"]')).toHaveCount(0)
+  await search.fill("WarmFilm")
+  await expect(p.locator(".style-browser .page-results")).toBeVisible()
+  await expect(p.locator('.catalog [data-style="WarmFilm"]')).toHaveCount(0)
   await key("Escape")
   await key("Meta+n")
   await size(940, 620)
@@ -3920,6 +4019,7 @@ try {
   await p.reload()
   await entry.waitFor()
   await click("Style library")
+  await search.fill(handle)
   await click("Edit " + cleanName)
   await expect(p.getByLabel("Style name")).toHaveValue(cleanName)
   await expect(thumb).toHaveCSS("object-fit", "contain")
@@ -3945,7 +4045,9 @@ try {
   await expect(previewTip).not.toContainText("Use tight tracking")
   await expect(previewTip.locator("img")).toHaveCSS("object-fit", "contain")
   const previewEdges = await previewTip.evaluate((card) => {
-    const image = card.querySelector(".style-cover")
+    // The picture fills the width, with the words under it.
+    const image = card.querySelector(".style-stage")
+    const cover = card.querySelector(".style-cover")
     const outer = card.getBoundingClientRect()
     const inner = image.getBoundingClientRect()
     const radius = (el) => parseFloat(getComputedStyle(el).borderTopLeftRadius)
@@ -3953,10 +4055,10 @@ try {
       gaps: [
         inner.left - outer.left,
         inner.top - outer.top,
-        outer.bottom - inner.bottom,
+        outer.right - inner.right,
       ],
       radiusDifference: radius(card) - radius(image),
-      imageBorder: getComputedStyle(image, "::after").boxShadow,
+      imageBorder: getComputedStyle(cover, "::after").boxShadow,
       cardShadow: getComputedStyle(card).boxShadow,
     }
   })

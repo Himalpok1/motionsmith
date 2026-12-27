@@ -7,6 +7,7 @@ import { baseKeymap } from "prosemirror-commands"
 import { history, undo, redo, closeHistory } from "prosemirror-history"
 import { ChatIcon, Film01Icon, Folder01Icon } from "@hugeicons/core-free-icons"
 import type { MenuItem, Progress } from "./library"
+import { matchesStyle } from "./style-kinds"
 
 export const scopeIcons = {
   video: Film01Icon,
@@ -94,6 +95,11 @@ export type Style = {
   effect?: boolean
   // A ready-made scene for motion graphics.
   shot?: boolean
+  // Where a built-in item stands in the gallery, what it suits, and what an
+  // effect or a shot has to be given.
+  group?: string
+  best?: string
+  words?: string
   community?: { id: string; author: string }
   links?: string[]
   summary?: string
@@ -405,33 +411,29 @@ function queryAt(
   const options = choices.filter((s) => {
     if (filter !== "All" && filter !== s.group) return false
     if (!query) return true
-    const search = [
-      s.name,
-      s.displayName,
-      s.summary,
-      // A built-in look's long direction matches almost any word.
-      s.builtin ? "" : s.detail,
-      s.asset?.note,
-      s.kind,
-      builtinKind(s),
-      s.group,
-    ]
+    // The same search as in the style picker.
+    if (!s.asset) return matchesStyle(s, query)
+    const search = [s.name, s.detail, s.asset.note, s.kind, s.group]
       .join(" ")
       .toLowerCase()
     return terms.every((term) => search.includes(term))
   })
-  if (trigger === "@" && query) {
-    // Prefer an actual title match over every clip from a matching project.
-    const score = (s: Choice) => {
-      const name = s.name.toLowerCase()
-      return name === query
-        ? 0
-        : name.startsWith(query)
-          ? 1
-          : name.includes(query)
-            ? 2
-            : 3
-    }
+  if (query) {
+    // Prefer an actual title match over every clip from a matching project,
+    // and over a style that only has the word in its description.
+    const score = (s: Choice) =>
+      Math.min(
+        ...[s.name, (!s.asset && s.displayName) || s.name].map((title) => {
+          const name = title.toLowerCase()
+          return name === query
+            ? 0
+            : name.startsWith(query)
+              ? 1
+              : name.includes(query)
+                ? 2
+                : 3
+        })
+      )
     options.sort((a, b) => score(a) - score(b))
   }
   return {
@@ -747,8 +749,37 @@ export function createPrompt(
       source.from
     )
   }
+  // Put a style from the picker where the user was typing.
+  function pick(style: Style) {
+    close()
+    const { state } = view
+    const typed = queryAt(state, events.known(), events.project())
+    const from = typed?.trigger === "#" ? typed.from : state.selection.from
+    const item: Asset = {
+      id: crypto.randomUUID(),
+      name: style.name,
+      style: true,
+      styleId: style.id,
+      instructions: style.detail,
+      reference: false,
+      note: "",
+    }
+    if (style.format && from === state.selection.from) {
+      // A message has one format, so a new one takes the place of the old.
+      if (!message(state.doc).assets.some((a) => formatOf(a) === style))
+        format(item)
+      return view.focus()
+    }
+    insert([item], from)
+  }
+  // What has been typed after #, to go on searching for it in the picker.
+  function typedStyle() {
+    const typed = queryAt(view.state, events.known(), events.project())
+    close()
+    return typed?.trigger === "#" ? typed.query : ""
+  }
   // A click opens an OS menu. Typing keeps focus and filtering in the editor.
-  async function browse(trigger: "#" | "@") {
+  async function browse(trigger: "@") {
     close()
     const state = view.state
     const existing = queryAt(state, events.known(), events.project())
@@ -757,14 +788,9 @@ export function createPrompt(
         ? existing
         : queryAt(state, events.known(), events.project(), trigger)!
     let items: MenuItem[] = source.options.map((s, i) => {
-      const detail = (
-        s.asset
-          ? [s.kind, s.detail].filter(Boolean).join(" · ")
-          : s.summary ||
-            s.detail ||
-            s.assets?.map((a) => a.name).join(", ") ||
-            ""
-      )
+      const detail = [s.kind, s.detail]
+        .filter(Boolean)
+        .join(" · ")
         .replace(/\s+/g, " ")
         .trim()
       return {
@@ -774,7 +800,7 @@ export function createPrompt(
         toolTip: [detail, s.hint].filter(Boolean).join("\n").slice(0, 512),
       }
     })
-    if (trigger === "@" && !source.query && source.groups.length) {
+    if (!source.query && source.groups.length) {
       // Leave attached files one click away even in a large library.
       const current = attached(state.doc).length
       const local = items.slice(0, current)
@@ -795,14 +821,10 @@ export function createPrompt(
         ? items
         : [
             {
-              label:
-                trigger === "#" ? "No matching styles" : "No matching items",
+              label: "No matching items",
               enabled: false,
             },
           ]),
-      ...(trigger === "#"
-        ? [{ label: "-" }, { id: "manage", label: "Manage Styles…" }]
-        : []),
     ])
     if (
       view.isDestroyed ||
@@ -812,7 +834,6 @@ export function createPrompt(
       return
     view.focus()
     if (action?.startsWith("pick:")) choose(Number(action.slice(5)), source)
-    return action
   }
   async function files(
     list?: FileList,
@@ -986,6 +1007,8 @@ export function createPrompt(
       if (menu) show({ ...menu, index })
     },
     browse,
+    pick,
+    typedStyle,
     filter,
     choose,
     insert,

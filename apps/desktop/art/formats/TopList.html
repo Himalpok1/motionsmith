@@ -1,0 +1,38 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><style>
+body { margin: 0 }
+#root { position: relative; width: 1920px; height: 1080px; overflow: hidden; background: #ffd45c; font-family: Poppins; color: #23160f }
+.scene { position: absolute; inset: 0; overflow: hidden }
+.num { position: absolute; left: 90px; top: 20px; font-size: 640px; font-weight: 900; line-height: 1.1; letter-spacing: -.07em; color: #23160f }
+.name { position: absolute; left: 110px; bottom: 170px; font-size: 128px; font-weight: 900; line-height: 1; letter-spacing: -.05em }
+.why { position: absolute; left: 116px; bottom: 92px; font: 600 48px Inter; letter-spacing: -.02em }
+svg { position: absolute; right: 90px; top: 130px; width: 860px; height: 860px; overflow: visible }
+#toast, #egg { transform-box: fill-box; transform-origin: center }
+</style></head><body>
+<div id="root" data-composition-id="root" data-width="1920" data-height="1080" data-start="0" data-duration="7">
+  <div class="scene" id="a" style="background:#ffd45c"><div class="num">3</div><div class="name">Toast</div><div class="why">Two minutes, no pan</div>
+    <svg viewBox="0 0 400 400"><g id="toast"><path d="M80 130c-50-70 40-110 120-110s170 40 120 110c-8 12-12 20-12 34v150q0 26-26 26H118q-26 0-26-26V164c0-14-4-22-12-34Z" fill="#b8672a"/><path d="M104 134c-36-52 30-88 96-88s132 36 96 88c-10 14-14 24-14 40v124q0 14-14 14H132q-14 0-14-14V174c0-16-4-26-14-40Z" fill="#f6d6a0"/><path id="butter" d="M160 160h84l12 60h-84Z" fill="#fff3a8"/></g></svg></div>
+  <div class="scene" id="b" style="background:#8fd3e8"><div class="num">2</div><div class="name">Fried egg</div><div class="why">Four minutes, one pan</div>
+    <svg viewBox="0 0 400 400"><g id="pan"><rect x="330" y="176" width="210" height="44" rx="22" fill="#23160f"/><circle cx="190" cy="200" r="180" fill="#23160f"/><circle cx="190" cy="200" r="156" fill="#3b2a22"/></g><g id="egg"><path d="M110 150c20-70 120-60 140-20 60-10 90 70 40 110-10 70-110 60-140 30-70 10-90-80-40-120Z" fill="#fffaf0"/><circle cx="196" cy="196" r="52" fill="#ffb020"/><circle cx="180" cy="180" r="13" fill="#ffe3a0"/></g></svg></div>
+  <div class="scene" id="c" style="background:#ff7f5c"><div class="num">1</div><div class="name">Porridge</div><div class="why">Five minutes, full until lunch</div>
+    <svg viewBox="0 0 400 400"><g id="bowl"><ellipse cx="200" cy="190" rx="190" ry="60" fill="#fffaf0"/><ellipse cx="200" cy="190" rx="164" ry="44" fill="#ecd3a4"/><path d="M10 190c0 130 90 180 190 180s190-50 190-180c0 40-90 62-190 62S10 230 10 190Z" fill="#fffaf0"/></g><g id="berries"><circle cx="150" cy="182" r="22" fill="#4b3fa8"/><circle cx="206" cy="196" r="22" fill="#4b3fa8"/><circle cx="252" cy="178" r="22" fill="#d42e4c"/><circle cx="196" cy="166" r="20" fill="#d42e4c"/></g></svg></div>
+</div>
+<script src="edit/lib/anime.umd.min.js"></script>
+<script src="edit/lib/motion.js"></script>
+<script>
+const tl = anime.createTimeline({ autoplay: false, defaults: { ease: "outExpo", duration: 700 } })
+const enter = (id, at) => {
+  if (at) tl.add(id, { y: [1080, 0], duration: 550, ease: "inOutQuart" }, at - 300)
+  tl.add(id + " .num", { y: [500, 0] }, at + 50)
+    .add(id + " .name", { x: [-500, 0], opacity: [0, 1] }, at + 250)
+    .add(id + " .why", { x: [-400, 0], opacity: [0, 1] }, at + 400)
+}
+enter("#a", 0); enter("#b", 2100); enter("#c", 4200)
+tl.add("#toast", { y: [420, -30, 0], rotate: [14, -5, 0], duration: 1000, ease: "outQuad" }, 200)
+  .add("#butter", { y: [-240, 0], duration: 500, ease: "outBounce" }, 900)
+  .add("#pan", { x: [500, 0] }, 2200)
+  .add("#egg", { y: [0, -230, 0], rotate: [0, 180, 360], duration: 1100, ease: "inOutQuad" }, 2700)
+  .add("#bowl", { y: [500, 0] }, 4300)
+  .add("#berries circle", { y: [-420, 0], duration: 700, ease: "outBounce", delay: anime.stagger(110) }, 4700)
+window.__timelines = { root: motion(tl) }
+</script></body></html>

@@ -1,0 +1,51 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8" />
+<style>
+  body { margin: 0; }
+  #root { position: relative; width: 1280px; height: 720px; overflow: hidden; background: #1c0d08; }
+  .clip { position: absolute; inset: 0; }
+  #cloth { position: absolute; inset: 0; background: radial-gradient(circle at 62% 42%,#fff0c2,#ffcf72 20%,#f29a3a 44%,#a8481c 72%,#3a1509); } #weave { position: absolute; inset: 0; background: repeating-linear-gradient(#5a200a14 0 2px,#0000 2px 4px),repeating-linear-gradient(90deg,#5a200a14 0 2px,#0000 2px 4px); }
+  svg { position: absolute; inset: 0; overflow: visible; } .far { filter: blur(7px); opacity: .5; } .mid { filter: blur(2.5px); opacity: .82; } .near { filter: blur(.7px); }
+  h1 { position: absolute; left: 86px; top: 78px; margin: 0; font: 700 92px/1.02 "Playfair Display"; letter-spacing: -.03em; color: #1c0d08; } #dark { position: absolute; inset: 0; box-shadow: inset 0 0 190px 60px #1c0d08; }
+</style>
+</head>
+<body>
+<div id="root" data-composition-id="root" data-width="1280" data-height="720" data-start="0" data-duration="4">
+<section class="clip" id="scene" data-start="0" data-duration="4" data-track-index="0">
+<div id="cloth"></div>
+<svg class="far" viewBox="0 0 1280 720"><g id="hills" fill="#1c0d08"><path d="M-60 720V520Q180 400 420 510T860 480T1340 500V720Z"/></g></svg>
+<svg class="mid" viewBox="0 0 1280 720"><g id="trees" fill="none" stroke="#1c0d08" stroke-linecap="round"><path d="M1090 740Q1080 520 1110 330" stroke-width="34"/><path d="M1098 520Q1030 450 980 440M1100 450Q1160 380 1230 372M1106 390Q1070 310 1010 290M1110 340Q1130 270 1190 230" stroke-width="15"/><path d="M980 440q-40-6-60-34M1010 290q-36-4-50-34M1190 230q24-24 60-24M1230 372q30 4 60-10" stroke-width="8"/></g></svg>
+<svg class="near" viewBox="0 0 1280 720"><defs><mask id="cut"><rect x="-400" y="-400" width="2200" height="1600" fill="white"/><g fill="black"><circle cx="771" cy="262" r="5"/><path d="M585 392q22-26 50-10q-22 26-50 10zM645 398q18-24 44-10q-18 24-44 10zM560 420q14-22 38-10q-14 22-38 10z"/></g></mask></defs>
+<path id="ground" d="M-60 720V640Q320 600 700 636T1340 616V720Z" fill="#1c0d08"/>
+<g id="deer"><path d="M620 760V440" stroke="#1c0d08" stroke-width="7"/><g mask="url(#cut)"><g class="leg" style="transform-origin:560px 440px"><path d="M540 420L556 520L536 636H552L578 520L584 430Z" fill="#1c0d08"/></g><g class="leg" style="transform-origin:700px 440px"><path d="M688 420L700 520L690 636H706L722 520L724 420Z" fill="#1c0d08"/></g><path d="M522 392Q540 350 620 356T722 330L748 268Q760 232 786 244L836 268Q846 280 830 286L792 290Q780 340 758 380Q742 446 690 440Q600 452 552 446Q520 436 522 392Z" fill="#1c0d08"/><path d="M526 384q-22-6-26-28q26 0 38 18z" fill="#1c0d08"/></g>
+<g id="horns" fill="none" stroke="#1c0d08" stroke-width="8" stroke-linecap="round"><path d="M772 246Q752 190 700 176M756 208Q764 170 748 140M724 184Q716 160 694 146"/><path d="M784 246Q792 186 846 168M796 204Q786 166 806 134M826 176Q838 152 864 146"/></g></g>
+<g id="birds" fill="#1c0d08"><path d="M930 180q30-34 54 0q22-34 58-6q-34-8-56 26q-24-34-56-20z"/><path d="M1020 120q18-20 34 0q14-20 36-4q-22-4-36 16q-16-20-34-12z"/></g></svg>
+<h1>The last<br>of the light</h1><div id="weave"></div><div id="dark"></div>
+</section>
+</div>
+<script src="edit/lib/anime.umd.min.js"></script>
+<script src="edit/lib/motion.js"></script>
+<script>
+const { createTimeline, stagger, steps, svg } = anime
+const tl = createTimeline({ autoplay: false, defaults: { ease: "outExpo", duration: 800 } })
+tl.add("#cloth", { opacity: [0.12, 1], duration: 900, ease: "outQuad" }, 0)
+  .add("#hills", { x: [-160, 40], duration: 4000, ease: "outSine" }, 0)
+  .add("#trees", { x: [520, 0], duration: 1400, ease: "outCubic" }, 200)
+  .add("#ground", { y: [130, 0], duration: 900, ease: "outCubic" }, 0)
+  .add("#deer", { x: [-900, 0], duration: 2100, ease: "outSine" }, 300)
+  .add("h1", { opacity: [0, 1], duration: 900, ease: "linear" }, 1300)
+  .add("#birds", { x: [260, -120], y: [40, -50], duration: 2800, ease: "linear" }, 1200)
+  .add("#cloth", { opacity: [1, 0.9], duration: 500, ease: "inOutSine" }, 1700)
+  .add("#cloth", { opacity: 1, duration: 600, ease: "inOutSine" }, 2200)
+// A rocking walk from the stick.
+for (let i = 0; i < 7; i++) {
+  tl.add("#deer", { rotate: i % 2 ? 1.6 : -1.6, y: i % 2 ? 0 : -9, transformOrigin: ["620px 760px", "620px 760px"], duration: 300, ease: "inOutSine" }, 300 + i * 300)
+    .add(".leg", { rotate: (el, n) => ((i + n) % 2 ? 13 : -13), duration: 300, ease: "inOutSine" }, 300 + i * 300)
+}
+tl.add("#deer", { rotate: 0, y: 0, duration: 400, ease: "inOutSine" }, 2400).add(".leg", { rotate: 0, duration: 400, ease: "inOutSine" }, 2400)
+window.__timelines = { root: motion(tl) }
+</script>
+</body>
+</html>

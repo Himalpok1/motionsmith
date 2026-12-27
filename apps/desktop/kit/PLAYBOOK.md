@@ -78,7 +78,7 @@ If the user asked only for a plan, show the plan and wait. Otherwise build it.
 
 ### Ready-made shots
 
-Thirty finished scenes are ready to use: titles, charts, steps, screens, transitions and an end card. If you have an add_shot tool, use that. Otherwise run this in the video's folder. The program is on your PATH, or at `KIT/bin/shots`:
+Forty-two finished scenes are ready to use: titles, words, numbers, ideas, screens, pictures, transitions and an end card. If you have an add_shot tool, use that. Otherwise run this in the video's folder. The program is on your PATH, or at `KIT/bin/shots`:
 
 ```sh
 shots list

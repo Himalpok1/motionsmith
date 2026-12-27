@@ -1,5 +1,7 @@
 title: Paper cut
 summary: Layered coloured paper with real depth
+group: Hand-made
+best: Nature, children, gentle explainers
 try: Tell the water cycle in 20 seconds: sun, sea, cloud, rain, river and back to the sea.
 
 Everything is cut from coloured paper and photographed from above. Four to six flat layers with soft shadows that grow with height.

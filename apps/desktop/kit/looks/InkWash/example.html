@@ -1,0 +1,45 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8" />
+<style>
+  body { margin: 0; }
+  #root { position: relative; width: 1280px; height: 720px; overflow: hidden; background: #f1ece0; }
+  .clip { position: absolute; inset: 0; }
+  svg { position: absolute; inset: 0; } h1 { position: absolute; left: 92px; top: 470px; margin: 0; font: 400 104px/1 "EB Garamond"; letter-spacing: .01em; color: #1a1a1c; }
+  #seal { position: absolute; left: 100px; top: 600px; width: 54px; height: 54px; border-radius: 6px; background: #c23a2b; } #seal:before { content: ""; position: absolute; inset: 11px 14px; border: 4px solid #f1ece0; border-width: 4px 0; } #seal:after { content: ""; position: absolute; left: 25px; top: 10px; width: 4px; height: 34px; background: #f1ece0; }
+</style>
+</head>
+<body>
+<div id="root" data-composition-id="root" data-width="1280" data-height="720" data-start="0" data-duration="4">
+<section class="clip" id="scene" data-start="0" data-duration="4" data-track-index="0">
+<svg viewBox="0 0 1280 720">
+<defs>
+<linearGradient id="f1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1a1a1c" stop-opacity=".34"/><stop offset="1" stop-color="#1a1a1c" stop-opacity="0"/></linearGradient>
+<linearGradient id="f2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1a1a1c" stop-opacity=".85"/><stop offset=".9" stop-color="#1a1a1c" stop-opacity="0"/></linearGradient>
+<filter id="wash" x="-10%" y="-20%" width="120%" height="140%"><feTurbulence type="fractalNoise" baseFrequency=".012" numOctaves="5" seed="12"/><feDisplacementMap in="SourceGraphic" scale="54"/><feGaussianBlur stdDeviation="1.4"/></filter>
+<filter id="dry" x="-20%" y="-20%" width="140%" height="140%"><feTurbulence type="fractalNoise" baseFrequency=".03" numOctaves="3" seed="5" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="20" result="a"/><feTurbulence type="fractalNoise" baseFrequency=".008 .16" numOctaves="2" seed="21"/><feColorMatrix values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -7 4.7" result="h"/><feComposite in="a" in2="h" operator="in"/></filter>
+</defs>
+<g filter="url(#wash)"><path class="hill" d="M520 520L700 300L790 370L900 210L1040 350L1120 290L1330 520Z" fill="url(#f1)"/></g>
+<g filter="url(#wash)"><path class="hill" d="M740 640L900 440L980 500L1090 380L1340 640Z" fill="url(#f2)"/></g>
+<g filter="url(#dry)"><path id="ring" d="M352 372A150 150 0 1 1 420 340" fill="none" stroke="#1a1a1c" stroke-width="34" stroke-linecap="round"/></g>
+<g id="birds" fill="none" stroke="#1a1a1c" stroke-width="4" stroke-linecap="round"><path class="b" d="M690 180q14-16 26 0q12-16 28-2"/><path class="b" d="M760 142q10-12 20 0q10-12 22-1"/><path class="b" d="M640 132q8-10 16 0q8-10 17-1"/></g>
+</svg>
+<h1>still water</h1><div id="seal"></div>
+</section>
+</div>
+<script src="edit/lib/anime.umd.min.js"></script>
+<script src="edit/lib/motion.js"></script>
+<script>
+const { createTimeline, stagger, steps, svg } = anime
+const tl = createTimeline({ autoplay: false, defaults: { ease: "outExpo", duration: 800 } })
+tl.add(svg.createDrawable("#ring"), { draw: ["0 0", "0 1"], duration: 1300, ease: "outCubic" }, 0)
+  .add(".hill", { y: [190, 0], opacity: [0, 1], duration: 1700, delay: stagger(350), ease: "outQuart" }, 350)
+  .add(svg.createDrawable(".b"), { draw: ["0 0", "0 1"], duration: 350, delay: stagger(160), ease: "outQuad" }, 1500)
+  .add("#birds", { x: [0, 60], y: [0, -14], duration: 2500, ease: "linear" }, 1500)
+  .add("h1", { clipPath: ["inset(-10% 100% -20% 0%)", "inset(-10% -2% -20% 0%)"], duration: 1000, ease: "inOutSine" }, 1000)
+  .add("#seal", { scale: [1.7, 1], opacity: [0, 1], duration: 260, ease: "outQuart" }, 2050)
+window.__timelines = { root: motion(tl) }
+</script>
+</body>
+</html>

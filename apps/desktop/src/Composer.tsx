@@ -12,7 +12,10 @@ import {
 import { createPortal } from "react-dom"
 import { motion } from "motion/react"
 
-import { ManageStyles, token } from "./Styles"
+import { ManageStyles } from "./Styles"
+import { StylePicker } from "./StylePicker"
+import { StyleStage, StyleTile } from "./StyleTile"
+import { stylesFor, token } from "./style-kinds"
 import { Artwork } from "./Shortcuts"
 import { StylePreview } from "./StylePreview"
 import { ComposerChevron, Icon } from "./Icon"
@@ -679,7 +682,7 @@ function StyleHover({ token, asset }: { token: HTMLElement; asset: Asset }) {
   const summary = style.summary?.trim() || style.detail.trim().split(/\n/, 1)[0]
   return createPortal(
     <div ref={card} role="tooltip" className="style-hover" id={id}>
-      <StylePreview style={style} />
+      <StyleStage style={style} />
       <div>
         <b>{style.displayName || style.name}</b>
         {summary && (
@@ -864,6 +867,7 @@ export function Composer({
   const action =
     mode === "steer" ? "Steer" : mode === "queue" ? "Queue" : "Send"
   const [planning, plan] = useState(() => planned.has(draftId))
+  const [picker, setPicker] = useState<{ query: string }>()
   const planFirst = !!storyboard && planning
   function togglePlan() {
     if (planning) planned.delete(draftId)
@@ -1125,7 +1129,9 @@ export function Composer({
         {menu && (
           <div
             ref={popup}
-            className="picker"
+            className={
+              "picker" + (menu.trigger === "#" ? " style-results" : "")
+            }
             onMouseDown={(e) => e.preventDefault()}
           >
             {menu.groups.length > 0 && (
@@ -1181,10 +1187,17 @@ export function Composer({
                   {s.asset ? (
                     <MentionArt asset={s.asset} />
                   ) : (
-                    <StylePreview style={s} compact />
+                    <StylePreview
+                      style={s}
+                      compact
+                      animate={
+                        i === menu.index &&
+                        !matchMedia("(prefers-reduced-motion: reduce)").matches
+                      }
+                    />
                   )}
                   <span className="pick-copy">
-                    <span>{s.name}</span>
+                    <span>{(!s.asset && s.displayName) || s.name}</span>
                     {(!s.asset || s.detail) && (
                       <span className="pick-detail">
                         {s.summary ||
@@ -1212,6 +1225,11 @@ export function Composer({
                 </div>
               )}
             </div>
+            {menu.trigger === "#" && selected && (
+              <div className="picked-style" aria-hidden>
+                <StyleStage style={selected} />
+              </div>
+            )}
             {selected?.hint &&
               (!!menu.groups.length || selected.asset?.scope) && (
                 <div className="mention-hint">{selected.hint}</div>
@@ -1295,10 +1313,8 @@ export function Composer({
             title="Choose a style (#)"
             aria-label="Styles"
             data-command="Choose a style"
-            aria-haspopup="menu"
-            onClick={async () => {
-              if ((await editor.current!.browse("#")) === "manage") manage()
-            }}
+            aria-haspopup="dialog"
+            onClick={() => setPicker({ query: editor.current!.typedStyle() })}
           >
             <Icon icon={HashtagIcon} size={16} />
             <span>Style</span>
@@ -1362,30 +1378,53 @@ export function Composer({
           </button>
         )}
       </div>
+      {picker && (
+        <StylePicker
+          styles={stylesFor(projectName)}
+          query={picker.query}
+          onPick={(s) => editor.current!.pick(s)}
+          onExample={
+            !compact && (!text.trim() || shown)
+              ? (s) => editor.current!.example(token(s))
+              : undefined
+          }
+          onManage={() => manage()}
+          close={() => {
+            setPicker(undefined)
+            editor.current?.view.focus()
+          }}
+        />
+      )}
       {formats.length > 0 && (
         <div className="formats" role="group" aria-label="Ways to start">
-          {formats.map((s) => (
-            <button
-              key={s.name}
-              aria-pressed={format?.name === s.name}
-              title={s.summary + (s.needs ? ".\nNeeds: " + s.needs : "")}
-              data-command={"Start a " + s.displayName}
-              onClick={() => editor.current!.format(token(s))}
-            >
-              {s.displayName}
-            </button>
-          ))}
-          {examples.length > 1 && (
-            <button
-              className="example"
-              disabled={!!text.trim() && !shown}
-              title="Fill in a look and a prompt that shows what it can do"
-              data-command="Try an example prompt"
-              onClick={tryExample}
-            >
-              {shown ? "Another example" : "Try an example"}
-            </button>
-          )}
+          <div className="formats-bar">
+            <b>Start with a format</b>
+            {examples.length > 1 && (
+              <button
+                className="example"
+                disabled={!!text.trim() && !shown}
+                title="Fill in a look and a prompt that shows what it can do"
+                data-command="Try an example prompt"
+                onClick={tryExample}
+              >
+                {shown ? "Another example" : "Try an example"}
+              </button>
+            )}
+            <button onClick={() => manage()}>All styles</button>
+          </div>
+          <div className="formats-row">
+            {formats.map((s) => (
+              <StyleTile
+                key={s.name}
+                style={s}
+                summary={false}
+                aria-pressed={format?.name === s.name}
+                title={s.summary + (s.needs ? ".\nNeeds: " + s.needs : "")}
+                data-command={"Start a " + s.displayName}
+                onClick={() => editor.current!.format(token(s))}
+              />
+            ))}
+          </div>
         </div>
       )}
       <div className="bins" id={listId + "-bins"} hidden={!targetsVisible}>

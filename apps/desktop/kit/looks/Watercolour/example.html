@@ -1,0 +1,53 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8" />
+<style>
+  body { margin: 0; }
+  #root { position: relative; width: 1280px; height: 720px; overflow: hidden; background: #fbf7ee; }
+  .clip { position: absolute; inset: 0; }
+  svg { position: absolute; inset: 0; } .w { mix-blend-mode: multiply; }
+  h1 { position: absolute; left: 86px; top: 64px; margin: 0; font: 700 118px/1 "EB Garamond"; letter-spacing: -.02em; color: #26424f; }
+  #grain { position: absolute; inset: 0; mix-blend-mode: multiply; opacity: .5; }
+</style>
+</head>
+<body>
+<div id="root" data-composition-id="root" data-width="1280" data-height="720" data-start="0" data-duration="4">
+<section class="clip" id="scene" data-start="0" data-duration="4" data-track-index="0">
+<svg viewBox="0 0 1280 720">
+<defs>
+<filter id="wet" x="-20%" y="-20%" width="140%" height="140%"><feTurbulence type="fractalNoise" baseFrequency=".011" numOctaves="5" seed="7"/><feDisplacementMap in="SourceGraphic" scale="58" result="a"/>
+<feMorphology in="a" operator="erode" radius="5" result="in"/><feGaussianBlur in="in" stdDeviation="7" result="soft"/><feComposite in="a" in2="soft" operator="arithmetic" k2="1" k3="-.34" result="rim"/>
+<feTurbulence type="fractalNoise" baseFrequency=".014" numOctaves="4" seed="3"/><feColorMatrix values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1.5 .22" result="pool"/><feComposite in="rim" in2="pool" operator="in"/></filter>
+<filter id="edge" x="-40%" y="-40%" width="180%" height="180%"><feTurbulence type="fractalNoise" baseFrequency=".02" numOctaves="3" seed="5"/><feDisplacementMap in="SourceGraphic" scale="70"/><feGaussianBlur stdDeviation="9"/></filter>
+<filter id="brush"><feTurbulence type="fractalNoise" baseFrequency=".04" numOctaves="2" seed="2"/><feDisplacementMap in="SourceGraphic" scale="7"/></filter>
+</defs>
+<g id="washes"></g>
+<g filter="url(#brush)" fill="none" stroke="#26424f" stroke-linecap="round" stroke-width="5"><path class="k" d="M560 560Q610 588 668 560"/><path class="k" d="M612 556V470"/><path class="k" d="M616 474Q664 510 660 546H618"/><path class="k" d="M500 612H590M640 632H760M430 650H520" stroke-width="3.5"/></g>
+</svg>
+<h1>Lake light</h1>
+<svg id="grain" width="1280" height="720"><filter id="paper"><feTurbulence type="fractalNoise" baseFrequency=".8" numOctaves="3" seed="8"/><feColorMatrix values="0 0 0 0 .5 0 0 0 0 .45 0 0 0 0 .35 0 0 0 .5 -.16"/></filter><rect width="1280" height="720" filter="url(#paper)"/></svg>
+</section>
+</div>
+<script src="edit/lib/anime.umd.min.js"></script>
+<script src="edit/lib/motion.js"></script>
+<script>
+const { createTimeline, stagger, steps, svg } = anime
+const tl = createTimeline({ autoplay: false, defaults: { ease: "outExpo", duration: 800 } })
+// Each wash soaks outwards: a rough circle in its own mask grows from a drop.
+const washes = [
+  ["M930 116a92 92 0 1 0 1 0z", "#f3a25f", 930, 208, 150, 100],
+  ["M150 420Q360 210 560 330T900 250T1180 420V480H150z", "#7f9fc0", 640, 380, 720, 350],
+  ["M110 470Q300 330 470 420T760 380T1190 480V520H110z", "#e2725b", 420, 440, 760, 750],
+  ["M700 480Q860 350 1010 420T1210 480V520H700z", "#2f7a6b", 960, 460, 420, 1150],
+  ["M120 505H1200Q1150 650 960 660T520 676T180 640z", "#4f86a6", 650, 580, 720, 1000],
+]
+const box = document.querySelector("#washes")
+box.innerHTML = washes.map(([d, fill, x, y], i) => `<mask id="m${i}"><circle class="drop" cx="${x}" cy="${y}" r="0" fill="white" filter="url(#edge)"/></mask><g class="w" mask="url(#m${i})"><path d="${d}" fill="${fill}" opacity=".8" filter="url(#wet)"/></g>`).join("")
+washes.forEach(([, , , , r, at], i) => tl.add(document.querySelectorAll(".drop")[i], { r: [0, r], duration: 1500, ease: "outQuart" }, at))
+tl.add("h1", { clipPath: ["inset(-10% 100% -20% 0%)", "inset(-10% -2% -20% 0%)"], duration: 1100, ease: "inOutSine" }, 500)
+  .add(svg.createDrawable(".k"), { draw: ["0 0", "0 1"], duration: 420, delay: stagger(150), ease: "inOutQuad" }, 1700)
+window.__timelines = { root: motion(tl) }
+</script>
+</body>
+</html>

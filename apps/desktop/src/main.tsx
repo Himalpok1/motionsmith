@@ -7,6 +7,7 @@ import "@workspace/ui/globals.css"
 import { App } from "./App.tsx"
 import "./workflow.css"
 import "./studio.css"
+import "./style-picker.css"
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>

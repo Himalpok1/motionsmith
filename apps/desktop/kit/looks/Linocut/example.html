@@ -1,0 +1,59 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8" />
+<style>
+  body { margin: 0; }
+  #root { position: relative; width: 1280px; height: 720px; overflow: hidden; background: #f3e9d6; }
+  .clip { position: absolute; inset: 0; }
+  svg { position: absolute; inset: 0; } h1 { position: absolute; left: 60px; top: 56px; margin: 0; font: 400 150px/.88 "Archivo Black"; letter-spacing: -.05em; color: #181512; filter: url(#rough); }
+  #print { position: absolute; inset: 0; }
+</style>
+</head>
+<body>
+<div id="root" data-composition-id="root" data-width="1280" data-height="720" data-start="0" data-duration="4">
+<section class="clip" id="scene" data-start="0" data-duration="4" data-track-index="0">
+<div id="print"><svg viewBox="0 0 1280 720">
+<defs><filter id="rough" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency=".06" numOctaves="2" seed="3" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="7" result="a"/><feTurbulence type="fractalNoise" baseFrequency=".55" numOctaves="2" seed="6"/><feColorMatrix values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -11 7.9" result="s"/><feComposite in="a" in2="s" operator="in"/></filter></defs>
+<g filter="url(#rough)"><circle id="sun" cx="930" cy="262" r="128" fill="#d9432f"/><g id="rays"></g></g>
+<g filter="url(#rough)" id="sea"></g>
+</svg></div><h1>HIGH<br>TIDE</h1>
+</section>
+</div>
+<script src="edit/lib/anime.umd.min.js"></script>
+<script src="edit/lib/motion.js"></script>
+<script>
+const { createTimeline, stagger, steps, svg } = anime
+const tl = createTimeline({ autoplay: false, defaults: { ease: "outExpo", duration: 800 } })
+// A cut: pointed at both ends, widest in the middle.
+const cut = (x1, y1, x2, y2, w) => {
+  const mx = (x1 + x2) / 2, my = (y1 + y2) / 2, l = Math.hypot(x2 - x1, y2 - y1), nx = (-(y2 - y1) / l) * w, ny = ((x2 - x1) / l) * w
+  return `M${x1} ${y1}Q${mx + nx} ${my + ny} ${x2} ${y2}Q${mx - nx} ${my - ny} ${x1} ${y1}Z`
+}
+document.querySelector("#rays").innerHTML = Array.from({ length: 40 }, (_, i) => {
+  const a = (i / 40) * Math.PI * 2, far = i % 2 ? 262 : 214
+  return `<path class="ray" d="${cut(930 + Math.cos(a) * 146, 262 + Math.sin(a) * 146, 930 + Math.cos(a) * far, 262 + Math.sin(a) * far, 11)}" fill="#181512"/>`
+}).join("")
+const wave = (y, h, shift) => {
+  let d = `M${-240 + shift} 900V${y}`
+  for (let x = -240 + shift; x < 1500; x += 240) d += `q60 ${-h} 130 ${-h * 0.7}q-34 ${h * 0.2} -22 ${h * 0.55}q30 ${h * 0.3} 132 ${h * 0.15}`
+  return d + "V900Z"
+}
+const sea = document.querySelector("#sea")
+;[[452, 84, 0], [548, 92, -120], [650, 96, -40]].forEach(([y, h, shift], n) => {
+  let marks = ""
+  for (let x = -240 + shift; x < 1500; x += 240) for (let k = 0; k < 4; k++) marks += `<path d="M${x + 14 + k * 9} ${y + 12 + k * 17}q${64} ${-h * 0.5} ${118 - k * 8} ${-h * 0.3}q${-60} ${-h * 0.02} ${-118 + k * 8} ${h * 0.3}z" fill="#f3e9d6"/>`
+  sea.insertAdjacentHTML("beforeend", `<g class="wave"><path d="${wave(y, h, shift)}" fill="${n === 1 ? "#d9432f" : "#181512"}" stroke="#f3e9d6" stroke-width="9"/>${marks}</g>`)
+})
+const twos = (n) => steps(n)
+tl.add("#sun", { r: [0, 128], duration: 420, ease: twos(5) }, 100)
+  .add(".ray", { opacity: [0, 1], duration: 1, delay: stagger(24) }, 450)
+  .add(".wave", { y: [420, 0], duration: 660, delay: stagger(200), ease: "outQuart" }, 300)
+  .add("h1", { scale: [1.08, 1], opacity: [0, 1], duration: 160, ease: twos(2) }, 1250)
+  .add("#rays", { rotate: [0, 18], transformOrigin: ["930px 262px", "930px 262px"], duration: 2500, ease: twos(10) }, 1500)
+  .add(".wave:nth-child(odd)", { x: [0, 90], duration: 2800, ease: twos(16) }, 1200)
+  .add(".wave:nth-child(2)", { x: [0, -90], duration: 2800, ease: twos(16) }, 1200)
+window.__timelines = { root: motion(tl) }
+</script>
+</body>
+</html>

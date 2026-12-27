@@ -1,5 +1,7 @@
 title: Pixel quest
 summary: A tiny game where every goal is a level
+group: Screen
+best: Games, habits, step-by-step challenges
 try: Turn a morning into a 15 second game with three levels: get out of bed, make coffee, catch the bus.
 
 A small side-scrolling game about the subject. Progress is something you can watch being collected.

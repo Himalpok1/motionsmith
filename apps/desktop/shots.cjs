@@ -31,6 +31,8 @@ const shots = () =>
     name: shot.name,
     displayName: shot.title,
     summary: shot.summary,
+    group: shot.group,
+    words: shot.words,
     detail:
       `Use the ready-made ${shot.name} shot in the video. ${shot.summary}.\n` +
       `Words: ${shot.words}\n` +

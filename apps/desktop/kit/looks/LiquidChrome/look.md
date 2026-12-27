@@ -1,5 +1,7 @@
 title: Liquid chrome
 summary: Molten metal over huge flat type
+group: 3D
+best: Music, nightlife, fashion drops
 try: Make an 8 second poster for a club night called Mercury. Friday, doors at 10.
 
 A blob of mirror-bright metal swims in front of a poster. Loud, glossy and a little strange.

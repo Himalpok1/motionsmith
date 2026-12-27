@@ -35,6 +35,8 @@ const effects = () =>
     name: effect.name,
     displayName: effect.title,
     summary: effect.summary,
+    group: effect.group,
+    words: effect.words,
     detail:
       `Add the ready-made ${effect.name} effect to the user's footage. ${effect.summary}.\n` +
       `Words: ${effect.words}\n` +

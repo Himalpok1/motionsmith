@@ -1,5 +1,7 @@
 title: Point cloud
 summary: A form made of thousands of light points
+group: 3D
+best: Science, AI, music, big ideas
 try: Make a 10 second clip where thousands of points gather into a spiral galaxy, turn slowly and drift apart.
 
 Subjects are built from Gaussian splats, soft coloured points in real 3D, rendered with Spark and Three.js.

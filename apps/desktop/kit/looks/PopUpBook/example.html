@@ -1,0 +1,47 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8" />
+<style>
+  body { margin: 0; }
+  #root { position: relative; width: 1280px; height: 720px; overflow: hidden; background: #e9b872; }
+  .clip { position: absolute; inset: 0; }
+  #stage { position: absolute; inset: 0; perspective: 1500px; perspective-origin: 50% 0%; }
+  #book { position: absolute; left: 140px; top: 170px; width: 1000px; height: 620px; transform-style: preserve-3d; transform: rotateX(60deg); }
+  .page { position: absolute; top: 0; width: 500px; height: 540px; background: linear-gradient(90deg,#fff7e6,#fff7e6 80%,#efe0c2); box-shadow: 0 40px 60px #7a4b1866; } .page.r { left: 500px; background: linear-gradient(270deg,#fff7e6,#fff7e6 80%,#efe0c2); transform-origin: left; }
+  .pop { position: absolute; left: 0; width: 1000px; transform-origin: 50% 100%; } .pop svg { display: block; position: absolute; bottom: 0; left: 0; overflow: visible; }
+  .sh { position: absolute; left: 60px; width: 880px; height: 90px; background: radial-gradient(closest-side,#6b3f1240,#0000); }
+  #cap { position: absolute; left: 0; width: 1000px; top: 410px; text-align: center; font: 900 84px/1 Nunito; letter-spacing: -.03em; color: #1f5a57; }
+</style>
+</head>
+<body>
+<div id="root" data-composition-id="root" data-width="1280" data-height="720" data-start="0" data-duration="4">
+<section class="clip" id="scene" data-start="0" data-duration="4" data-track-index="0">
+<div id="stage"><div id="book"><div class="page"></div><div class="page r"></div>
+<div class="sh" style="top:60px"></div><div class="sh" style="top:140px"></div><div class="sh" style="top:225px"></div><div class="sh" style="top:325px"></div>
+<div class="pop" style="top:-90px;height:180px"><svg width="1000" height="360" viewBox="0 0 1000 360"><circle cx="705" cy="116" r="84" fill="#f7c548" stroke="#ffe39a" stroke-width="5"/><path d="M90 360V230L230 120L330 210L470 60L610 220L720 150L910 260V360Z" fill="#8fc7b4" stroke="#b9e2d3" stroke-width="4"/></svg></div>
+<div class="pop" style="top:-10px;height:180px"><svg width="1000" height="280" viewBox="0 0 1000 280"><path d="M70 280V170L200 90L340 180L500 110L660 200L800 100L930 180V280Z" fill="#3f8f7a" stroke="#6bb8a2" stroke-width="4"/><g fill="#1f5a57" stroke="#3f8f7a" stroke-width="3"><path d="M180 170L130 250H230Z"/><path d="M800 160L745 250H855Z"/><path d="M880 180L840 250H920Z"/></g></svg></div>
+<div class="pop" style="top:80px;height:180px"><svg width="1000" height="250" viewBox="0 0 1000 250"><path d="M100 250Q250 150 420 200T760 190T920 250Z" fill="#1f5a57" stroke="#3f8f7a" stroke-width="4"/><g transform="translate(448 48)"><path d="M0 160V70L60 14L120 70V160Z" fill="#fff7e6" stroke="#e8d5b0" stroke-width="3"/><path d="M-14 78L60 4L134 78Z" fill="#f0714f" stroke="#ff9a7c" stroke-width="4"/><rect x="44" y="96" width="34" height="64" fill="#f0714f"/><rect x="88" y="14" width="18" height="36" fill="#1f5a57"/></g></svg></div>
+<div class="pop" style="top:180px;height:180px"><svg width="1000" height="190" viewBox="0 0 1000 190"><path d="M60 190Q160 120 300 160T560 150T800 160T940 190Z" fill="#f0714f" stroke="#ff9a7c" stroke-width="4"/><g stroke="#1f5a57" stroke-width="6" fill="none"><path d="M230 170V96M286 166V70M344 170V104M700 170V88M762 172V112"/></g><g fill="#f7c548" stroke="#ffe39a" stroke-width="3"><path d="M208 100q0-44 8-44l14 18 14-18q8 0 8 44q-22 20-44 0z"/><path d="M322 108q0-44 8-44l14 18 14-18q8 0 8 44q-22 20-44 0z"/><path d="M740 116q0-44 8-44l14 18 14-18q8 0 8 44q-22 20-44 0z"/></g><g fill="#fff7e6" stroke="#fff" stroke-width="3"><path d="M264 74q0-44 8-44l14 18 14-18q8 0 8 44q-22 20-44 0z"/><path d="M678 92q0-44 8-44l14 18 14-18q8 0 8 44q-22 20-44 0z"/></g></svg></div>
+<div id="cap">The little hill house</div>
+</div></div>
+</section>
+</div>
+<script src="edit/lib/anime.umd.min.js"></script>
+<script src="edit/lib/motion.js"></script>
+<script>
+const { createTimeline, stagger, steps, svg } = anime
+const tl = createTimeline({ autoplay: false, defaults: { ease: "outExpo", duration: 800 } })
+// The book opens, then every layer swings up on its lower edge. The book lies
+// at 60 degrees, so a layer turned back by a little less stands upright.
+tl.add(".page.r", { rotateY: [-178, 0], duration: 900, ease: "inOutCubic" }, 0)
+  .add("#book", { rotateX: [40, 60], duration: 1100, ease: "outCubic" }, 0)
+  .add(".pop", { rotateX: [-1, -66], duration: 900, delay: stagger(170), ease: "outBack(1.5)" }, 650)
+  .add(".pop", { opacity: [0, 1], duration: 40, delay: stagger(170) }, 650)
+  .add(".sh", { opacity: [0, 1], duration: 700, delay: stagger(170) }, 700)
+  .add("#cap", { clipPath: ["inset(0% 100% -20% 0%)", "inset(0% 0% -20% 0%)"], duration: 800, ease: "inOutSine" }, 1150)
+  .add("#stage", { perspectiveOrigin: ["42% 0%", "58% 0%"], duration: 4000, ease: "linear" }, 0)
+window.__timelines = { root: motion(tl) }
+</script>
+</body>
+</html>

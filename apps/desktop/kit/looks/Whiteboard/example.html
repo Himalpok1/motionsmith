@@ -1,0 +1,49 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8" />
+<style>
+  body { margin: 0; }
+  #root { position: relative; width: 1280px; height: 720px; overflow: hidden; background: #fbfcfd; }
+  .clip { position: absolute; inset: 0; }
+  #sheen { position: absolute; inset: 0; background: linear-gradient(115deg,#0000 30%,#dfe8f355 42%,#0000 55%); box-shadow: inset 0 0 0 16px #c9ced6, inset 0 0 0 19px #a9b0ba; }
+  #ink { position: absolute; inset: 0; filter: url(#hand); mix-blend-mode: multiply; } #ink svg { position: absolute; inset: 0; width: 1280px; height: 720px; }
+  path { fill: none; stroke: #22252b; stroke-width: 7; stroke-linecap: round; stroke-linejoin: round; } .u { stroke: #1e63d0; } .r { stroke: #dc3b34; }
+  .t { position: absolute; font: 700 62px/1 Nunito; color: #22252b; white-space: nowrap; }
+</style>
+</head>
+<body>
+<div id="root" data-composition-id="root" data-width="1280" data-height="720" data-start="0" data-duration="4">
+<section class="clip" id="scene" data-start="0" data-duration="4" data-track-index="0">
+<div id="sheen"></div>
+<svg width="0" height="0" style="position:absolute"><filter id="hand" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency=".018" numOctaves="2" seed="6"/><feDisplacementMap in="SourceGraphic" scale="9"/></filter></svg>
+<div id="ink"><svg viewBox="0 0 1280 720">
+<path class="a" d="M104 292H372V446H98V288"/><path class="a u" d="M396 370H506M480 344L510 370L478 398"/>
+<path class="b" d="M534 292H792V446H528V288"/><path class="b u" d="M816 370H926M900 344L930 370L898 398"/>
+<path class="c" d="M954 292H1190V446H948V288"/>
+<path class="loop u" d="M1070 470C1060 640 260 650 232 480M206 512L232 472L262 508"/>
+<path class="ring r" d="M1096 268C920 252 906 470 1066 474C1240 480 1262 270 1040 262"/>
+<path class="und r" d="M108 200Q260 184 400 194T560 184"/>
+</svg>
+<div class="t" id="h" style="left:100px;top:96px;font-size:92px">Learn faster</div>
+<div class="t" id="t1" style="left:166px;top:338px">Make</div><div class="t" id="t2" style="left:596px;top:338px">Show</div><div class="t" id="t3" style="left:1012px;top:338px">Fix</div>
+<div class="t" id="t4" style="left:470px;top:500px;font-size:52px;color:#1e63d0">again, this week</div></div>
+</section>
+</div>
+<script src="edit/lib/anime.umd.min.js"></script>
+<script src="edit/lib/motion.js"></script>
+<script>
+const { createTimeline, stagger, steps, svg } = anime
+const tl = createTimeline({ autoplay: false, defaults: { ease: "outExpo", duration: 800 } })
+const write = (id, duration, at) => tl.add(id, { clipPath: ["inset(-20% 100% -20% 0%)", "inset(-20% -5% -20% 0%)"], duration, ease: "inOutSine" }, at)
+const draw = (q, duration, at) => tl.add(svg.createDrawable(q), { draw: ["0 0", "0 1"], duration, ease: "inOutSine" }, at)
+write("#h", 600, 0)
+draw(".a:not(.u)", 420, 450); write("#t1", 260, 750); draw(".a.u", 260, 960)
+draw(".b:not(.u)", 400, 1150); write("#t2", 260, 1420); draw(".b.u", 240, 1620)
+draw(".c", 380, 1800); write("#t3", 220, 2050)
+draw(".loop", 620, 2250); write("#t4", 450, 2700)
+draw(".ring", 420, 3100); draw(".und", 260, 3450)
+window.__timelines = { root: motion(tl) }
+</script>
+</body>
+</html>

@@ -1,5 +1,7 @@
 title: Stitch
 summary: Embroidery that sews itself onto cloth
+group: Hand-made
+best: Greetings, family, crafts
 try: Make a 12 second birthday card where a garden grows stitch by stitch around the words Happy birthday, Nana.
 
 Everything is thread on fabric, made while you watch. Warm, patient and handmade.

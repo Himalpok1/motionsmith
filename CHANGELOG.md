@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- **See a style before you choose it.** The # button opens a picker with a picture of every style, and plays the one you're on. The New video page, the typed # list and the storyboard's look show the same previews.
+- **A new Styles section.** It opens on an overview, sorts each kind into groups and gives every built-in style a page with a large video, what it's good for and an example.
+- **More styles.** There are now 40 motion looks, 42 shots and 10 formats. New formats are Hype reel, Podcast clip, Photo story, Data story, Screen demo and Top list.
 - **Storyboards keep their length.** Without a recorded voice, a scene with words now lasts as long as the storyboard says. Before, the app threw that length away and timed the scene by its word count, so a three-minute edit of your own footage could come out at one minute. You can set the seconds for every scene of these videos.
 - **Faster exports.** Exports draw several parts of the video at once. On an M5 Max they took a third to two thirds of the time.
 - **Cleaning up a long recording starts right away.** Agents used to stop at a storyboard when a recording was longer than a minute. Now they make the edit.

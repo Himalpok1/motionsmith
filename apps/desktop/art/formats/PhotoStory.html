@@ -1,0 +1,38 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><style>
+body { margin: 0 }
+#root { position: relative; width: 1920px; height: 1080px; overflow: hidden; background: #1c1712; font-family: "Playfair Display", serif; color: #fff8ec }
+.scene, .scene img, .shade { position: absolute; inset: 0; width: 100%; height: 100% }
+.scene { overflow: hidden }
+.scene img { object-fit: cover }
+.shade { background: linear-gradient(#0000 45%, #120c08cc) }
+.line { position: absolute; left: 120px; bottom: 110px; font-size: 104px; line-height: 1.05; letter-spacing: -.02em }
+.small { position: absolute; left: 126px; bottom: 262px; font: 600 38px Inter; letter-spacing: .01em; opacity: .9 }
+.print { position: absolute; width: 760px; height: 860px; background: #fffdf6; box-shadow: 0 40px 110px #0009 }
+.print img { position: absolute; left: 40px; top: 40px; width: 680px; height: 640px; object-fit: cover }
+.print p { position: absolute; left: 0; right: 0; bottom: 38px; margin: 0; text-align: center; font-family: Caveat; font-size: 78px; color: #2a211b }
+</style></head><body>
+<div id="root" data-composition-id="root" data-width="1920" data-height="1080" data-start="0" data-duration="8">
+  <div class="scene" id="a"><img id="ia" src="assets/meadow.webp"><div class="shade"></div><div class="small">Three days in June</div><div class="line">We left without a map.</div></div>
+  <div class="scene" id="b" style="background:#d9c7a7">
+    <div class="print" id="p1" style="left:180px;top:120px"><img src="assets/meadow.webp" style="object-position:78% 50%"><p>the first hill</p></div>
+    <div class="print" id="p2" style="left:960px;top:90px"><img src="assets/dusk.webp" style="object-position:30% 50%"><p>and the last one</p></div>
+  </div>
+  <div class="scene" id="c"><img id="ic" src="assets/dusk.webp"><div class="shade"></div><div class="line">Nobody asked the time.</div></div>
+</div>
+<script src="edit/lib/anime.umd.min.js"></script>
+<script src="edit/lib/motion.js"></script>
+<script>
+const tl = anime.createTimeline({ autoplay: false, defaults: { ease: "outQuint", duration: 1100 } })
+tl.add("#ia", { scale: [1.02, 1.14], x: [0, -50], duration: 3200, ease: "linear" }, 0)
+  .add("#a .small", { y: [40, 0], opacity: [0, 1] }, 250)
+  .add("#a .line", { y: [60, 0], opacity: [0, 1] }, 400)
+  .add("#b", { opacity: [0, 1], duration: 500, ease: "inOutSine" }, 2700)
+  .add("#p1", { y: [1100, 0], rotate: [-16, -5] }, 2650)
+  .add("#p2", { y: [1100, 0], rotate: [18, 4] }, 3050)
+  .add("#p1", { x: [0, -26], duration: 2200, ease: "linear" }, 3300)
+  .add("#c", { opacity: [0, 1], duration: 600, ease: "inOutSine" }, 5100)
+  .add("#ic", { scale: [1.16, 1.03], duration: 2900, ease: "linear" }, 5100)
+  .add("#c .line", { y: [60, 0], opacity: [0, 1] }, 5600)
+window.__timelines = { root: motion(tl) }
+</script></body></html>

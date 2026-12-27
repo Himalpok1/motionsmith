@@ -2008,6 +2008,568 @@
     }
   })
 
+  // ---- Added in the second set ----------------------------------------------
+
+  // The words are a window: a picture, or moving colour, shows through them.
+  define("TextWindow", 3.5, (c) => {
+    c.paint()
+    const { pictures, words } = c.split()
+    const [word = "", note = ""] = words
+    const fill = pictures[0]
+      ? `url("${encodeURI(pictures[0]).replaceAll('"', "%22")}") center/cover`
+      : `radial-gradient(60% 90% at 15% 20%, ${blend(c.accent, "#ffffff", 0.35)}, transparent), radial-gradient(70% 90% at 85% 75%, ${blend(c.accent, c.ink, 0.55)}, transparent), linear-gradient(${c.accent}, ${c.accent})`
+    if (pictures[0]) {
+      const image = new Image()
+      image.src = pictures[0]
+      waiting.push(image.decode().catch(() => {}))
+    }
+    const text = c.type(
+      null,
+      word,
+      `left:50%;top:${note ? 45 : 50}%;padding:.12em .1em;line-height:.9;letter-spacing:-.05em;background:${fill};-webkit-background-clip:text;background-clip:text;color:transparent`
+    )
+    c.fit(text, W - 0.8 * M, (tall ? 560 : 720) * u, H * 0.8)
+    const line =
+      note &&
+      c.fit(
+        c.type(null, note, `left:50%;top:${tall ? 68 : 84}%;letter-spacing:-.02em`),
+        W - 2 * M,
+        70 * u
+      )
+    return (t) => {
+      // Start inside a letter and pull back until the word is whole.
+      const p = both(part(t, -0.35, 1.7))
+      const size = Math.exp(mix(Math.log(16), 0, p))
+      text.style.transform = `translate(-50%, -50%) scale(${size * (1 + 0.03 * clamp(t / c.duration))})`
+      text.style.backgroundPosition = pictures[0]
+        ? `${mix(35, 65, t / c.duration)}% 50%`
+        : `${mix(0, 40, t / c.duration)}% 0, 0 0, 0 0`
+      if (line) {
+        const k = out(part(t, 1.35, 0.6))
+        line.style.transform = `translate(-50%, ${px((1 - k) * 60 * u)})`
+        line.style.opacity = k
+      }
+    }
+  })
+
+  // A highlighter runs over the words between *stars*.
+  define("MarkerLine", 4, (c) => {
+    const stage = c.stage()
+    let text = c.lines.join(" ")
+    if (!/\*[^*]+\*/.test(text)) {
+      const last = c.lines.at(-1) || ""
+      text = [...c.lines.slice(0, -1), `*${last}*`].join(" ")
+    }
+    const box = c.type(
+      stage,
+      "",
+      `left:${px(M)};top:50%;white-space:normal;line-height:1.16;letter-spacing:-.04em`
+    )
+    const words = []
+    const marks = []
+    text
+      .split(/(\*[^*]+\*)/)
+      .filter((piece) => piece.trim())
+      .forEach((piece) => {
+        const marked = piece.startsWith("*")
+        const list = piece.replaceAll("*", "").trim().split(/\s+/)
+        for (const word of list) {
+          const el = c.add(box, "span", "position:relative;margin-right:.24em")
+          if (marked) {
+            const bar = c.add(
+              el,
+              "div",
+              `left:-.14em;right:-.14em;top:.1em;bottom:.02em;background:${c.accent};transform-origin:left`
+            )
+            marks.push(bar)
+          }
+          words.push(c.add(el, "span", `position:relative;${marked ? `color:${c.ink}` : ""}`, word))
+          if (marked) words.at(-1).marked = true
+        }
+      })
+    c.wrap(box, W - 2 * M, H * (tall ? 0.6 : 0.72), (tall ? 170 : 200) * u, 60 * u)
+    const from = Math.min(1.2, 0.3 + words.length * 0.05)
+    const each = Math.min(0.32, 1.3 / Math.max(1, marks.length))
+    return (t) => {
+      box.style.transform = "translateY(-50%)"
+      let n = 0
+      words.forEach((el, i) => {
+        const p = out(part(t, i * 0.05 - 0.2, 0.6))
+        el.style.transform = move(0, (1 - p) * 60 * u)
+        el.style.opacity = p
+        if (el.marked) {
+          const k = part(t, from + n++ * each, each)
+          el.style.color = blend(c.ink, c.onAccent, clamp(k * 2 - 0.4))
+        }
+      })
+      marks.forEach((el, i) => {
+        // One stroke that passes from word to word without stopping.
+        el.style.transform = `scaleX(${part(t, from + i * each, each)}) skewX(-4deg)`
+      })
+    }
+  })
+
+  define("GlitchTitle", 3, (c) => {
+    c.paint()
+    const [title = "", note = ""] = c.lines
+    const layer = (color) => {
+      const el = c.type(
+        null,
+        title,
+        `left:50%;top:${note ? 46 : 50}%;letter-spacing:-.05em;line-height:.95;white-space:normal;text-align:center;color:${color}`
+      )
+      return c.wrap(el, W - 1.2 * M, H * 0.52, (tall ? 300 : 440) * u)
+    }
+    const ghosts = [layer(c.accent), layer(c.pop === c.accent ? blend(c.ink, c.accent, 0.35) : c.rule)]
+    const slices = Array.from({ length: 7 }, () => layer(c.ink))
+    const line =
+      note &&
+      c.fit(
+        c.add(
+          null,
+          "div",
+          `left:50%;top:${tall ? 62 : 74}%;white-space:nowrap;line-height:1.2;font-weight:700;color:${c.dim};${c.mono}`,
+          note
+        ),
+        W - 2 * M,
+        56 * u
+      )
+    // The same accident every time: a number from the picture and the slice.
+    const chance = (n, i) => {
+      const v = Math.sin(n * 91.7 + i * 47.3) * 43758.5453
+      return v - Math.floor(v)
+    }
+    const force = (t) =>
+      Math.max(
+        1 - part(t, 0, 0.45),
+        1 - Math.abs(clamp((t - 1.5) / 0.16, -1, 1)),
+        0.7 * (1 - Math.abs(clamp((t - 2.4) / 0.1, -1, 1)))
+      )
+    return (t) => {
+      const n = Math.floor(t * 20)
+      const f = force(t)
+      const rest = 7 * u
+      slices.forEach((el, i) => {
+        const x = f * (chance(n, i) - 0.5) * 420 * u
+        el.style.clipPath = `inset(${(i / 7) * 100 - 0.2}% -5% ${100 - ((i + 1) / 7) * 100 - 0.2}% -5%)`
+        el.style.transform = `translate(-50%, -50%) ${move(x, 0)}`
+        el.style.opacity = f > 0.6 && chance(n, i + 20) < 0.25 ? 0 : 1
+      })
+      ghosts.forEach((el, i) => {
+        const side = i ? 1 : -1
+        const x = side * (rest + f * 70 * u * chance(n, i + 40))
+        el.style.transform = `translate(-50%, -50%) ${move(x, side * f * 14 * u)}`
+      })
+      if (line) {
+        line.style.transform = "translate(-50%, 0)"
+        line.style.clipPath = `inset(0 ${(1 - Math.round(part(t, 0.5, 0.6) * 14) / 14) * 100}% 0 0)`
+      }
+    }
+  })
+
+  // A departures board. Letters turn over until the right one comes up.
+  define("FlapBoard", 4, (c) => {
+    c.paint()
+    const lines = c.lines.slice(0, 6).map((line) => line.toUpperCase())
+    const most = Math.max(4, ...lines.map((line) => [...line].length))
+    const gap = 8 * u
+    const w = Math.min((W - 2 * M * 0.8 + gap) / most - gap, 150 * u)
+    const h = Math.min(w * 1.5, (H * 0.8) / lines.length - 3 * gap)
+    const face = blend(c.bg, inkOn(c.bg), 0.09)
+    const wide = most * (w + gap) - gap
+    const high = lines.length * (h + 3 * gap) - 3 * gap
+    const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789"
+    const cells = []
+    lines.forEach((line, row) => {
+      const letters = [...line.padEnd(most)]
+      letters.forEach((letter, n) => {
+        const cell = c.add(
+          null,
+          "div",
+          `left:${px((W - wide) / 2 + n * (w + gap))};top:${px((H - high) / 2 + row * (h + 3 * gap))};width:${px(w)};height:${px(h)};border-radius:${px(8 * u)};background:${face};overflow:hidden`
+        )
+        const text = c.add(
+          cell,
+          "div",
+          `inset:0;display:grid;place-items:center;line-height:1;font-size:${px(Math.min(h * 0.78, w * 1.3))};font-weight:700;color:${row ? c.ink : c.pop};${c.mono}`
+        )
+        const flap = c.add(
+          cell,
+          "div",
+          `left:0;right:0;top:0;height:50%;background:${blend(face, inkOn(c.bg), 0.12)};transform-origin:bottom`
+        )
+        c.add(cell, "div", `left:0;right:0;top:50%;height:${px(Math.max(2, 3 * u))};background:${c.bg}`)
+        cells.push({ letter, text, flap, end: 0.5 + row * 0.28 + n * 0.055, seed: row * 7 + n * 3 })
+      })
+    })
+    return (t) =>
+      cells.forEach(({ letter, text, flap, end, seed }) => {
+        const beat = t * 15
+        const turning = t < end && (letter !== " " || t < end * 0.6)
+        text.textContent = turning
+          ? alphabet[(Math.floor(beat) + seed) % alphabet.length]
+          : letter
+        flap.style.transform = `scaleY(${turning ? 1 - (beat % 1) : 0})`
+      })
+  })
+
+  define("GaugeDial", 3.5, (c) => {
+    const stage = c.stage()
+    const { label, text, value, show } = entry(c.lines[0] || "")
+    const full = entry(c.lines[1] || "").value || (/%/.test(text) ? 100 : value * 1.25 || 1)
+    const share = clamp(value / full)
+    const r = (tall ? 390 : 380) * u
+    const cx = W / 2
+    const cy = H * (tall ? 0.46 : 0.56)
+    const spot = (a, d) => {
+      const angle = ((150 + a * 240) * Math.PI) / 180
+      return [cx + Math.cos(angle) * d, cy + Math.sin(angle) * d]
+    }
+    const svg = c.svg(stage)
+    const arc = `M${spot(0, r)}A${r} ${r} 0 1 1 ${spot(1, r)}`
+    const base = c.path(svg, arc, `stroke:${c.soft};stroke-width:${px(66 * u)};stroke-linecap:butt`)
+    const run = c.path(svg, arc, `stroke:${c.pop};stroke-width:${px(66 * u)};stroke-linecap:butt`)
+    const ticks = Array.from({ length: 25 }, (_, i) => {
+      const long = i % 4 ? 24 : 46
+      return c.path(
+        svg,
+        `M${spot(i / 24, r - 58 * u)}L${spot(i / 24, r - (58 + long) * u)}`,
+        `stroke:${i % 4 ? c.rule : c.dim};stroke-width:${px(6 * u)}`
+      )
+    })
+    const needle = c.path(svg, "M0 0L1 1", `stroke:${c.ink};stroke-width:${px(16 * u)}`)
+    c.circle(svg, cx, cy, 34 * u, `fill:${c.ink}`)
+    const count = c.type(stage, text, `left:50%;top:${px(cy + 96 * u)};font-variant-numeric:tabular-nums`)
+    c.fit(count, r * 1.25, 190 * u)
+    const name = c.fit(
+      c.add(
+        stage,
+        "div",
+        `left:50%;top:${px(cy - r - (tall ? 210 : 122) * u)};white-space:nowrap;line-height:1.2;font-weight:700;color:${c.dim};${c.body}`,
+        label
+      ),
+      W - 2 * M,
+      62 * u
+    )
+    return (t) => {
+      base.style.strokeDashoffset = 1 - both(part(t, -0.3, 0.8))
+      ticks.forEach((el, i) => (el.style.strokeDashoffset = 1 - out(part(t, i * 0.02, 0.3))))
+      // The needle passes its mark a little and settles.
+      const p = part(t, 0.45, 1.5)
+      const now = share * out(p) + 0.03 * Math.sin(p * Math.PI * 3) * (1 - p) * Math.min(1, share * 4)
+      run.style.strokeDashoffset = 1 - clamp(now)
+      const [x, y] = spot(now, r - 96 * u)
+      needle.setAttribute("d", `M${cx} ${cy}L${x} ${y}`)
+      needle.style.strokeDashoffset = 1 - out(part(t, 0, 0.4))
+      count.textContent = show(value * out(p))
+      count.style.transform = "translateX(-50%)"
+      const k = out(part(t, -0.1, 0.6))
+      name.style.transform = `translateX(-50%) ${move(0, (1 - k) * -40 * u)}`
+      name.style.opacity = k
+    }
+  })
+
+  define("CompareSlider", 4, (c) => {
+    c.paint()
+    const { pictures, words } = c.split()
+    const side = (i) => {
+      const color = i ? c.accent : c.bg
+      const el = c.add(null, "div", `inset:0;overflow:hidden;background:${color}`)
+      if (pictures[i])
+        c.image(el, pictures[i], `left:0;top:0;width:${px(W)};height:${px(H)}`)
+      const word = words[i]
+      if (!word) return el
+      const tag = pictures.length > 0
+      const text = c.type(
+        el,
+        word,
+        tag
+          ? `${i ? `right:${px(M * 0.7)}` : `left:${px(M * 0.7)}`};bottom:${px(M * 0.7)};padding:.36em .6em;background:${i ? c.accent : c.ink};color:${i ? c.onAccent : c.bg};letter-spacing:-.02em`
+          : `left:50%;top:50%;transform:translate(-50%,-50%);color:${i ? c.onAccent : c.ink}`
+      )
+      if (tag) c.fit(text, W * 0.42, 60 * u)
+      else {
+        Object.assign(text.style, { whiteSpace: "normal", textAlign: "center" })
+        c.wrap(text, W - 2 * M, H * 0.6, (tall ? 230 : 330) * u)
+      }
+      return el
+    }
+    side(0)
+    const top = side(1)
+    const bar = c.add(null, "div", `left:0;top:0;width:${px(12 * u)};height:${px(H)};margin-left:${px(-6 * u)};background:${c.ink}`)
+    const grip = c.add(
+      bar,
+      "div",
+      `left:50%;top:50%;width:${px(120 * u)};height:${px(120 * u)};margin:${px(-60 * u)};border-radius:50%;background:${c.ink}`
+    )
+    const arrows = c.add(grip, "svg", "inset:22%")
+    arrows.setAttribute("viewBox", "0 0 24 24")
+    c.path(arrows, "M8 6L2 12L8 18", `stroke:${c.bg};stroke-width:3`)
+    c.path(arrows, "M16 6L22 12L16 18", `stroke:${c.bg};stroke-width:3`)
+    // Pictures rest where both can be seen. Words end on the second one.
+    return (t) => {
+      const a = both(part(t, 0.5, 1.1))
+      const b = both(part(t, 2, 1.1))
+      const x = W * mix(mix(1.08, pictures.length ? 0.14 : 0.42, a), pictures.length ? 0.5 : -0.08, b)
+      top.style.clipPath = `inset(0 0 0 ${px(Math.max(0, x))})`
+      bar.style.transform = move(x, 0)
+      grip.style.transform = `scale(${1 - 0.12 * Math.max(part(t, 0.3, 0.2) - part(t, 1.6, 0.2), part(t, 1.9, 0.1) - part(t, 3.1, 0.2))})`
+    }
+  })
+
+  define("CursorTap", 3.5, (c) => {
+    const stage = c.stage()
+    const [label = "", done = ""] = c.lines
+    const h = 250 * u
+    const wide = W - (tall ? 1.2 : 3) * M
+    const face = c.add(
+      stage,
+      "div",
+      `left:50%;top:50%;height:${px(h)};border-radius:${px(h / 2)};background:${c.ink};overflow:hidden`
+    )
+    const color = c.add(face, "div", `left:50%;top:50%;width:200%;aspect-ratio:1;border-radius:50%;background:${c.accent}`)
+    const first = c.type(face, label, `left:50%;top:50%;color:${inkOn(c.ink)}`)
+    const last = c.type(face, done || label, `left:50%;top:50%;color:${c.onAccent};padding-left:1.15em`)
+    const tick = c.add(last, "svg", "left:0;top:.06em;width:.86em;height:.86em")
+    tick.setAttribute("viewBox", "0 0 24 24")
+    const check = c.path(tick, "M4 13L10 19L21 6", `stroke:${c.onAccent};stroke-width:4`)
+    // The tick is already in place, so measuring the words leaves it alone.
+    c.fit(first, wide - 1.3 * h, 130 * u)
+    c.fit(last, wide - 1.3 * h, 130 * u)
+    const hand = c.add(stage, "svg", `left:50%;top:50%;width:${px(150 * u)};height:${px(150 * u)}`)
+    hand.setAttribute("viewBox", "0 0 24 24")
+    const arrow = c.add(hand, "path", `fill:${c.bg};stroke:${c.ink};stroke-width:1.6;stroke-linejoin:round`)
+    arrow.setAttribute("d", "M3 2L20 12.2L12.4 13.6L8.6 20.4Z")
+    const tap = 1.35
+    return (t) => {
+      const sizes = [first, last].map((el) => el.offsetWidth + 1.3 * h)
+      const p = back(part(t, -0.3, 0.6))
+      const press = Math.exp(-Math.pow((t - tap) * 9, 2))
+      const swap = out(part(t, tap + 0.05, 0.55))
+      const w = mix(sizes[0], sizes[1], both(part(t, tap + 0.05, 0.45)))
+      face.style.width = px(w)
+      face.style.transform = `translate(-50%, -50%) scale(${Math.max(0, p) * (1 - 0.07 * press)})`
+      color.style.transform = `translate(-50%, -50%) scale(${swap})`
+      first.style.transform = `translate(-50%, -50%) ${move(0, -h * swap)}`
+      last.style.transform = `translate(-50%, -50%) ${move(0, h * (1 - swap))}`
+      check.style.strokeDashoffset = 1 - part(t, tap + 0.35, 0.3)
+      const come = out(part(t, 0.35, 0.85))
+      const go = into(part(t, tap + 0.5, 0.7))
+      hand.style.transform = `${move(mix(W * 0.42, sizes[0] * 0.22, come) + go * W * 0.5, mix(H * 0.46, 10 * u, come) + go * H * 0.5)} scale(${1 - 0.14 * press})`
+      hand.style.transformOrigin = "0 0"
+    }
+  })
+
+  define("VoiceWave", 5, (c) => {
+    const stage = c.stage()
+    const [said = "", who = ""] = c.lines
+    const count = tall ? 27 : 47
+    const step = (W - 2 * M) / count
+    const base = H * (tall ? 0.72 : 0.76)
+    const bars = Array.from({ length: count }, (_, i) =>
+      c.add(
+        stage,
+        "div",
+        `left:${px(M + i * step)};top:${px(base - 110 * u)};width:${px(step * 0.56)};height:${px(220 * u)};border-radius:${px(step)};background:${c.rule}`
+      )
+    )
+    const quote = c.type(stage, "", `left:${px(M)};top:${px(H * (tall ? 0.36 : 0.35))};white-space:normal;line-height:1.08`)
+    const words = said.split(/\s+/).map((word) =>
+      c.add(quote, "span", "margin-right:.24em", word)
+    )
+    c.wrap(quote, W - 2 * M, H * (tall ? 0.4 : 0.46), 170 * u, 60 * u)
+    const name =
+      who &&
+      c.add(
+        stage,
+        "div",
+        `left:${px(M)};top:${px(base + 146 * u)};white-space:nowrap;line-height:1.2;font-size:${px(48 * u)};font-weight:700;color:${c.dim};${c.body}`,
+        who
+      )
+    const talk = c.duration * 0.72
+    return (t) => {
+      const at = part(t, 0, talk)
+      quote.style.transform = "translateY(-50%)"
+      words.forEach((el, i) => {
+        const k = part(at, i / words.length - 0.02, 0.06)
+        el.style.color = blend(c.rule, c.ink, k)
+        el.style.transform = move(0, (1 - out(k)) * 10 * u)
+      })
+      bars.forEach((el, i) => {
+        // Loud where a voice would be, quiet once the line is over.
+        const shape = 0.25 + 0.75 * Math.abs(Math.sin(i * 1.9) * Math.cos(i * 0.63))
+        const wave = 0.55 + 0.45 * Math.sin(t * (7 + (i % 5)) + i * 1.3)
+        const loud = (1 - part(t, talk, 0.4)) * out(part(t, i * 0.008 - 0.1, 0.4))
+        el.style.transform = `scaleY(${mix(0.06, shape * wave, loud)})`
+        el.style.background = i / count <= at ? c.pop : c.rule
+      })
+      if (name) name.style.opacity = out(part(t, 0.3, 0.5))
+    }
+  })
+
+  // Cards on a turning ring. The front one is the one to read.
+  define("CardRing", 5, (c) => {
+    c.paint()
+    const { pictures, words } = c.split()
+    const faces = (pictures.length ? pictures : words).slice(0, 8)
+    const w = (tall ? 560 : 640) * u
+    const h = (tall ? 720 : 620) * u
+    const around = faces.length < 5 ? [...faces, ...faces] : faces
+    const cards = around.map((face, i) => {
+      const n = i % faces.length
+      const color = [c.accent, c.ink, blend(c.bg, c.ink, 0.16)][n % 3]
+      const card = c.add(
+        null,
+        "div",
+        `left:${px((W - w) / 2)};top:${px((H - h) / 2)};width:${px(w)};height:${px(h)};border-radius:${px(34 * u)};background:${color};overflow:hidden`
+      )
+      if (pictures.length) c.image(card, face, "inset:0;width:100%;height:100%")
+      else {
+        c.type(card, String(n + 1), `left:${px(48 * u)};top:${px(44 * u)};font-size:${px(70 * u)};color:${inkOn(color)};opacity:.6`)
+        const text = c.type(card, face, `left:${px(48 * u)};bottom:${px(48 * u)};white-space:normal;line-height:1;color:${inkOn(color)}`)
+        c.wrap(text, w - 96 * u, h * 0.6, 130 * u, 40 * u)
+      }
+      const shade = c.add(card, "div", `inset:0;background:${c.bg}`)
+      return { card, shade }
+    })
+    const n = cards.length
+    const stops = Math.min(faces.length, 5) - 1
+    const hold = c.duration / (stops + 1)
+    return (t) => {
+      let turn = 0
+      for (let i = 1; i <= stops; i++) turn += both(part(t, i * hold - 0.35, 0.7))
+      const enter = out(part(t, -0.3, 0.9))
+      cards.forEach(({ card, shade }, i) => {
+        const a = ((i - turn) / n) * Math.PI * 2 + (1 - enter) * 2.2
+        const near = (Math.cos(a) + 1) / 2
+        const size = mix(0.42, 1, near * near)
+        card.style.transform = `${move(Math.sin(a) * W * (tall ? 0.56 : 0.4), (1 - near) * -40 * u)} scale(${size * mix(0.6, 1, enter)})`
+        card.style.zIndex = Math.round(near * 100)
+        shade.style.opacity = (1 - near) * 0.72
+      })
+    }
+  })
+
+  // The days before a date are crossed off until it comes up.
+  define("CalendarDays", 4, (c) => {
+    const stage = c.stage()
+    const day = c.lines.findIndex((line) => /^\d{1,2}$/.test(line))
+    const date = clamp(Number(c.lines[day]) || 1, 1, 31)
+    const [month = "", event = ""] = c.lines.filter((_, i) => i !== day)
+    const cols = 7
+    const which = "jan feb mar apr may jun jul aug sep oct nov dec"
+      .split(" ")
+      .indexOf(month.slice(0, 3).toLowerCase())
+    const year = Number(month.match(/\d{4}/)?.[0]) || 2027
+    const days = Math.max(date, which < 0 ? 31 : new Date(year, which + 1, 0).getDate())
+    const area = tall
+      ? { x: M, y: H * 0.36, w: W - 2 * M, h: H * 0.42 }
+      : { x: W * 0.47, y: H * 0.11, w: W * 0.53 - M * 0.8, h: H * 0.78 }
+    const cell = Math.min(area.w / cols, area.h / 5)
+    const title = c.type(stage, month, `left:${px(M)};top:${px(tall ? H * 0.17 : H * 0.36)}`)
+    c.fit(title, tall ? W - 2 * M : W * 0.47 - 1.6 * M, 190 * u)
+    const note =
+      event &&
+      c.add(
+        stage,
+        "div",
+        `left:${px(M)};top:${px(tall ? H * 0.82 : H * 0.55)};line-height:1.15;font-weight:700;color:${c.dim};${c.body}`,
+        event
+      )
+    if (note) c.wrap(note, tall ? W - 2 * M : W * 0.47 - 1.6 * M, H * 0.3, 72 * u, 32 * u)
+    const cells = Array.from({ length: days }, (_, i) => {
+      const x = area.x + (i % cols) * cell
+      const y = area.y + Math.floor(i / cols) * cell
+      const el = c.add(
+        stage,
+        "div",
+        `left:${px(x)};top:${px(y)};width:${px(cell * 0.9)};height:${px(cell * 0.9)};border-radius:${px(16 * u)};display:grid;place-items:center;background:${c.soft};font-size:${px(cell * 0.38)};font-weight:700;color:${c.ink};${c.body}`,
+        i + 1
+      )
+      return el
+    })
+    const target = cells[date - 1]
+    target.style.zIndex = 1
+    const svg = c.svg(stage)
+    const crosses = cells.slice(0, date - 1).map((_, i) => {
+      const x = area.x + (i % cols) * cell + cell * 0.22
+      const y = area.y + Math.floor(i / cols) * cell + cell * 0.22
+      const s = cell * 0.46
+      return c.path(svg, `M${x} ${y + s}L${x + s} ${y}`, `stroke:${c.pop};stroke-width:${px(12 * u)}`)
+    })
+    const time = Math.min(1.5, crosses.length * 0.12)
+    return (t) => {
+      const p = out(part(t, -0.2, 0.7))
+      title.style.transform = move((p - 1) * 120 * u, 0)
+      cells.forEach((el, i) => {
+        const k = out(part(t, (i % cols) * 0.02 + Math.floor(i / cols) * 0.04 - 0.25, 0.5))
+        el.style.transform = `scale(${k})`
+        el.style.opacity = i + 1 < date ? mix(1, 0.5, part(t, 0.5 + (i / date) * time, 0.2)) : 1
+      })
+      crosses.forEach((el, i) => {
+        el.style.strokeDashoffset = 1 - part(t, 0.5 + (i / crosses.length) * time, 0.16)
+      })
+      const k = part(t, 0.55 + time, 0.5)
+      target.style.transform = `scale(${mix(1, 1.42, back(k))})`
+      target.style.background = blend(c.soft, c.accent, out(k))
+      target.style.color = blend(c.ink, c.onAccent, out(k))
+      if (note) {
+        const n = out(part(t, 0.7 + time, 0.6))
+        note.style.transform = move(0, (1 - n) * 40 * u)
+        note.style.opacity = n
+      }
+    }
+  })
+
+  define("NoticeStack", 4.5, (c) => {
+    c.paint()
+    const items = c.lines.slice(0, 5).map((line) => {
+      const at = line.indexOf(":")
+      return at < 0 ? [line, ""] : [line.slice(0, at).trim(), line.slice(at + 1).trim()]
+    })
+    const h = Math.min((tall ? 230 : 196) * u, (H * 0.86) / items.length - 22 * u)
+    const w = Math.min(W - 1.2 * M, 1240 * u)
+    const face = light(c.bg) > 0.4 ? "#ffffff" : blend(c.bg, "#ffffff", 0.13)
+    const text = inkOn(face)
+    const step = h + 22 * u
+    const cards = items.map(([title, body], i) => {
+      const card = c.add(
+        null,
+        "div",
+        `left:${px((W - w) / 2)};top:0;width:${px(w)};height:${px(h)};border-radius:${px(h * 0.26)};background:${face};box-shadow:0 ${px(14 * u)} ${px(44 * u)} #0000001f`
+      )
+      const color = i % 2 ? c.ink : c.accent
+      const icon = c.add(
+        card,
+        "div",
+        `left:${px(h * 0.19)};top:${px(h * 0.19)};width:${px(h * 0.62)};height:${px(h * 0.62)};border-radius:${px(h * 0.17)};background:${color};display:grid;place-items:center`
+      )
+      c.add(icon, "span", `font-size:${px(h * 0.34)};line-height:1;color:${inkOn(color)};${c.display}`, [...title][0]?.toUpperCase() || "")
+      const left = h * 1.0
+      const name = c.add(card, "div", `left:${px(left)};top:${body ? "30%" : "50%"};white-space:nowrap;line-height:1.2;font-weight:700;color:${text};transform:translateY(-50%);${c.body}`, title)
+      c.fit(name, w - left - h * 0.3, h * 0.27)
+      if (body) {
+        const more = c.add(card, "div", `left:${px(left)};top:67%;white-space:nowrap;line-height:1.2;color:${blend(face, text, 0.66)};transform:translateY(-50%);${c.body}`, body)
+        c.fit(more, w - left - h * 0.3, h * 0.24)
+      }
+      return card
+    })
+    const gap = Math.min(0.75, (c.duration * 0.62) / items.length)
+    return (t) => {
+      const here = cards.map((_, i) => back(part(t, i * gap - 0.2, 0.55)))
+      cards.forEach((card, i) => {
+        // Each new one lands on top and pushes the others down.
+        let below = 0
+        for (let n = i + 1; n < cards.length; n++) below += here[n]
+        const shown = here.reduce((sum, v) => sum + v, 0)
+        const top = (H - shown * step + 22 * u) / 2 + below * step
+        card.style.transform = `${move(0, top - (1 - here[i]) * h * 0.6)} scale(${mix(0.86, 1, here[i])})`
+        card.style.opacity = part(t, i * gap - 0.2, 0.12)
+        card.style.zIndex = i
+      })
+    }
+  })
+
   // ---- Between and at the end ----------------------------------------------
 
   // Both transitions hide the whole frame at their middle, where the cut goes.
@@ -2051,6 +2613,33 @@
         const leave = both(part(k, 0.52 + late, 0.36))
         el.style.transform = move((enter - 1 + leave) * (W + 4), 0)
       })
+    }
+  })
+
+  define("TileFlip", 1, (c) => {
+    const across = tall ? 5 : 8
+    const down = tall ? 9 : 5
+    const w = W / across
+    const h = H / down
+    const tiles = Array.from({ length: across * down }, (_, i) => {
+      const x = i % across
+      const y = Math.floor(i / across)
+      const el = c.add(
+        null,
+        "div",
+        `left:${px(x * w - 1)};top:${px(y * h - 1)};width:${px(w + 2)};height:${px(h + 2)};background:${(x + y) % 2 ? deep(c.accent) : c.accent}`
+      )
+      return { el, late: (x / across + y / down) / 2 }
+    })
+    return (t) => {
+      const k = t / c.duration
+      // Tiles turn to face the viewer, cover the frame, then turn away.
+      for (const { el, late } of tiles) {
+        const shut = both(part(k, late * 0.22, 0.24))
+        const open = both(part(k, 0.54 + late * 0.22, 0.24))
+        el.style.transform = `perspective(${px(900 * u)}) rotateY(${(1 - shut) * -90 + open * 90}deg)`
+        el.style.opacity = shut > 0 && open < 1 ? 1 : 0
+      }
     }
   })
 

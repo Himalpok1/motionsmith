@@ -1,0 +1,61 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8" />
+<style>
+  body { margin: 0; }
+  #root { position: relative; width: 1280px; height: 720px; overflow: hidden; background: #0a0907; }
+  .clip { position: absolute; inset: 0; }
+  #gate { position: absolute; left: 140px; top: 20px; width: 1000px; height: 680px; border-radius: 26px; overflow: hidden; background: #14110d; }
+  .sheet { position: absolute; inset: 0; } #scenery { position: absolute; inset: 0; background: radial-gradient(circle at 50% 46%,#efe3c8,#c9b78f 62%,#6b5b3d); } svg { position: absolute; inset: 0; }
+  #card h1 { position: absolute; left: 0; right: 0; top: 218px; margin: 0; text-align: center; font: 700 74px/1.2 "Playfair Display"; color: #efe3c8; }
+  #light { position: absolute; inset: 0; background: #14110d; } #edge { position: absolute; inset: 0; box-shadow: inset 0 0 130px 30px #0a0907cc; border-radius: 26px; }
+</style>
+</head>
+<body>
+<div id="root" data-composition-id="root" data-width="1280" data-height="720" data-start="0" data-duration="4">
+<section class="clip" id="scene" data-start="0" data-duration="4" data-track-index="0">
+<div id="gate">
+<div id="scenery"><svg viewBox="0 0 1000 680"><g fill="#14110d"><rect y="560" width="1000" height="120"/><path d="M0 560V330H90V270H200V400H270V560Z" opacity=".5"/><path d="M1000 560V300H930V250H800V380H740V560Z" opacity=".5"/>
+<g id="lamp"><rect x="726" y="250" width="12" height="320"/><path d="M700 250L712 190H752L764 250Z"/><rect x="706" y="556" width="52" height="16"/></g>
+<g id="man"><path d="M440 560L462 430H520L546 560H518L494 470L470 560Z"/><path d="M452 440Q450 340 490 336T532 440Z"/><circle cx="492" cy="300" r="32"/><rect x="446" y="276" width="92" height="10" rx="4"/><path d="M462 276Q462 226 492 226T522 276Z"/><g id="arm" style="transform-origin:524px 356px"><path d="M516 346L600 392L594 408L512 372Z"/><path d="M590 392h12v170h-8z"/></g></g>
+<g id="dog"><path d="M610 560v-34h-6l-6-22 14 6h44q10-2 14-16l6 4q-2 18-10 26v36h-8v-24h-34v24z"/></g></g></svg></div>
+<div id="card" class="sheet"><div class="sheet" style="background:#14110d"></div><svg viewBox="0 0 1000 680" fill="none" stroke="#efe3c8"><rect x="54" y="54" width="892" height="572" stroke-width="5"/><rect x="70" y="70" width="860" height="540" stroke-width="2"/><g stroke-width="3"><path d="M70 130Q130 130 130 70M930 130Q870 130 870 70M70 550Q130 550 130 610M930 550Q870 550 870 610"/><path d="M420 460H580M500 446l14 14-14 14-14-14z"/></g></svg><h1>Meanwhile, a very<br>small problem…</h1></div>
+<svg id="iris" viewBox="0 0 1000 680"><mask id="hole"><rect width="1000" height="680" fill="white"/><circle id="eye" cx="560" cy="440" r="0" fill="black"/></mask><rect width="1000" height="680" fill="#14110d" mask="url(#hole)"/></svg>
+<svg id="dirt" viewBox="0 0 1000 680"></svg><div id="light"></div><div id="edge"></div></div>
+</section>
+</div>
+<script src="edit/lib/anime.umd.min.js"></script>
+<script src="edit/lib/motion.js"></script>
+<script>
+const { createTimeline, stagger, steps, svg } = anime
+const tl = createTimeline({ autoplay: false, defaults: { ease: "outExpo", duration: 800 } })
+// Sixteen pictures a second. Dirt, light and weave change with every picture.
+const reel = { n: 0 }, gate = document.querySelector("#gate"), dirt = document.querySelector("#dirt"), light = document.querySelector("#light")
+const frame = () => {
+  const n = Math.floor(reel.n), r = seeded(n * 97 + 5)
+  gate.style.transform = `translate(${(r() - 0.5) * 2.4}px, ${(r() - 0.5) * 3}px)`
+  light.style.opacity = r() * 0.13
+  let d = ""
+  for (let i = 0; i < 5; i++) d += `<circle cx="${r() * 1000}" cy="${r() * 680}" r="${1 + r() * 3}" fill="${r() > 0.5 ? "#efe3c8" : "#14110d"}" opacity=".7"/>`
+  const line = 200 + Math.floor(n / 9) * 131 % 620
+  if (n % 9 < 5) d += `<path d="M${line} 0q${r() * 6} 340 0 680" stroke="#efe3c8" stroke-width="1.5" fill="none" opacity=".45"/>`
+  dirt.innerHTML = d
+}
+tl.add(reel, { n: [0, 64], duration: 4000, ease: "linear", onUpdate: frame, onRender: frame }, 0)
+  .add("#card", { opacity: [1, 0], duration: 1, ease: "linear" }, 1500)
+  .add("#iris", { opacity: [0, 1], duration: 1, ease: "linear" }, 1499)
+  .add("#eye", { r: [0, 720], duration: 900, ease: steps(14) }, 1550)
+  .add("#man", { x: [-30, 0], duration: 900, ease: steps(8) }, 1550)
+  .add("#arm", { rotate: [0, -34], duration: 260, ease: steps(3) }, 2500)
+  .add("#arm", { rotate: 0, duration: 260, ease: steps(3) }, 2900)
+  .add("#dog", { y: [0, -34], duration: 190, ease: steps(3) }, 2550)
+  .add("#dog", { y: 0, duration: 190, ease: steps(3) }, 2740)
+  .add("#dog", { y: -34, duration: 190, ease: steps(3) }, 3000)
+  .add("#dog", { y: 0, duration: 190, ease: steps(3) }, 3190)
+  .add("#eye", { r: 0, cy: 540, cx: 640, duration: 500, ease: steps(8) }, 3500)
+frame()
+window.__timelines = { root: motion(tl) }
+</script>
+</body>
+</html>

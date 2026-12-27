@@ -1,0 +1,54 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8" />
+<style>
+  body { margin: 0; }
+  #root { position: relative; width: 1280px; height: 720px; overflow: hidden; background: #0d1d1c; }
+  .clip { position: absolute; inset: 0; }
+  svg { position: absolute; inset: 0; }
+  .l { fill: none; stroke: #d9b15f; stroke-width: 3; }
+  h1 { position: absolute; left: 0; right: 0; top: 382px; margin: 0; text-align: center; font: 400 180px/1 "League Gothic"; letter-spacing: .09em; text-indent: .09em; color: #f3dfae; }
+  p { position: absolute; left: 0; right: 0; top: 588px; margin: 0; text-align: center; font: 700 34px/1 "Playfair Display"; letter-spacing: .06em; color: #d9b15f; }
+</style>
+</head>
+<body>
+<div id="root" data-composition-id="root" data-width="1280" data-height="720" data-start="0" data-duration="4">
+<section class="clip" id="scene" data-start="0" data-duration="4" data-track-index="0">
+<svg viewBox="0 0 1280 720">
+<g id="fan"></g>
+<path class="l d" d="M640 24H84V64H54V104H24V616H54V656H84V696H640"/><path class="l d" d="M640 24H1196V64H1226V104H1256V616H1226V656H1196V696H640"/>
+<path class="l d" d="M640 42H102V82H72V122H42V598H72V638H102V678H640"/><path class="l d" d="M640 42H1178V82H1208V122H1238V598H1208V638H1178V678H640"/>
+<path class="l r" d="M440 605H150"/><path class="l r" d="M840 605H1130"/>
+</svg>
+<h1>MARLOWE</h1><p>the ninth hour</p>
+</section>
+</div>
+<script src="edit/lib/anime.umd.min.js"></script>
+<script src="edit/lib/motion.js"></script>
+<script>
+const { createTimeline, stagger, steps, svg } = anime
+const tl = createTimeline({ autoplay: false, defaults: { ease: "outExpo", duration: 800 } })
+// Rays start folded on the centre line and open to both sides.
+const fan = document.querySelector("#fan")
+const rays = 15
+for (let i = 0; i < rays; i++) {
+  const g = document.createElementNS("http://www.w3.org/2000/svg", "g")
+  const long = i % 2 === 0 ? 262 : 214
+  g.innerHTML = `<path d="M640 330L${640 - 17} ${330 - long}A17 17 0 0 1 ${640 + 17} ${330 - long}Z" fill="${i % 2 ? "#14524a" : "#d9b15f"}" stroke="#0d1d1c" stroke-width="3"/>`
+  g.style.transformOrigin = "640px 330px"
+  g.dataset.to = (i - (rays - 1) / 2) * 11.6
+  fan.append(g)
+}
+fan.insertAdjacentHTML("beforeend", '<circle id="hub" cx="640" cy="330" r="44" fill="#f3dfae" stroke="#0d1d1c" stroke-width="6" style="transform-origin:640px 330px"/>')
+tl.add(svg.createDrawable(".d"), { draw: ["0 0", "0 1"], duration: 1500, ease: "inOutCubic" }, 0)
+  .add("#fan g", { rotate: (el) => [0, Number(el.dataset.to)], duration: 1300, ease: "outQuint" }, 350)
+  .add("#fan g", { scale: [0, 1], duration: 700, ease: "outQuint" }, 150)
+  .add("#hub", { scale: [0, 1], duration: 600, ease: "outQuint" }, 0)
+  .add("h1", { clipPath: ["inset(0% 50% 0% 50%)", "inset(0% 0% 0% 0%)"], letterSpacing: [".02em", ".09em"], duration: 1200, ease: "outQuint" }, 900)
+  .add(svg.createDrawable(".r"), { draw: ["0 0", "0 1"], duration: 700, ease: "outQuint" }, 1500)
+  .add("p", { clipPath: ["inset(0% 50% 0% 50%)", "inset(0% 0% 0% 0%)"], duration: 800, ease: "outQuint" }, 1400)
+window.__timelines = { root: motion(tl) }
+</script>
+</body>
+</html>

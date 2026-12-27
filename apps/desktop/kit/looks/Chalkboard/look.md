@@ -1,5 +1,7 @@
 title: Chalkboard
 summary: A lesson drawn by hand, one idea at a time
+group: Drawn
+best: Lessons, school topics, one clear idea
 try: Explain in 20 seconds why we have seasons: the Earth is tilted, so each half gets more direct sunlight for part of the year.
 
 A good teacher at a board. The drawing appears while the point is being made.

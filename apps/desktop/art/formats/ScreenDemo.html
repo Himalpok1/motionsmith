@@ -1,0 +1,43 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><style>
+body { margin: 0 }
+#root { position: relative; width: 1920px; height: 1080px; overflow: hidden; background: #cfe3cd; font-family: Inter; color: #17301f }
+#win { position: absolute; left: 260px; top: 210px; width: 1400px; height: 980px; border-radius: 28px; overflow: hidden; background: #fff; box-shadow: 0 50px 130px #17301f45; transform-origin: 50% 0 }
+#bar { position: absolute; inset: 0 0 auto; height: 60px; background: #e9efe6 }
+#bar i { position: absolute; top: 21px; width: 18px; height: 18px; border-radius: 50%; background: #b9c8b8 }
+#view { position: absolute; left: 0; top: 60px; width: 1400px; height: 920px; overflow: hidden }
+#view img { position: absolute; left: 0; top: 0; width: 1400px }
+.step { position: absolute; left: 110px; top: 66px; display: flex; align-items: center; gap: 30px; font-size: 72px; font-weight: 850; letter-spacing: -.045em; opacity: 0 }
+.step b { display: grid; place-items: center; width: 96px; height: 96px; border-radius: 50%; background: #1f7a45; color: #fff; font-size: 54px }
+#ring { position: absolute; border: 8px solid #1f7a45; border-radius: 40px; opacity: 0 }
+#hand { position: absolute; left: 0; top: 0; width: 92px; height: 92px }
+</style></head><body>
+<div id="root" data-composition-id="root" data-width="1920" data-height="1080" data-start="0" data-duration="7.5">
+  <div id="win"><div id="bar"><i style="left:26px"></i><i style="left:56px"></i><i style="left:86px"></i></div><div id="view"><img id="page" src="assets/page.png"></div></div>
+  <div class="step" id="s1"><b>1</b>Open your plants</div>
+  <div class="step" id="s2"><b>2</b>Tap today’s reminder</div>
+  <div class="step" id="s3"><b>3</b>Done for the week</div>
+  <div id="hand"><svg viewBox="0 0 24 24"><path d="M3 2L20 12.2L12.4 13.6L8.6 20.4Z" fill="#17301f" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/></svg></div>
+</div>
+<script src="edit/lib/anime.umd.min.js"></script>
+<script src="edit/lib/motion.js"></script>
+<script>
+const tl = anime.createTimeline({ autoplay: false, defaults: { ease: "inOutQuart", duration: 800 } })
+const step = (id, from, to) => tl
+  .add(id, { y: [50, 0], duration: 500, ease: "outExpo" }, from)
+  .add(id, { opacity: [0, 1], duration: 200, ease: "linear" }, from)
+  .add(id, { opacity: [1, 0], duration: 160, ease: "linear" }, to)
+tl.add("#win", { y: [900, 0], duration: 900, ease: "outExpo" }, 0)
+  .add("#hand", { x: [1700, 500], y: [1150, 925], duration: 1000 }, 300)
+  .add("#hand", { scale: [1, .8, 1], duration: 260 }, 1400)
+  .add("#page", { y: [0, -960], duration: 1200 }, 1700)
+  .add("#win", { scale: [1, 1.42], x: [0, 270], duration: 1000 }, 2500)
+  .add("#hand", { x: [500, 660], y: [925, 640], duration: 900 }, 2700)
+  .add("#hand", { scale: [1, .8, 1], duration: 300 }, 3800)
+  .add("#win", { scale: [1.42, 1], x: [270, 0], duration: 1000 }, 5000)
+  .add("#hand", { x: [660, 1500], y: [640, 940], duration: 1000 }, 5000)
+step("#s1", 300, 2300)
+step("#s2", 2500, 4850)
+step("#s3", 5000, 7600)
+window.__timelines = { root: motion(tl) }
+</script></body></html>

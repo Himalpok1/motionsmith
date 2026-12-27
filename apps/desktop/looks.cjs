@@ -16,6 +16,8 @@ function parse(name, text) {
     name,
     displayName: field("title") || name,
     summary: field("summary"),
+    group: field("group"),
+    best: field("best"),
     // A whole message to try the look with.
     example: field("try"),
     detail: body.join("\n\n").trim(),

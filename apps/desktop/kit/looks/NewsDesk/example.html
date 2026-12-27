@@ -1,0 +1,50 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8" />
+<style>
+  body { margin: 0; }
+  #root { position: relative; width: 1280px; height: 720px; overflow: hidden; background: #0a1a3a; }
+  .clip { position: absolute; inset: 0; }
+  #bg { position: absolute; inset: -40px; background: radial-gradient(700px 500px at 72% 34%,#1f5eff88,#0000),linear-gradient(120deg,#0a1a3a,#0d2a66 60%,#0a1a3a); } #beams { position: absolute; inset: -100px; background: repeating-linear-gradient(103deg,#ffffff0d 0 90px,#0000 90px 260px); }
+  .cut { position: absolute; transform: skewX(-13deg); overflow: hidden; } .cut > * { transform: skewX(13deg); } .shine { position: absolute; top: 0; bottom: 0; left: -200px; width: 120px; background: linear-gradient(90deg,#fff0,#ffffff88,#fff0); }
+  #map { left: 660px; top: 70px; width: 570px; height: 380px; background: linear-gradient(#e9f1ff,#bcd3ff); border-left: 14px solid #1f5eff; }
+  #big { position: absolute; left: 70px; top: 86px; font: 700 210px/1 Oswald; letter-spacing: -.03em; color: #fff; } #unit { position: absolute; left: 78px; top: 330px; font: 700 40px/1.25 Inter; letter-spacing: -.02em; color: #bcd3ff; }
+  #tag { left: 78px; top: 478px; height: 54px; background: #e01f2d; } #tag div { padding: 0 30px; font: 700 33px/54px Inter; color: #fff; }
+  #head { left: 62px; top: 532px; width: 1130px; height: 108px; background: #fff; } #head div { padding: 0 40px; font: 700 70px/104px Oswald; letter-spacing: -.01em; color: #0a1a3a; white-space: nowrap; }
+  #tick { position: absolute; left: 0; right: 0; bottom: 0; height: 58px; background: #06122b; overflow: hidden; } #tick div { position: absolute; left: 0; white-space: nowrap; font: 700 29px/58px Inter; color: #fff; } #tick i { display: inline-block; width: 12px; height: 12px; margin: 0 30px 4px; background: #e01f2d; transform: rotate(45deg); }
+</style>
+</head>
+<body>
+<div id="root" data-composition-id="root" data-width="1280" data-height="720" data-start="0" data-duration="4">
+<section class="clip" id="scene" data-start="0" data-duration="4" data-track-index="0">
+<div id="bg"><div id="beams"></div></div>
+<div id="big"><span id="deg">0</span>°</div><div id="unit">by Friday afternoon,<br>the warmest day so far</div>
+<div class="cut" id="map"><svg viewBox="0 0 570 380" style="position:absolute;inset:0"><path d="M150 60L240 40L300 80L390 70L450 130L430 200L470 260L410 330L310 316L250 350L180 300L190 230L130 180Z" fill="#fff" stroke="#1f5eff" stroke-width="5" stroke-linejoin="round"/><g id="sun" style="transform-origin:300px 200px"><circle cx="300" cy="200" r="46" fill="#ffb21c"/><g stroke="#ffb21c" stroke-width="12" stroke-linecap="round"><path d="M300 126V112M300 274V288M226 200H212M374 200H388M248 148L238 138M352 252L362 262M352 148L362 138M248 252L238 262"/></g></g></svg><div class="shine"></div></div>
+<div class="cut" id="tag"><div>WEATHER</div></div><div class="cut" id="head"><div>SUMMER ARRIVES EARLY</div><div class="shine" id="s2"></div></div>
+<div id="tick"><div>Parks open an hour longer<i></i>Free water at every station<i></i>Evening trains run until one<i></i>Parks open an hour longer<i></i>Free water at every station</div></div>
+</section>
+</div>
+<script src="edit/lib/anime.umd.min.js"></script>
+<script src="edit/lib/motion.js"></script>
+<script>
+const { createTimeline, stagger, steps, svg } = anime
+const tl = createTimeline({ autoplay: false, defaults: { ease: "outExpo", duration: 800 } })
+const deg = document.querySelector("#deg"), v = { n: 0 }
+const set = () => { deg.textContent = Math.round(v.n) }
+tl.add("#beams", { x: [-120, 120], duration: 4000, ease: "linear" }, 0)
+  .add("#map", { x: [760, 0], skewX: [-13, -13], duration: 650 }, 150)
+  .add("#big", { x: [-700, 0], duration: 650 }, 250)
+  .add(v, { n: [0, 31], duration: 1200, ease: "outQuart", onUpdate: set, onRender: set }, 350)
+  .add("#unit", { clipPath: ["inset(0% 100% 0% 0%)", "inset(0% 0% 0% 0%)"], duration: 600 }, 700)
+  .add("#head", { x: [-1300, 0], skewX: [-13, -13], duration: 600 }, 450)
+  .add("#tag", { y: [60, 0], skewX: [-13, -13], clipPath: ["inset(0% 0% 100% 0%)", "inset(0% 0% 0% 0%)"], duration: 450 }, 850)
+  .add("#tick", { y: [60, 0], duration: 400 }, 0)
+  .add("#tick div", { x: [40, -560], duration: 4000, ease: "linear" }, 0)
+  .add("#sun", { scale: [0, 1], duration: 600, ease: "outBack" }, 750)
+  .add("#sun", { rotate: [0, 60], duration: 3300, ease: "linear" }, 750)
+  .add(".shine", { x: [0, 1500], duration: 900, delay: stagger(250), ease: "inOutQuad" }, 1500)
+window.__timelines = { root: motion(tl) }
+</script>
+</body>
+</html>

@@ -1,5 +1,7 @@
 title: Kinetic bold
 summary: Full-frame words that hit on the beat
+group: Graphic
+best: Slogans, launches, social clips without sound
 try: Make an 8 second clip with the words: Stop waiting. Start small. Start today.
 
 Type is the only actor. One to three words on screen at a time, each filling the frame.

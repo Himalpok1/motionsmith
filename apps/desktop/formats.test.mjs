@@ -67,7 +67,18 @@ test("every format is a complete recipe with a preview", async () => {
   const list = formatsModule.formats()
   assert.deepEqual(
     list.map((f) => f.name),
-    ["ProductPromo", "Explainer", "TalkingBroll", "BeatCut"]
+    [
+      "ProductPromo",
+      "Explainer",
+      "HypeReel",
+      "TalkingBroll",
+      "PodcastClip",
+      "PhotoStory",
+      "BeatCut",
+      "DataStory",
+      "ScreenDemo",
+      "TopList",
+    ]
   )
   const taken = [
     ...(await looksModule.looks()),

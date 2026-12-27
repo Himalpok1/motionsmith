@@ -1,0 +1,47 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><style>
+body { margin: 0 }
+#root { position: relative; width: 1920px; height: 1080px; overflow: hidden; background: #ff6b3d; font-family: Inter; color: #1c0f0a }
+.frame { position: absolute; left: 80px; top: 80px; width: 860px; height: 920px; border-radius: 56px; overflow: hidden }
+.frame video { position: absolute; left: -388px; top: 0; width: 1636px; height: 920px; object-fit: cover }
+.show { position: absolute; left: 1020px; top: 104px; font-size: 40px; font-weight: 700; letter-spacing: -.02em }
+.say { position: absolute; left: 1020px; top: 250px; width: 830px; font-size: 118px; font-weight: 900; line-height: 1.02; letter-spacing: -.05em }
+.say span { display: inline-block; margin-right: .22em }
+#wave { position: absolute; left: 1020px; top: 830px; width: 820px; height: 170px }
+#wave i { position: absolute; top: 0; width: 14px; height: 170px; border-radius: 9px; background: #1c0f0a }
+</style></head><body>
+<div id="root" data-composition-id="root" data-width="1920" data-height="1080" data-start="0" data-duration="6">
+  <div class="frame"><video id="take" class="clip" src="assets/clip.mp4" data-start="0" data-duration="6" data-track-index="0" muted playsinline></video></div>
+  <div class="show">Slow Mornings, episode 12</div>
+  <div class="say" id="s1">I stopped setting an alarm.</div>
+  <div class="say" id="s2">Then I started waking up earlier.</div>
+  <div id="wave"></div>
+</div>
+<script src="edit/lib/motion.js"></script>
+<script>
+const words = [["s1", .2, 2.7], ["s2", 3, 5.7]].map(([id, from, to]) => {
+  const el = document.getElementById(id)
+  const list = el.textContent.split(" ")
+  el.textContent = ""
+  return { el, from, to, spans: list.map((word) => { const s = document.createElement("span"); s.textContent = word; el.append(s); return s }) }
+})
+const bars = Array.from({ length: 30 }, (_, i) => { const b = document.createElement("i"); b.style.left = i * 27.5 + "px"; wave.append(b); return b })
+window.__timelines = { root: motion({ duration: 6000, pause() {}, init() {}, seek(ms) {
+  const t = ms / 1000
+  for (const { el, from, to, spans } of words) {
+    el.style.opacity = t >= from - .15 && t < to + .15 ? 1 : 0
+    spans.forEach((s, i) => {
+      const at = from + (i / spans.length) * (to - from) * .8
+      const k = Math.max(0, Math.min(1, (t - at) / .14))
+      s.style.color = k >= 1 && t < at + .45 ? "#fff" : "#1c0f0a"
+      s.style.opacity = .22 + .78 * k
+      s.style.transform = "scale(" + (.94 + .06 * k) + ")"
+    })
+  }
+  bars.forEach((b, i) => {
+    const loud = t < 2.7 || (t > 2.95 && t < 5.6) ? 1 : .2
+    const v = (.3 + .7 * Math.abs(Math.sin(i * 1.7) * Math.cos(i * .6))) * (.5 + .5 * Math.sin(t * (8 + (i % 4)) + i * 1.4))
+    b.style.transform = "scaleY(" + (.09 + .9 * v * loud) + ")"
+  })
+} }) }
+</script></body></html>

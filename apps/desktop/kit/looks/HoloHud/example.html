@@ -1,0 +1,64 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8" />
+<style>
+  body { margin: 0; }
+  #root { position: relative; width: 1280px; height: 720px; overflow: hidden; background: #050d16; }
+  .clip { position: absolute; inset: 0; }
+  #back { position: absolute; inset: 0; background: radial-gradient(520px 420px at 560px 370px,#0d3a5455,#0000), repeating-linear-gradient(#58e6ff08 0 1px,#0000 1px 5px); }
+  svg { position: absolute; inset: 0; } .g { fill: none; stroke: #58e6ff; stroke-width: 2; } .glow { filter: drop-shadow(0 0 7px #58e6ffb0); }
+  .l { position: absolute; font: 700 27px/1.35 "JetBrains Mono"; color: #9defff; white-space: nowrap; } .l b { display: block; font: 700 68px/1 Inter; letter-spacing: -.04em; color: #fff; } #hot b { color: #ffb545; }
+</style>
+</head>
+<body>
+<div id="root" data-composition-id="root" data-width="1280" data-height="720" data-start="0" data-duration="4">
+<section class="clip" id="scene" data-start="0" data-duration="4" data-track-index="0">
+<div id="back"></div>
+<svg class="glow" viewBox="0 0 1280 720">
+<g id="r1" style="transform-origin:560px 370px"></g><g id="r2" style="transform-origin:560px 370px"></g><g id="r3" style="transform-origin:560px 370px"></g>
+<g id="globe" class="g" stroke-width="1.5"></g>
+<path id="plane" d="M430 370H690" stroke="#eaffff" stroke-width="3" style="transform-origin:560px 370px"/>
+<path class="g lead" d="M672 290L764 196H880"/><path class="g lead" d="M690 420L790 506H880"/><path class="g lead" d="M448 446L360 540H250" />
+<circle class="dot" cx="672" cy="290" r="6" fill="#58e6ff"/><circle class="dot" cx="690" cy="420" r="6" fill="#ffb545"/><circle class="dot" cx="448" cy="446" r="6" fill="#58e6ff"/>
+</svg>
+<div class="l" style="left:900px;top:150px"><b id="n1">0</b>km across</div><div class="l" id="hot" style="left:900px;top:458px"><b id="n2">0</b>days per orbit</div><div class="l" style="left:70px;top:500px"><b id="n3">0</b>moons</div>
+<div class="l" id="name" style="left:70px;top:64px;font-size:34px;color:#58e6ff">SUBJECT: MARS</div>
+</section>
+</div>
+<script src="edit/lib/anime.umd.min.js"></script>
+<script src="edit/lib/motion.js"></script>
+<script>
+const { createTimeline, stagger, steps, svg } = anime
+const tl = createTimeline({ autoplay: false, defaults: { ease: "outExpo", duration: 800 } })
+const X = 560, Y = 370, rad = Math.PI / 180
+const arc = (r, a, b, w = 2, o = 1) => `<path d="M${X + r * Math.cos(a * rad)} ${Y + r * Math.sin(a * rad)}A${r} ${r} 0 ${b - a > 180 ? 1 : 0} 1 ${X + r * Math.cos(b * rad)} ${Y + r * Math.sin(b * rad)}" fill="none" stroke="#58e6ff" stroke-width="${w}" opacity="${o}"/>`
+document.querySelector("#r1").innerHTML = arc(186, 10, 130, 3) + arc(186, 150, 200, 3) + arc(186, 220, 350, 3)
+document.querySelector("#r2").innerHTML = Array.from({ length: 90 }, (_, i) => { const a = i * 4 * rad, l = i % 5 ? 10 : 22; return `<path d="M${X + 214 * Math.cos(a)} ${Y + 214 * Math.sin(a)}L${X + (214 + l) * Math.cos(a)} ${Y + (214 + l) * Math.sin(a)}" stroke="#58e6ff" stroke-width="2" opacity="${i % 5 ? 0.5 : 1}"/>` }).join("")
+document.querySelector("#r3").innerHTML = arc(264, -60, 60, 9, 0.35) + arc(264, 80, 100, 9, 0.9) + arc(264, 130, 250, 2, 0.8) + arc(276, 130, 250, 1, 0.5)
+const globe = document.querySelector("#globe")
+globe.innerHTML = '<circle cx="560" cy="370" r="130"/>' + [-90, -45, 0, 45, 90].map((y) => `<ellipse cx="560" cy="${370 + y}" rx="${Math.sqrt(130 * 130 - y * y)}" ry="${Math.sqrt(130 * 130 - y * y) * 0.2}" opacity=".55"/>`).join("") + Array.from({ length: 6 }, () => '<ellipse class="m" cx="560" cy="370" rx="0" ry="130" opacity=".7"/>').join("")
+const spin = { a: 0 }
+const turn = () => globe.querySelectorAll(".m").forEach((el, i) => el.setAttribute("rx", Math.abs(130 * Math.cos(spin.a + (i * Math.PI) / 6)).toFixed(2)))
+const count = (id, to, at) => { const el = document.querySelector(id), v = { n: 0 }; const set = () => { el.textContent = Math.round(v.n).toLocaleString("en") }; tl.add(v, { n: [0, to], duration: 900, ease: "outQuart", onUpdate: set, onRender: set }, at) }
+tl.add(spin, { a: [0, 1.5], duration: 4000, ease: "linear", onUpdate: turn, onRender: turn }, 0)
+  .add("#globe", { scale: [0.2, 1], opacity: [0, 1], transformOrigin: ["560px 370px", "560px 370px"], duration: 700 }, 0)
+  .add("#r1", { rotate: [-200, 0], scale: [0.3, 1], opacity: [0, 1], duration: 1100, ease: "outQuint" }, 100)
+  .add("#r2", { rotate: [160, 0], scale: [0.4, 1], opacity: [0, 1], duration: 1300, ease: "outQuint" }, 220)
+  .add("#r3", { rotate: [-120, 0], scale: [0.5, 1], opacity: [0, 1], duration: 1400, ease: "outQuint" }, 340)
+  .add("#r1", { rotate: 50, duration: 2700, ease: "linear" }, 1300)
+  .add("#r2", { rotate: -24, duration: 2400, ease: "linear" }, 1600)
+  .add("#r3", { rotate: 36, duration: 2200, ease: "linear" }, 1800)
+  .add("#plane", { y: [-128, 128], duration: 1200, ease: "inOutSine" }, 700)
+  .add("#plane", { scaleX: [0.2, 1], duration: 600 }, 700)
+  .add("#plane", { opacity: 0, duration: 120 }, 1900)
+  .add(".dot", { scale: [0, 1], transformBox: ["fill-box", "fill-box"], transformOrigin: ["50% 50%", "50% 50%"], duration: 250, delay: stagger(180) }, 950)
+  .add(svg.createDrawable(".lead"), { draw: ["0 0", "0 1"], duration: 380, delay: stagger(180), ease: "outQuad" }, 1050)
+  .add(".l", { clipPath: ["inset(-10% 100% -10% 0%)", "inset(-10% -4% -10% 0%)"], duration: 420, delay: (el, i) => [380, 560, 740, 0][i], ease: steps(12) }, 950)
+count("#n1", 6779, 1300)
+count("#n2", 687, 1480)
+count("#n3", 2, 1660)
+window.__timelines = { root: motion(tl) }
+</script>
+</body>
+</html>

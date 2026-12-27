@@ -26,32 +26,30 @@ import {
   type Style,
   type Asset,
   type LocalInput,
+  type Message,
 } from "./prompt"
 import { Media } from "./Composer"
 import { webAddress } from "./links"
 import { type PreviewAgent, type StyleSuggestion } from "./library"
 import { CaptionPreview, illustrate, StylePreview } from "./StylePreview"
+import { StyleDetail } from "./StyleDetail"
+import { StyleOverview } from "./StyleOverview"
+import {
+  byName,
+  exampleMessage,
+  groupsOf,
+  kindOf,
+  kinds,
+  matchesStyle,
+  sections,
+  styleKey,
+  token,
+  type Kind,
+} from "./style-kinds"
 import { names } from "./providers"
 import "./styles.css"
 
-type View = "mine" | "formats" | "looks" | "shots" | "effects"
-const views: { id: View; label: string; search: string }[] = [
-  { id: "mine", label: "My styles", search: "Search styles" },
-  { id: "formats", label: "Formats", search: "Search formats" },
-  { id: "looks", label: "Motion looks", search: "Search looks" },
-  { id: "shots", label: "Shots", search: "Search shots" },
-  { id: "effects", label: "Effects", search: "Search effects" },
-]
-const viewOf = (s: Style): View =>
-  s.format
-    ? "formats"
-    : s.effect
-      ? "effects"
-      : s.shot
-        ? "shots"
-        : s.builtin
-          ? "looks"
-          : "mine"
+type View = Kind | "overview"
 // Formats, shots and effects are used as they are. Looks and styles can be
 // edited.
 const readyMade = (s: Style) => !!(s.format || s.effect || s.shot)
@@ -77,18 +75,7 @@ type Props = {
   seed: Seed
   close: () => void
   onUseStyle?: (a: Asset) => void
-}
-
-export function token(style: Style): Asset {
-  return {
-    name: style.name,
-    id: crypto.randomUUID(),
-    reference: false,
-    note: "",
-    style: true,
-    styleId: style.id,
-    instructions: style.detail,
-  }
+  onExample?: (m: Message) => void
 }
 
 export function StyleBook({
@@ -99,17 +86,21 @@ export function StyleBook({
   project,
   close,
   onUseStyle,
+  onExample,
 }: Props) {
-  // A search from elsewhere can name one of the built-in looks.
-  const [view, browse] = useState<View>(() => {
-    const match =
-      seed.filter && samples.find((s) => s.builtin && s.name === seed.filter)
-    if (match) return viewOf(match)
-    // Nothing saved yet: open on the looks instead of an empty page.
-    return samples.some((s) => viewOf(s) === "mine") ? "mine" : "looks"
-  })
-  const builtin = view !== "mine"
-  const [filter, search] = useState(seed.filter || "")
+  // A link from elsewhere can name one built-in item, or search saved styles.
+  const [detail, setDetail] = useState(() =>
+    seed.filter
+      ? samples.find((s) => s.builtin && s.name === seed.filter)
+      : undefined
+  )
+  const [view, setView] = useState<View>(() =>
+    detail ? kindOf(detail) : seed.filter ? "mine" : "overview"
+  )
+  const [group, setGroup] = useState("")
+  const [filter, search] = useState(detail ? "" : seed.filter || "")
+  // Where the list was before a style was opened over it.
+  const place = useRef(0)
   const [motionStyle, setMotionStyle] = useState<string>()
   const [scope, limit] = useState("")
   const [editing, edit] = useState<Partial<Style> | null>(null)
@@ -161,39 +152,73 @@ export function StyleBook({
     { id: "global", label: "Across projects" },
     ...pinNames.map((name) => ({ id: "p:" + name, label: name })),
   ]
-  const query = filter.trim().replace(/^#/, "").toLowerCase()
-  const shelf = samples.filter((s) => viewOf(s) === view)
+  const searching = !!filter.trim()
+  const kind = kinds.find((k) => k.id === view)
+  const shelf = samples.filter((s) => !kind || kindOf(s) === kind.id)
+  const groups = kind ? groupsOf(shelf) : []
   const matches = shelf
     .filter(
       (s) =>
         !scope ||
         (scope === "global" ? !s.project : s.project === scope.slice(2))
     )
-    .filter((s) =>
-      [
-        s.name,
-        s.displayName,
-        s.summary,
-        ...(s.links || []),
-        s.detail,
-        s.project,
-        ...(s.assets?.map((a) => a.name) || []),
-      ]
-        .join(" ")
-        .toLowerCase()
-        .includes(query)
+    .filter((s) => !group || s.group === group)
+    .filter((s) => !searching || matchesStyle(s, filter))
+    .sort((a, b) =>
+      kindOf(a) === "mine" && kindOf(b) === "mine"
+        ? Number(!!b.id) - Number(!!a.id) || a.name.localeCompare(b.name)
+        : searching
+          ? byName(filter)(a, b)
+          : 0
     )
-    .sort(
-      (a, b) => Number(!!b.id) - Number(!!a.id) || a.name.localeCompare(b.name)
-    )
+  // The overview has its own page. A search there looks through every kind.
+  const shelves = kind
+    ? sections(matches)
+    : kinds
+        .map((k) => ({
+          group: k.label,
+          items: matches.filter((s) => kindOf(s) === k.id),
+        }))
+        .filter((section) => section.items.length)
+
+  function browse(next: View) {
+    confirmTrash(undefined)
+    limit("")
+    setGroup("")
+    setDetail(undefined)
+    setView(next)
+    pane.current?.querySelector(".page-results")?.scrollTo(0, 0)
+  }
+  function inspect(s: Style) {
+    if (!s.builtin)
+      return edit((s.id && samples.find((item) => item.id === s.id)) || s)
+    const list = pane.current?.querySelector(".page-results")
+    if (!detail) place.current = list?.scrollTop ?? 0
+    setDetail(s)
+  }
+  function leaveDetail() {
+    const name = detail?.name
+    setDetail(undefined)
+    requestAnimationFrame(() => {
+      const list = pane.current?.querySelector(".page-results")
+      list?.scrollTo(0, place.current)
+      list
+        ?.querySelector<HTMLElement>(`[data-style="${CSS.escape(name || "")}"]`)
+        ?.closest("article, button")
+        ?.querySelector<HTMLElement>(".style-summary")
+        ?.focus({ preventScroll: true })
+    })
+  }
 
   function reset() {
     search("")
     limit("")
+    setGroup("")
   }
   function insertStyle(s: Style) {
     onUseStyle?.(token(s))
   }
+  const tryExample = onExample && ((s: Style) => onExample(exampleMessage(s)))
   if (
     !page &&
     (seed.create || seed.asset || seed.detail || seed.sample || seed.suggestion)
@@ -220,19 +245,17 @@ export function StyleBook({
   }
   const tabs = (
     <div className="style-tabs" role="group" aria-label="Style library views">
-      {views.map(({ id, label }) => (
-        <button
-          key={id}
-          aria-pressed={view === id}
-          onClick={() => {
-            confirmTrash(undefined)
-            limit("")
-            browse(id)
-          }}
-        >
-          {label}
-        </button>
-      ))}
+      {[{ id: "overview" as const, label: "Overview" }, ...kinds].map(
+        ({ id, label }) => (
+          <button
+            key={id}
+            aria-pressed={view === id}
+            onClick={() => browse(id)}
+          >
+            {label}
+          </button>
+        )
+      )}
     </div>
   )
   return (
@@ -242,7 +265,8 @@ export function StyleBook({
       onKeyDown={(e) => {
         if (e.key !== "Escape" || editing || e.nativeEvent.isComposing) return
         if (trash) confirmTrash(undefined)
-        else if (filter || scope) reset()
+        else if (detail) leaveDetail()
+        else if (filter || scope || group) reset()
         else close()
       }}
     >
@@ -261,12 +285,19 @@ export function StyleBook({
       >
         <SearchField
           autoFocus
-          placeholder={views.find((v) => v.id === view)!.search}
+          placeholder={
+            kind && view !== "mine"
+              ? "Search " + kind.label.toLowerCase()
+              : "Search styles"
+          }
           command="Search styles"
           value={filter}
-          onChange={search}
+          onChange={(value) => {
+            setDetail(undefined)
+            search(value)
+          }}
         />
-        {!builtin && pinNames.length > 0 && (
+        {view === "mine" && pinNames.length > 0 && (
           <button
             className="style-scope"
             aria-label="Style collection"
@@ -291,223 +322,291 @@ export function StyleBook({
       </StyleHeader>
       <div className="page-results scroll-fade">
         {problem && <p role="alert">{problem}</p>}
-        <div className="catalog">
-          {matches.map((s) => {
-            const canUse = !!onUseStyle && (!s.project || s.project === project)
-            const title = s.displayName || s.name
-            const usable = canUse && readyMade(s)
-            const open = () =>
-              usable
-                ? insertStyle(s)
-                : edit((s.id && samples.find((item) => item.id === s.id)) || s)
-            async function menu() {
-              if (busy) return
-              const result = await window.chop.menu([
-                ...(canUse
-                  ? [
-                      {
-                        id: "use",
-                        label:
-                          "Use " + (readyMade(s) ? builtinKind(s) : "Style"),
-                      },
-                    ]
-                  : []),
-                ...(readyMade(s)
-                  ? []
-                  : [
-                      {
-                        id: "edit",
-                        label: s.builtin
-                          ? "Make My Own Version…"
-                          : "Edit Style…",
-                      },
-                    ]),
-                ...(!s.builtin && (projects.length || s.project)
-                  ? [
-                      {
-                        label: "Move to Project",
-                        children: ["", ...projects].map((p) => ({
-                          id: "move:" + p,
-                          label: p || "Across Projects",
-                          checked: p === (s.project || ""),
-                        })),
-                      },
-                    ]
-                  : []),
-                ...(s.builtin
-                  ? []
-                  : [
-                      { label: "-" },
-                      {
-                        id: "trash",
-                        label: s.id ? "Move Style to Trash…" : "Remove Style…",
-                      },
-                    ]),
-              ])
-              if (result === "use") insertStyle(s)
-              if (result === "edit") open()
-              if (result === "trash") confirmTrash(s)
-              if (
-                result?.startsWith("move:") &&
-                result.slice(5) !== (s.project || "")
-              )
-                await change(s, result.slice(5))
+        {detail ? (
+          <StyleDetail
+            style={detail}
+            open={inspect}
+            back={leaveDetail}
+            from={searching ? "Results" : (kind?.label ?? "Overview")}
+            onUse={onUseStyle && (() => insertStyle(detail))}
+            onExample={
+              tryExample && detail.example
+                ? () => tryExample(detail)
+                : undefined
             }
-            return (
-              <article
-                className="style-card"
-                onContextMenu={(e) => {
-                  e.preventDefault()
-                  void menu()
-                }}
-                key={s.id || s.name}
-                data-style={s.name}
-                data-saved={!!saved && saved === s.id}
+            onCopy={readyMade(detail) ? undefined : () => edit(detail)}
+          />
+        ) : !kind && !searching ? (
+          <StyleOverview
+            browse={browse}
+            open={inspect}
+            onUse={onUseStyle && insertStyle}
+            onExample={tryExample}
+          />
+        ) : (
+          <>
+            {kind && !searching && (
+              <div className="kind-intro">
+                <p>{kind.about}</p>
+                {groups.length > 1 && (
+                  <div role="group" aria-label="Groups" className="style-chips">
+                    {["", ...groups].map((name) => (
+                      <button
+                        key={name}
+                        aria-pressed={group === name}
+                        onClick={() => setGroup(name)}
+                      >
+                        {name || "All"}
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
+            {shelves.map((section) => (
+              <section
+                key={section.group}
+                aria-label={section.group || undefined}
               >
-                <button
-                  className="style-summary"
-                  onMouseEnter={() => {
-                    if (!matchMedia("(prefers-reduced-motion: reduce)").matches)
-                      setMotionStyle(s.id || s.name)
-                  }}
-                  onMouseLeave={() => setMotionStyle(undefined)}
-                  onFocus={() => {
-                    if (!matchMedia("(prefers-reduced-motion: reduce)").matches)
-                      setMotionStyle(s.id || s.name)
-                  }}
-                  onBlur={() => setMotionStyle(undefined)}
-                  aria-label={
-                    (readyMade(s)
-                      ? "Use "
-                      : s.builtin
-                        ? "Customize "
-                        : "Edit ") + title
-                  }
-                  onClick={open}
-                >
-                  <StylePreview
-                    style={s}
-                    animate={(s.id || s.name) === motionStyle}
-                  />
-                  <span className="style-copy">
-                    <b title={"#" + s.name}>{title}</b>
-                    <span title={s.detail}>
-                      {s.summary ||
-                        s.detail ||
-                        s.assets?.map((a) => a.name).join(" · ") ||
-                        s.links?.[0]}
-                    </span>
-                  </span>
-                </button>
-                <div className="style-actions">
-                  <small className="style-meta">
-                    {s.project && (
-                      <span title={s.project}>
-                        <Icon icon={Folder01Icon} size={14} />
-                        <span>{s.project}</span>
-                      </span>
-                    )}
-                    {!!s.links?.length && (
-                      <span
-                        title={s.links.join("\n")}
-                        aria-label={
-                          s.links.length === 1
-                            ? "1 link"
-                            : s.links.length + " links"
-                        }
+                {section.group && !group && (
+                  <h3 className="group-name">
+                    {section.group}
+                    <small>{section.items.length}</small>
+                  </h3>
+                )}
+                <div className="catalog">
+                  {section.items.map((s) => {
+                    const canUse =
+                      !!onUseStyle && (!s.project || s.project === project)
+                    const title = s.displayName || s.name
+                    const open = () => inspect(s)
+                    async function menu() {
+                      if (busy) return
+                      const result = await window.chop.menu([
+                        ...(canUse
+                          ? [
+                              {
+                                id: "use",
+                                label:
+                                  "Use " +
+                                  (readyMade(s) ? builtinKind(s) : "Style"),
+                              },
+                            ]
+                          : []),
+                        ...(s.builtin
+                          ? [{ id: "open", label: "See Details" }]
+                          : []),
+                        ...(readyMade(s)
+                          ? []
+                          : [
+                              {
+                                id: "edit",
+                                label: s.builtin
+                                  ? "Make My Own Version…"
+                                  : "Edit Style…",
+                              },
+                            ]),
+                        ...(!s.builtin && (projects.length || s.project)
+                          ? [
+                              {
+                                label: "Move to Project",
+                                children: ["", ...projects].map((p) => ({
+                                  id: "move:" + p,
+                                  label: p || "Across Projects",
+                                  checked: p === (s.project || ""),
+                                })),
+                              },
+                            ]
+                          : []),
+                        ...(s.builtin
+                          ? []
+                          : [
+                              { label: "-" },
+                              {
+                                id: "trash",
+                                label: s.id
+                                  ? "Move Style to Trash…"
+                                  : "Remove Style…",
+                              },
+                            ]),
+                      ])
+                      if (result === "use") insertStyle(s)
+                      if (result === "open") open()
+                      if (result === "edit") edit(s)
+                      if (result === "trash") confirmTrash(s)
+                      if (
+                        result?.startsWith("move:") &&
+                        result.slice(5) !== (s.project || "")
+                      )
+                        await change(s, result.slice(5))
+                    }
+                    return (
+                      <article
+                        className="style-card"
+                        onContextMenu={(e) => {
+                          e.preventDefault()
+                          void menu()
+                        }}
+                        key={styleKey(s)}
+                        data-style={s.name}
+                        data-saved={!!saved && saved === s.id}
                       >
-                        <Icon icon={Link01Icon} size={14} />
-                        <span>
-                          {!s.project && s.links.length === 1
-                            ? webAddress(s.links[0])?.hostname.replace(
-                                /^www\./,
-                                ""
-                              ) || "1 link"
-                            : s.links.length}
-                        </span>
-                      </span>
-                    )}
-                    {!!s.assets?.length && (
-                      <span
-                        title={s.assets.map((a) => a.name).join("\n")}
-                        aria-label={
-                          s.assets.length === 1
-                            ? "1 file"
-                            : s.assets.length + " files"
-                        }
-                      >
-                        <Icon icon={Attachment01Icon} size={14} />
-                        {s.assets.length}
-                      </span>
-                    )}
-                    {!s.project && !s.links?.length && !s.assets?.length && (
-                      <span title={"#" + s.name}>
-                        <span>#{s.name}</span>
-                      </span>
-                    )}
-                  </small>
-                  {trash === s ? (
-                    <>
-                      <span>{s.id ? "Move to Trash?" : "Remove style?"}</span>
-                      <button autoFocus onClick={() => confirmTrash(undefined)}>
-                        Cancel
-                      </button>
-                      <button
-                        disabled={busy}
-                        className="danger"
-                        onClick={() => change(s, null)}
-                      >
-                        {s.id ? "Move to Trash" : "Remove"}
-                      </button>
-                    </>
-                  ) : (
-                    <>
-                      {canUse && (
                         <button
-                          className="style-use"
-                          onClick={() => insertStyle(s)}
+                          className="style-summary"
+                          onMouseEnter={() => {
+                            if (
+                              !matchMedia("(prefers-reduced-motion: reduce)")
+                                .matches
+                            )
+                              setMotionStyle(s.id || s.name)
+                          }}
+                          onMouseLeave={() => setMotionStyle(undefined)}
+                          onFocus={() => {
+                            if (
+                              !matchMedia("(prefers-reduced-motion: reduce)")
+                                .matches
+                            )
+                              setMotionStyle(s.id || s.name)
+                          }}
+                          onBlur={() => setMotionStyle(undefined)}
+                          aria-label={(s.builtin ? "Open " : "Edit ") + title}
+                          onClick={open}
                         >
-                          Use
+                          <StylePreview
+                            style={s}
+                            animate={(s.id || s.name) === motionStyle}
+                          />
+                          <span className="style-copy">
+                            <b title={"#" + s.name}>{title}</b>
+                            <span title={s.detail}>
+                              {s.summary ||
+                                s.detail ||
+                                s.assets?.map((a) => a.name).join(" · ") ||
+                                s.links?.[0]}
+                            </span>
+                          </span>
                         </button>
-                      )}
-                      <button
-                        className="style-more"
-                        disabled={busy}
-                        aria-label={"Actions for style " + title}
-                        aria-haspopup="menu"
-                        onClick={menu}
-                      >
-                        <Icon icon={MoreHorizontalIcon} size={16} />
-                      </button>
-                    </>
-                  )}
+                        <div className="style-actions">
+                          <small className="style-meta">
+                            {s.project && (
+                              <span title={s.project}>
+                                <Icon icon={Folder01Icon} size={14} />
+                                <span>{s.project}</span>
+                              </span>
+                            )}
+                            {!!s.links?.length && (
+                              <span
+                                title={s.links.join("\n")}
+                                aria-label={
+                                  s.links.length === 1
+                                    ? "1 link"
+                                    : s.links.length + " links"
+                                }
+                              >
+                                <Icon icon={Link01Icon} size={14} />
+                                <span>
+                                  {!s.project && s.links.length === 1
+                                    ? webAddress(s.links[0])?.hostname.replace(
+                                        /^www\./,
+                                        ""
+                                      ) || "1 link"
+                                    : s.links.length}
+                                </span>
+                              </span>
+                            )}
+                            {!!s.assets?.length && (
+                              <span
+                                title={s.assets.map((a) => a.name).join("\n")}
+                                aria-label={
+                                  s.assets.length === 1
+                                    ? "1 file"
+                                    : s.assets.length + " files"
+                                }
+                              >
+                                <Icon icon={Attachment01Icon} size={14} />
+                                {s.assets.length}
+                              </span>
+                            )}
+                            {!s.project &&
+                              !s.links?.length &&
+                              !s.assets?.length && (
+                                <span title={"#" + s.name}>
+                                  <span>#{s.name}</span>
+                                </span>
+                              )}
+                          </small>
+                          {trash === s ? (
+                            <>
+                              <span>
+                                {s.id ? "Move to Trash?" : "Remove style?"}
+                              </span>
+                              <button
+                                autoFocus
+                                onClick={() => confirmTrash(undefined)}
+                              >
+                                Cancel
+                              </button>
+                              <button
+                                disabled={busy}
+                                className="danger"
+                                onClick={() => change(s, null)}
+                              >
+                                {s.id ? "Move to Trash" : "Remove"}
+                              </button>
+                            </>
+                          ) : (
+                            <>
+                              {canUse && (
+                                <button
+                                  className="style-use"
+                                  aria-label={"Use " + title}
+                                  onClick={() => insertStyle(s)}
+                                >
+                                  Use
+                                </button>
+                              )}
+                              <button
+                                className="style-more"
+                                disabled={busy}
+                                aria-label={"Actions for style " + title}
+                                aria-haspopup="menu"
+                                onClick={menu}
+                              >
+                                <Icon icon={MoreHorizontalIcon} size={16} />
+                              </button>
+                            </>
+                          )}
+                        </div>
+                      </article>
+                    )
+                  })}
                 </div>
-              </article>
-            )
-          })}
-          {!matches.length && (
-            <div className="style-empty">
-              {shelf.length ? (
-                <>
-                  <p>No matching styles</p>
-                  <button className="pill" onClick={reset}>
-                    Clear filters
-                  </button>
-                </>
-              ) : (
-                <>
-                  <p>
-                    No saved styles yet. Create a style or start from one of the
-                    motion looks.
-                  </p>
-                  <button className="pill" onClick={() => browse("looks")}>
-                    Browse motion looks
-                  </button>
-                </>
-              )}
-            </div>
-          )}
-        </div>
+              </section>
+            ))}
+            {!matches.length && (
+              <div className="style-empty">
+                {shelf.length ? (
+                  <>
+                    <p>No matching styles</p>
+                    <button className="pill" onClick={reset}>
+                      Clear filters
+                    </button>
+                  </>
+                ) : (
+                  <>
+                    <p>
+                      No saved styles yet. Create a style or start from one of
+                      the motion looks.
+                    </p>
+                    <button className="pill" onClick={() => browse("looks")}>
+                      Browse motion looks
+                    </button>
+                  </>
+                )}
+              </div>
+            )}
+          </>
+        )}
       </div>
       {editing && (
         <StyleEditor

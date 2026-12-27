@@ -1,0 +1,58 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8" />
+<style>
+  body { margin: 0; }
+  #root { position: relative; width: 1280px; height: 720px; overflow: hidden; background: #f7f6f1; }
+  .clip { position: absolute; inset: 0; }
+  svg { position: absolute; inset: 0; } path { fill: none; stroke-width: 22; stroke-linecap: round; stroke-linejoin: round; }
+  circle { fill: #f7f6f1; stroke: #16181d; stroke-width: 9; }
+  .n { position: absolute; font: 700 46px/1 Inter; letter-spacing: -.03em; color: #16181d; white-space: nowrap; }
+  #badge { position: absolute; left: 66px; top: 58px; display: flex; gap: 22px; align-items: center; font: 900 62px/1 Inter; letter-spacing: -.04em; color: #16181d; }
+  #badge i { display: grid; place-items: center; width: 84px; height: 84px; border-radius: 14px; background: #e23b2e; color: white; font: 900 56px/1 Inter; }
+</style>
+</head>
+<body>
+<div id="root" data-composition-id="root" data-width="1280" data-height="720" data-start="0" data-duration="4">
+<section class="clip" id="scene" data-start="0" data-duration="4" data-track-index="0">
+<div id="badge"><i>A</i>From idea to air</div>
+<svg viewBox="0 0 1280 720">
+<path class="b" d="M-20 610H420Q440 610 454 596L826 224Q840 210 860 210H1300" stroke="#0b6fd6"/>
+<path class="b" d="M540 740V430Q540 410 554 396L626 324Q640 310 640 290V-20" stroke="#f5a800"/>
+<path id="red" d="M-20 330H210Q230 330 244 344L406 506Q420 520 440 520H800Q820 520 834 506L976 364Q990 350 1010 350H1300" stroke="#e23b2e"/>
+<circle class="o" cx="280" cy="610" r="13"/><circle class="o" cx="1010" cy="210" r="13"/><circle class="o" cx="640" cy="180" r="13"/>
+<circle class="c" cx="150" cy="330" r="21"/><circle class="c" cx="325" cy="425" r="21"/><circle class="c" cx="690" cy="520" r="21"/><circle class="c" cx="1090" cy="350" r="21"/>
+<g id="train"><rect x="-34" y="-7" width="68" height="14" rx="7" fill="white"/></g>
+</svg>
+<div class="n" style="left:104px;top:252px">Idea</div><div class="n" style="left:366px;top:392px">Record</div><div class="n" style="left:652px;top:566px">Edit</div><div class="n" style="left:1000px;top:400px">Publish</div>
+</section>
+</div>
+<script src="edit/lib/anime.umd.min.js"></script>
+<script src="edit/lib/motion.js"></script>
+<script>
+const { createTimeline, stagger, steps, svg } = anime
+const tl = createTimeline({ autoplay: false, defaults: { ease: "outExpo", duration: 800 } })
+const line = document.querySelector("#red"), train = document.querySelector("#train")
+const long = line.getTotalLength()
+const state = { at: 0 }
+// The train sits on the line at a distance, turned to its direction.
+const place = () => {
+  const p = line.getPointAtLength(state.at), q = line.getPointAtLength(Math.min(long, state.at + 2))
+  train.setAttribute("transform", `translate(${p.x} ${p.y}) rotate(${(Math.atan2(q.y - p.y, q.x - p.x) * 180) / Math.PI})`)
+}
+tl.add("#badge", { x: [-900, 0], duration: 700 }, 0)
+  .add(svg.createDrawable(".b"), { draw: ["0 0", "0 1"], duration: 1300, ease: "inOutQuad", delay: stagger(200) }, 0)
+  .add(svg.createDrawable("#red"), { draw: ["0 0", "0 1"], duration: 1600, ease: "linear" }, 300)
+  .add(".o", { scale: [0, 1], transformOrigin: ["50% 50%", "50% 50%"], duration: 350, ease: "outBack", delay: stagger(180) }, 700)
+  .add("circle.o, circle.c", { transformBox: ["fill-box", "fill-box"], duration: 1 }, 0)
+;[430, 760, 1140, 1640].forEach((at, i) => {
+  tl.add(document.querySelectorAll(".c")[i], { r: [0, 21], strokeWidth: [0, 9], duration: 380, ease: "outBack" }, at)
+    .add(document.querySelectorAll(".n")[i], { clipPath: ["inset(-10% 100% -20% 0%)", "inset(-10% -5% -20% 0%)"], duration: 420 }, at + 80)
+})
+tl.add(state, { at: [0, long], duration: 2600, ease: "inOutSine", onUpdate: place, onRender: place }, 1400)
+place()
+window.__timelines = { root: motion(tl) }
+</script>
+</body>
+</html>

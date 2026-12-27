@@ -45,13 +45,13 @@ const ffmpeg = (...args) => run("ffmpeg", ["-v", "error", "-y", ...args])
 async function publish(video, folder, still) {
   await mkdir(folder, { recursive: true })
   const options =
-    "-an -vf scale=640:-2 -c:v libx264 -crf 27 -preset slow -pix_fmt yuv420p -movflags +faststart"
+    "-an -vf scale=960:-2 -c:v libx264 -crf 28 -preset slow -pix_fmt yuv420p -movflags +faststart"
   await ffmpeg("-i", video, ...options.split(" "), join(folder, "preview.mp4"))
   const png = video + ".png"
   await ffmpeg("-ss", String(still), "-i", video, "-frames:v", "1", png)
   await sharp(png)
-    .resize(640)
-    .webp({ quality: 82 })
+    .resize(960)
+    .webp({ quality: 80 })
     .toFile(join(folder, "preview.webp"))
 }
 async function look(name) {
@@ -147,18 +147,110 @@ const headings = {
 // Formats: a short video of each kind. The product, the page and the song are
 // made up here.
 const art = join(import.meta.dirname, "art")
+const page = (dir) =>
+  run(env.HYPERFRAMES_BROWSER_PATH, [
+    "--headless",
+    "--disable-gpu",
+    "--hide-scrollbars",
+    "--window-size=1440,2600",
+    "--force-device-scale-factor=2",
+    "--screenshot=" + join(dir, "assets/page.png"),
+    "file://" + join(art, "formats/site.html"),
+  ])
+const own = (name, dir) =>
+  cp(join(art, `formats/${name}.html`), join(dir, "index.html"))
+async function blank(dir) {
+  await writeFile(
+    join(dir, "index.html"),
+    `<!doctype html>
+<html><head><meta charset="utf-8"><style>body { margin: 0 }</style></head>
+<body><div id="root" data-composition-id="root" data-width="1920" data-height="1080" data-start="0" data-duration="0">
+</div></body></html>`
+  )
+}
 const formats = {
+  async HypeReel(dir) {
+    await blank(dir)
+    const place = (options) => shots.add(dir, { sound: false, ...options })
+    const dark = { background: "#15121f", ink: "#f8f3ff", accent: "#d6ff3f" }
+    await place({
+      ...dark,
+      name: "TitleSlam",
+      text: "ONE|NIGHT|ONLY",
+      duration: 1.7,
+      font: "Archivo Black",
+    })
+    await place({
+      name: "BandStack",
+      text: "Six bands|Two stages|No phones",
+      duration: 1.9,
+    })
+    await place({
+      ...dark,
+      background: "#d6ff3f",
+      ink: "#15121f",
+      accent: "#6a35ff",
+      name: "WordWall",
+      text: "LOWTIDE",
+      duration: 1.8,
+    })
+    await place({
+      ...dark,
+      name: "FlapBoard",
+      text: "Lowtide|Sat 21 June|Harbour",
+      duration: 2.8,
+    })
+    return 1.3
+  },
+  async DataStory(dir) {
+    await blank(dir)
+    const place = (options) => shots.add(dir, { sound: false, ...options })
+    await place({
+      name: "BigCount",
+      text: "3x|more bikes than in 2019",
+      background: "#f3f5ef",
+      ink: "#14231c",
+      accent: "#e4572e",
+      duration: 2.2,
+      font: "Inter",
+    })
+    await place({
+      name: "LineClimb",
+      title: "Bikes on the bridge, each day",
+      text: "2019: 410|2020: 520|2021: 690|2022: 940|2023: 1230",
+      duration: 3.4,
+    })
+    await place({
+      name: "DotHundred",
+      text: "41|of every 100 trips are now by bike",
+      duration: 2.4,
+    })
+    return 5
+  },
+  async PhotoStory(dir) {
+    await own("PhotoStory", dir)
+    for (const name of ["meadow", "dusk"])
+      await cp(join(art, name + ".webp"), join(dir, `assets/${name}.webp`))
+    return 4.4
+  },
+  async PodcastClip(dir) {
+    const { clip } = await (presenter ??= film())
+    await cp(clip, join(dir, "assets/clip.mp4"))
+    await own("PodcastClip", dir)
+    return 1.75
+  },
+  async ScreenDemo(dir) {
+    await page(dir)
+    await own("ScreenDemo", dir)
+    return 3.9
+  },
+  async TopList(dir) {
+    await own("TopList", dir)
+    return 1.8
+  },
   async ProductPromo(dir) {
-    await cp(join(art, "formats/ProductPromo.html"), join(dir, "index.html"))
-    await run(env.HYPERFRAMES_BROWSER_PATH, [
-      "--headless",
-      "--disable-gpu",
-      "--hide-scrollbars",
-      "--window-size=1440,2600",
-      "--force-device-scale-factor=2",
-      "--screenshot=" + join(dir, "assets/page.png"),
-      "file://" + join(art, "formats/site.html"),
-    ])
+    await own("ProductPromo", dir)
+    await page(dir)
     const colors = { background: "#f6f4ec", ink: "#17301f", accent: "#1f7a45" }
     const place = (options) =>
       shots.add(dir, { sound: false, ...colors, ...options })
@@ -183,7 +275,7 @@ const formats = {
     return 6.9
   },
   async Explainer(dir) {
-    await cp(join(art, "formats/Explainer.html"), join(dir, "index.html"))
+    await own("Explainer", dir)
     return 3.4
   },
   async TalkingBroll(dir) {
