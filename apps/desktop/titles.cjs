@@ -1,4 +1,5 @@
-const { app, BrowserWindow, ipcMain } = require("electron")
+const { app, ipcMain } = require("electron")
+const { progress } = require("./progress.cjs")
 const fs = require("node:fs/promises")
 const { join } = require("node:path")
 const { launch } = require("./providers.cjs")
@@ -60,13 +61,12 @@ function fastModel(provider, codexModels) {
 function registerTitles({ enqueue, getLibrary, models, testing }) {
   const active = new Map()
   app.on("will-quit", () => active.forEach((job) => job?.stop()))
-  ipcMain.handle("chop:suggestTitle", async (event, input) => {
+  async function suggest(input) {
     const { id, threadId, provider, video, thread, model = "" } = input
     const library = getLibrary()
     const record = library?.records.get(id)
     const source = record && threadFor(record.video, threadId)
     if (
-      event.senderFrame !== event.sender.mainFrame ||
       !source?.messages.length ||
       !agentNames.includes(provider) ||
       !validModel(provider, model) ||
@@ -110,17 +110,17 @@ function registerTitles({ enqueue, getLibrary, models, testing }) {
           : null
       )
       if (!names) return false
-      for (const w of BrowserWindow.getAllWindows())
-        if (!w.isDestroyed())
-          w.webContents.send("chop:progress", id, {
-            named: { ...names, threadId },
-          })
+      progress(id, { named: { ...names, threadId } })
       return true
     } finally {
       clearTimeout(timer)
       active.delete(threadId)
       if (cwd) await fs.rm(cwd, { recursive: true, force: true })
     }
-  })
+  }
+  ipcMain.handle("chop:suggestTitle", (event, input) =>
+    event.senderFrame === event.sender.mainFrame ? suggest(input) : false
+  )
+  return suggest
 }
 module.exports = { registerTitles, titleFrom, promptFor, fastModel }

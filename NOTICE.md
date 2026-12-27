@@ -16,6 +16,7 @@ Motionsmith is not affiliated with or endorsed by Chop or its author. The Chop n
 - Added 16 effects for footage in `apps/desktop/kit/lib/effects.js` and a person finder in `apps/desktop/native/Subject.swift`. Both are original work.
 - Added the studio kit in `apps/desktop/kit`: a playbook, a footage guide, 40 looks with examples, animation and 3D helpers, sound effects and fonts.
 - Agents ask before risky commands by default. Chop gives them full access.
+- Added a connection for a companion iPhone app in `apps/desktop/phone.cjs`, `phone-actions.cjs` and `progress.cjs`. They are original work. It is off by default.
 - API keys in the environment no longer replace a signed-in Claude plan.
 - Removed the Community service, accounts, export counting and Chop’s update feed.
 

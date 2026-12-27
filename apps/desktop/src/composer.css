@@ -18,7 +18,7 @@
   position: relative;
   padding: 14px;
   color: var(--muted);
-  border-radius: 6px;
+  border-radius: var(--round);
   background: var(--raised);
   box-shadow:
     inset 0 0 0 var(--hair) var(--edge),
@@ -192,14 +192,14 @@
 }
 .pill {
   border: 1px solid var(--edge);
-  border-radius: 6px;
+  border-radius: var(--round);
   padding: 6px 10px;
 }
 .composer .pill {
   padding-left: 8px;
 }
 .style-button {
-  border-radius: 6px;
+  border-radius: var(--round);
   margin-left: auto;
   justify-content: center;
   width: 32px;
@@ -222,14 +222,14 @@
   flex: none;
 }
 .send-group.choosing {
-  border-radius: 6px;
+  border-radius: var(--round);
   background: var(--token);
 }
 .send-mode {
   font: 400 12px var(--font-ui);
   padding-inline: 11px 6px;
   color: var(--muted);
-  border-radius: 6px;
+  border-radius: var(--round);
 }
 .agent-controls svg,
 .send-mode svg {
@@ -276,7 +276,7 @@ button.send-mode:is(:hover, :focus-visible) {
 }
 .mini {
   padding: 12px 9px 8px;
-  border-radius: 6px;
+  border-radius: var(--round);
 }
 .mini .tools {
   gap: 4px;
@@ -363,7 +363,7 @@ button.send-mode:is(:hover, :focus-visible) {
   font: 480 12.5px/28px var(--font-ui);
   height: 28px;
   padding: 0 12px;
-  border-radius: 6px;
+  border-radius: var(--round);
   color: var(--muted);
   background: light-dark(#ffffff61, #ffffff08);
   box-shadow: inset 0 0 0 var(--hair) light-dark(#00000010, #ffffff13);
@@ -393,7 +393,7 @@ button.send-mode:is(:hover, :focus-visible) {
   max-height: 100%;
   pointer-events: auto;
   background: light-dark(#ffffff61, #ffffff08);
-  border-radius: 6px;
+  border-radius: var(--round);
   box-shadow: inset 0 0 0 var(--hair) light-dark(#00000010, #ffffff13);
   transition:
     background 0.2s var(--ease),
@@ -583,7 +583,7 @@ button.send-mode:is(:hover, :focus-visible) {
 .bin-clear {
   font: 480 11.5px var(--font-ui);
   padding: 6px 9px;
-  border-radius: 6px;
+  border-radius: var(--round);
   color: var(--muted);
 }
 .bin-clear:hover {
@@ -622,7 +622,7 @@ button.send-mode:is(:hover, :focus-visible) {
   animation: none;
 }
 .compact .bin {
-  border-radius: 6px;
+  border-radius: var(--round);
   max-height: clamp(139px, 22vh, 208px);
 }
 .compact .bin-head .bin-add {
@@ -669,7 +669,7 @@ button.send-mode:is(:hover, :focus-visible) {
   min-width: 0;
   color: var(--muted);
   padding: 7px 8px;
-  border-radius: 6px;
+  border-radius: var(--round);
   transition:
     background-color 0.18s,
     box-shadow 0.2s;
@@ -677,7 +677,7 @@ button.send-mode:is(:hover, :focus-visible) {
 .refcard .thumb {
   width: 42px;
   height: 35px;
-  border-radius: 6px;
+  border-radius: var(--round);
 }
 .refcard .label {
   font-size: 11.5px;
@@ -716,7 +716,7 @@ button.send-mode:is(:hover, :focus-visible) {
   place-items: center;
   overflow: hidden;
   flex: none;
-  border-radius: 6px;
+  border-radius: var(--round);
   background: var(--hover);
   box-shadow: inset 0 0 0 1px var(--edge);
   padding: 0;
@@ -809,7 +809,7 @@ input:focus-visible:where(
 .floating {
   position: absolute;
   z-index: 5;
-  border-radius: 6px;
+  border-radius: var(--round);
   background: light-dark(#fcfcfcd9, #292929d9);
   color: var(--ink);
   padding: 5px;
@@ -966,7 +966,7 @@ input:focus-visible:where(
 .tools .media-pick {
   padding: 6px;
   gap: 5px;
-  border-radius: 6px;
+  border-radius: var(--round);
   white-space: nowrap;
 }
 .tools .agent-controls {

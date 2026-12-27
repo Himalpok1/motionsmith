@@ -70,7 +70,7 @@ main:has(> .task-page) header > :not(nav, :first-child) {
 :is(.style-editor, .reference-view, .signing-in)
   :is(input, textarea, .preview-choice) {
   padding: 10px 12px;
-  border-radius: 6px;
+  border-radius: var(--round);
   background: var(--token);
   width: 100%;
   font: inherit;
@@ -123,7 +123,7 @@ main:has(> .task-page) header > :not(nav, :first-child) {
   font-size: 11px;
   color: var(--muted);
   padding: 4px 7px;
-  border-radius: 6px;
+  border-radius: var(--round);
   background: var(--token);
 }
 .refcard .download-error {
@@ -163,7 +163,7 @@ main:has(> .task-page) header > :not(nav, :first-child) {
   font-weight: 540;
   background: light-dark(#ffffffb8, #ffffff14);
   color: var(--ink);
-  border-radius: 6px;
+  border-radius: var(--round);
   box-shadow:
     inset 0 0 0 var(--hair) var(--edge),
     0 1px 2px #0000000b;
@@ -172,7 +172,7 @@ main:has(> .task-page) header > :not(nav, :first-child) {
   background: light-dark(white, #ffffff21);
 }
 .style-scope {
-  border-radius: 6px;
+  border-radius: var(--round);
   height: 30px;
   font-size: 13px;
   max-width: min(200px, 27cqw);
@@ -212,7 +212,7 @@ main:has(> .task-page) header > :not(nav, :first-child) {
   flex-direction: column;
   min-width: 0;
   background: light-dark(#ffffff8c, #ffffff08);
-  border-radius: 6px;
+  border-radius: var(--round);
   box-shadow:
     inset 0 0 0 var(--hair) var(--edge),
     0 2px 6px #00000004;
@@ -238,7 +238,7 @@ main:has(> .task-page) header > :not(nav, :first-child) {
   text-align: left;
   white-space: normal;
   padding: 0;
-  border-radius: 6px;
+  border-radius: var(--round);
 }
 .style-summary:hover {
   background: transparent;
@@ -303,7 +303,7 @@ main:has(> .task-page) header > :not(nav, :first-child) {
 .style-card .style-summary > :is(.style-cover, .style-symbol, .preview-status) {
   width: 100%;
   height: clamp(188px, 22cqw, 238px);
-  border-radius: 6px;
+  border-radius: var(--round);
   display: grid;
   place-items: center;
   grid-template: minmax(0, 1fr) / minmax(0, 1fr);
@@ -348,7 +348,7 @@ main:has(> .task-page) header > :not(nav, :first-child) {
 .style-actions button {
   font-size: 12px;
   padding: 5px 10px;
-  border-radius: 6px;
+  border-radius: var(--round);
   background: var(--token);
 }
 .style-actions button:hover {
@@ -411,7 +411,7 @@ main:has(> .task-page) header > :not(nav, :first-child) {
   background: var(--token);
   color: var(--ink);
   padding: 0 14px;
-  border-radius: 6px;
+  border-radius: var(--round);
   height: 34px;
   border: none;
 }
@@ -502,7 +502,7 @@ main:has(> .task-page) header > :not(nav, :first-child) {
   display: grid;
   place-items: center;
   overflow: hidden;
-  border-radius: 6px;
+  border-radius: var(--round);
   background: var(--token);
   color: var(--muted);
 }
@@ -515,7 +515,7 @@ main:has(> .task-page) header > :not(nav, :first-child) {
   grid-row: span 2;
   align-self: stretch;
   position: relative;
-  border-radius: 6px;
+  border-radius: var(--round);
   background: var(--hover);
   box-shadow: inset 0 0 0 var(--hair) var(--edge);
 }
@@ -629,7 +629,7 @@ main:has(> .task-page) header > :not(nav, :first-child) {
 }
 .style-source {
   padding: 3px 4px 3px 10px;
-  border-radius: 6px;
+  border-radius: var(--round);
   box-shadow: inset 0 0 0 var(--hair) var(--edge);
 }
 .style-source > svg {

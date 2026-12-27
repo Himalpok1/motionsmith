@@ -1,7 +1,8 @@
 const fs = require("node:fs/promises")
 const { availableParallelism, totalmem } = require("node:os")
 const { join, dirname } = require("node:path")
-const { app, dialog, BrowserWindow, shell } = require("electron")
+const { app, dialog, shell } = require("electron")
+const { progress } = require("./progress.cjs")
 const { spawn } = require("node:child_process")
 const { randomUUID } = require("node:crypto")
 const { hash, freeze } = require("./history.cjs")
@@ -189,10 +190,7 @@ function edits(handle, getLibrary, jobs, testing) {
         throw Error("Wait until the video is idle.")
       const controller = new AbortController()
       const state = { processing: true, activity: "Processing clip…" }
-      const notify = (patch) => {
-        for (const w of BrowserWindow.getAllWindows())
-          w.webContents.send("chop:progress", id, patch)
-      }
+      const notify = (patch) => progress(id, patch)
       jobs.set(id, { state, process: { stop: () => controller.abort() } })
       notify(state)
       try {
@@ -217,16 +215,17 @@ function edits(handle, getLibrary, jobs, testing) {
     if (change && jobs.has(id)) throw Error("Wait until the video is idle.")
     return timeline(getLibrary().records.get(id), change)
   })
-  const receipt = async (id) =>
+  // Paired phones have their own copy, so the last export stays the user's.
+  const receipt = async (id, phone = "") =>
     join(
       await directory(join(app.getPath("userData"), "exports")),
-      hash(getLibrary().root + id) + ".json"
+      hash(getLibrary().root + id) + phone + ".json"
     )
-  handle("lastExport", async (id, action) => {
+  async function lastExport(id, phone) {
     const record = getLibrary().records.get(id)
     if (!record) return null
     const last = await fs
-      .readFile(await receipt(id), "utf8")
+      .readFile(await receipt(id, phone), "utf8")
       .then(JSON.parse)
       .catch(() => null)
     if (!last || !(await fs.lstat(last.path).catch(() => null))?.isFile())
@@ -234,9 +233,17 @@ function edits(handle, getLibrary, jobs, testing) {
     const current =
       last.key === (await fingerprint(record).catch(() => null)) &&
       last.modified === (await fs.stat(last.path)).mtimeMs
+    return { current, path: last.path, key: last.key }
+  }
+  handle("lastExport", async (id, action) => {
+    const last = await lastExport(id)
+    if (!last) return null
     if (!testing && action === "reveal") shell.showItemInFolder(last.path)
     if (!testing && action === "play") await shell.openPath(last.path)
-    return { current, name: require("node:path").basename(last.path) }
+    return {
+      current: last.current,
+      name: require("node:path").basename(last.path),
+    }
   })
   let rendering = Promise.resolve()
   const destinations = new Set()
@@ -259,6 +266,11 @@ function edits(handle, getLibrary, jobs, testing) {
           })
         ).filePath
     if (!destination) return false
+    return exportTo(id, destination)
+  })
+  async function exportTo(id, destination, phone) {
+    if (jobs.has(id)) throw Error("This video is busy.")
+    const record = getLibrary().records.get(id)
     if (
       !/\.mp4$/i.test(destination) ||
       destination.startsWith(record.dir + "/assets/") ||
@@ -266,7 +278,7 @@ function edits(handle, getLibrary, jobs, testing) {
     )
       throw Error("Choose an MP4 destination outside the media folder.")
     const key = await fingerprint(record)
-    const file = await receipt(id)
+    const file = await receipt(id, phone)
     if (destinations.has(destination))
       throw Error("That destination is already queued.")
     const job = { state: { exporting: true, percent: 0, waiting: true } }
@@ -274,8 +286,7 @@ function edits(handle, getLibrary, jobs, testing) {
     function notify(patch) {
       const state = { ...job.state, ...patch }
       job.state = state
-      for (const w of BrowserWindow.getAllWindows())
-        w.webContents.send("chop:progress", id, state)
+      progress(id, state)
     }
     jobs.set(id, job)
     notify({})
@@ -328,6 +339,7 @@ function edits(handle, getLibrary, jobs, testing) {
       }
     })
     return true
-  })
+  }
+  return { exportTo, lastExport }
 }
 module.exports = { edits, workers }

@@ -1,0 +1,94 @@
+.buddy-art {
+  flex: none;
+  overflow: visible;
+}
+.buddy-shadow {
+  fill: #16181d;
+  opacity: 0.14;
+}
+.buddy-skin {
+  fill: var(--buddy, var(--amber));
+  stroke: color-mix(in srgb, white 55%, var(--buddy, var(--amber)));
+  stroke-width: 2.4;
+}
+.buddy-eyes rect {
+  fill: #1c1a33;
+}
+.buddy-cheek {
+  fill: var(--pink);
+  opacity: 0.85;
+}
+.buddy path.buddy-smile {
+  fill: none;
+  stroke: #1c1a33;
+  stroke-width: 2.6;
+  stroke-linecap: round;
+}
+.buddy :is(.buddy-body, .buddy-eyes, .buddy-face, .buddy-shadow) {
+  transform-box: fill-box;
+  transform-origin: 50% 50%;
+}
+.buddy .buddy-body {
+  transform-origin: 50% 100%;
+  animation: buddy-breathe 3.6s ease-in-out infinite;
+}
+.buddy-eyes {
+  animation: buddy-blink 4.2s infinite;
+}
+.buddy[data-mood="asleep"] .buddy-eyes {
+  animation: none;
+  transform: scaleY(0.14);
+}
+.buddy[data-mood="asking"] .buddy-body {
+  rotate: 8deg;
+}
+.buddy:is([data-mood="working"], [data-mood="party"]) .buddy-body {
+  animation: buddy-hop 0.62s cubic-bezier(0.3, 0, 0.4, 1) infinite alternate;
+}
+.buddy:is([data-mood="working"], [data-mood="party"]) .buddy-shadow {
+  animation: buddy-shadow 0.62s cubic-bezier(0.3, 0, 0.4, 1) infinite alternate;
+}
+.buddy[data-mood="working"] .buddy-face {
+  animation: buddy-look 2.8s ease-in-out infinite;
+}
+@keyframes buddy-breathe {
+  50% {
+    transform: scale(1.025, 0.975);
+  }
+}
+@keyframes buddy-blink {
+  0%,
+  94%,
+  100% {
+    transform: none;
+  }
+  97% {
+    transform: scaleY(0.1);
+  }
+}
+@keyframes buddy-hop {
+  from {
+    transform: scale(1.07, 0.93);
+  }
+  35% {
+    transform: none;
+  }
+  to {
+    transform: translateY(-11px);
+  }
+}
+@keyframes buddy-shadow {
+  to {
+    transform: scale(0.72);
+    opacity: 0.08;
+  }
+}
+@keyframes buddy-look {
+  0%,
+  100% {
+    transform: translateX(-4px);
+  }
+  50% {
+    transform: translateX(4px);
+  }
+}

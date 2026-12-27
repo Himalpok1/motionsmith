@@ -51,7 +51,7 @@ main {
   justify-content: center;
   gap: 5px;
   padding: 9px 0 8px;
-  border-radius: 6px;
+  border-radius: var(--round);
   font: 550 11px/14px var(--font-ui);
   color: #ffffffb8;
 }
@@ -92,7 +92,7 @@ main {
 .rail .selection {
   inset: 0;
   overflow: visible;
-  border-radius: 6px;
+  border-radius: var(--round);
   background: #ffffff1f;
   box-shadow: none;
 }
@@ -171,7 +171,7 @@ header .destination {
   color: var(--on-accent);
   background: var(--cobalt);
   font-weight: 620;
-  border-radius: 7px;
+  border-radius: var(--round-l);
   corner-shape: bevel;
   box-shadow: none;
 }
@@ -359,7 +359,7 @@ aside .archive-toggle {
 
 /* Prompt */
 .composer {
-  border-radius: 8px;
+  border-radius: var(--round-l);
   background: var(--raised);
   box-shadow: inset 0 0 0 1px var(--stroke);
 }
@@ -547,7 +547,7 @@ aside .archive-toggle {
   max-width: none;
   margin: 0;
   padding: 12px 14px;
-  border-radius: 6px;
+  border-radius: var(--round);
   background: var(--frame);
 }
 .sent-files {
@@ -575,7 +575,7 @@ aside .archive-toggle {
 }
 .chat-only .chat .composer {
   margin-bottom: 14px;
-  border-radius: 8px;
+  border-radius: var(--round-l);
   box-shadow: inset 0 0 0 1px var(--stroke);
 }
 .chat-only .chat .composer:focus-within {
@@ -595,7 +595,7 @@ aside .archive-toggle {
   align-self: center;
 }
 .add-to-chat {
-  border-radius: 6px;
+  border-radius: var(--round);
   color: var(--on-accent);
   background: var(--cobalt);
 }
@@ -693,7 +693,7 @@ h1,
   min-width: 0;
   margin: 0;
   padding: 0;
-  border-radius: 6px;
+  border-radius: var(--round);
 }
 .item:is(:hover, :focus-within) {
   background: none;
@@ -760,7 +760,7 @@ h1,
 .folders .project-row > :is(button, .editing-row):first-child,
 .project-shelf {
   background: var(--frame);
-  border-radius: 6px;
+  border-radius: var(--round);
 }
 .folders .project-row > :is(button, .editing-row):first-child:hover,
 .project-shelf:hover {
@@ -768,7 +768,7 @@ h1,
 }
 .search-field,
 .search-field[data-native-search] {
-  border-radius: 6px;
+  border-radius: var(--round);
   background: var(--panel);
   box-shadow: inset 0 0 0 1px var(--stroke);
 }
@@ -859,11 +859,11 @@ main:has(> .task-page) > .task-page:has(.timeline-editor) {
   background: var(--raised);
 }
 .floating {
-  border-radius: 7px;
+  border-radius: var(--round-l);
   border: 0;
 }
 .command-menu {
-  border-radius: 8px;
+  border-radius: var(--round-l);
   margin-top: 13vh;
 }
 .command-search {
@@ -935,14 +935,6 @@ main:has(.guide) > .rail {
   padding: 0;
   grid-template-columns: 46% minmax(0, 1fr);
 }
-.guide-scene {
-  background: #2558ea url("../art/guide-day.svg?no-inline") 50% 50% / cover;
-  border-radius: 0;
-  box-shadow: none;
-}
-:root[data-theme="dark"] .guide-scene {
-  background: #111318 url("../art/guide-night.svg?no-inline") 50% 50% / cover;
-}
 .guide-bar {
   padding: 10px 12px 6px;
 }
@@ -970,10 +962,10 @@ main:has(.guide) > .rail {
 }
 .guide-primary,
 .guide-sample {
-  border-radius: 8px;
+  border-radius: var(--round-l);
 }
 .agent-tabs {
-  border-radius: 7px;
+  border-radius: var(--round-l);
 }
 .agent-tabs [aria-pressed="true"] {
   background: var(--raised);

@@ -3,11 +3,11 @@ import {
   Add01Icon,
   ArrowDown01Icon,
   ArrowLeft02Icon,
-  CubeIcon,
 } from "@hugeicons/core-free-icons"
 import { Icon } from "./Icon"
 import { SearchField } from "./SearchField"
 import { StylePreview } from "./StylePreview"
+import { Buddy } from "./Buddy"
 import { AssetArt, AssetTile } from "./AssetArt"
 import { AssetEditor } from "./AssetEditor"
 import {
@@ -233,7 +233,7 @@ export function AssetLibrary({
           />
         ) : !assets.length && !fresh.length ? (
           <div className="asset-empty">
-            <Icon icon={CubeIcon} size={34} />
+            <Buddy size={92} />
             <h2>Make it once, use it in every video</h2>
             <p>
               Pick a style and create a character, prop, background or icon for

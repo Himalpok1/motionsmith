@@ -6,7 +6,7 @@ header .window-title {
   min-width: 0;
   margin-left: 6px;
   font-size: 13px;
-  border-radius: 6px;
+  border-radius: var(--round);
 }
 header .destination {
   gap: 6px;
@@ -155,7 +155,7 @@ header .destination:hover,
   min-width: 0;
   background: var(--token);
   padding: 16px;
-  border-radius: 6px;
+  border-radius: var(--round);
   font-size: 14px;
   font-weight: 500;
 }
@@ -234,7 +234,7 @@ header .destination:hover,
 .edit-caption,
 .replay .pill {
   background: var(--token);
-  border-radius: 6px;
+  border-radius: var(--round);
   padding: 5px 10px;
 }
 .jump {
@@ -264,7 +264,7 @@ header .destination:hover,
   text-align: center;
   max-height: 94px;
   overflow: hidden;
-  border-radius: 6px;
+  border-radius: var(--round);
 }
 .stylebook .favorite {
   display: flex;
@@ -305,7 +305,7 @@ header .destination:hover,
   min-width: 0;
   padding: 7px 10px;
   border: 1px solid var(--edge);
-  border-radius: 6px;
+  border-radius: var(--round);
   background: var(--token);
   color: var(--ink);
   flex: 1;
@@ -379,13 +379,13 @@ header .destination:hover,
   width: 100%;
   background: var(--token);
   padding: 8px 12px;
-  border-radius: 6px;
+  border-radius: var(--round);
   color: var(--ink);
 }
 .resume,
 .handoff {
   padding: 9px 12px;
-  border-radius: 6px;
+  border-radius: var(--round);
   background: var(--token);
 }
 .handoff {
@@ -538,7 +538,7 @@ header .destination:hover,
 }
 .remove-confirmation button {
   padding: 8px 14px;
-  border-radius: 6px;
+  border-radius: var(--round);
   background: var(--token);
 }
 .remove-confirmation button:hover {

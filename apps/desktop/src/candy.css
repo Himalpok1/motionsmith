@@ -1,0 +1,534 @@
+/* The candy layer shared with the iPhone app: colour behind every page, a
+   floating glass rail, and rounded cards that sit on top. Loaded last. */
+@property --glow-a {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #ffc53d;
+}
+@property --glow-b {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #ff8dbd;
+}
+@property --glow-c {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #9e80ff;
+}
+:root {
+  --wash: 46%;
+}
+:root[data-theme="dark"] {
+  --wash: 24%;
+}
+main {
+  --tint: var(--grape);
+  --glow-a: var(--amber);
+  --glow-b: var(--pink);
+  --glow-c: var(--grape);
+  --gap: 10px;
+  --pane-gap: 10px;
+  gap: 0;
+  padding: var(--bar) var(--gap) var(--gap) 0;
+  transition:
+    --glow-a 0.6s var(--out),
+    --glow-b 0.6s var(--out),
+    --glow-c 0.6s var(--out);
+  background:
+    radial-gradient(
+      60% 58% at 4% 0%,
+      color-mix(in srgb, var(--glow-a) var(--wash), transparent),
+      transparent
+    ),
+    radial-gradient(
+      54% 62% at 52% -8%,
+      color-mix(in srgb, var(--glow-b) var(--wash), transparent),
+      transparent
+    ),
+    radial-gradient(
+      58% 66% at 100% 6%,
+      color-mix(in srgb, var(--glow-c) var(--wash), transparent),
+      transparent
+    ),
+    var(--frame);
+}
+main[data-page="library"] {
+  --tint: var(--sky);
+  --glow-a: var(--mint);
+  --glow-b: var(--sky);
+  --glow-c: var(--grape);
+}
+main[data-page="styles"] {
+  --tint: var(--pink);
+  --glow-a: var(--grape);
+  --glow-b: var(--pink);
+  --glow-c: var(--amber);
+}
+main[data-page="assets"] {
+  --tint: var(--mint);
+  --glow-a: var(--sky);
+  --glow-b: var(--mint);
+  --glow-c: var(--amber);
+}
+main[data-page="audio"] {
+  --tint: var(--amber);
+  --glow-a: var(--mint);
+  --glow-b: var(--amber);
+  --glow-c: var(--coral);
+}
+
+/* Rail */
+.rail {
+  width: calc(var(--rail-width) - 2 * var(--gap));
+  margin: 0 var(--gap);
+  padding: 8px 6px;
+  border-radius: 24px;
+  background: var(--glass);
+  box-shadow: var(--glass-rim);
+  backdrop-filter: blur(26px) saturate(1.6);
+}
+.rail button {
+  border-radius: 17px;
+  color: var(--ink);
+}
+.rail button:hover {
+  color: var(--ink);
+  background: var(--hover);
+}
+.rail button > svg {
+  opacity: 1;
+  color: var(--hue, currentColor);
+  transition: scale 0.3s var(--spring);
+}
+.rail button:hover > svg {
+  scale: 1.12;
+}
+.rail button.current {
+  color: var(--ink);
+}
+.rail button[data-hue="sky"] {
+  --hue: light-dark(#1673c9, #7cc4ff);
+}
+.rail button[data-hue="pink"] {
+  --hue: light-dark(#cc3a7d, #ff9dc7);
+}
+.rail button[data-hue="mint"] {
+  --hue: light-dark(#0f8159, #6fe0b8);
+}
+.rail button[data-hue="amber"] {
+  --hue: light-dark(#a86400, #ffd06b);
+}
+.rail .selection {
+  border-radius: 17px;
+  background: light-dark(#ffffffd9, #ffffff26);
+  box-shadow:
+    inset 0 0 0 1px light-dark(#ffffff, #ffffff2e),
+    0 3px 10px #16181d14;
+}
+.rail .selection:before {
+  content: none;
+}
+.rail button:focus-visible {
+  outline-color: var(--link);
+}
+.rail .rail-new {
+  margin-bottom: 6px;
+}
+.rail .rail-new:hover {
+  background: none;
+}
+.rail-new i {
+  width: 46px;
+  height: 46px;
+  corner-shape: superellipse(0.34);
+  background: linear-gradient(135deg, #ffdc82, var(--amber) 55%, #ff9d5c);
+  box-shadow: 0 6px 14px color-mix(in srgb, var(--amber) 40%, transparent);
+}
+.rail .foot button,
+.rail .foot button:hover {
+  color: var(--ink);
+}
+
+/* Title bar and shelf lie on the colour. */
+header {
+  background: none;
+  border: 0;
+}
+header .destination,
+.window-title button:hover {
+  background: var(--glass);
+}
+header .destination {
+  border-radius: 999px;
+  box-shadow: var(--glass-rim);
+}
+:is(
+  .window-action,
+  .new-style,
+  .pool .solid,
+  .cut-tools .export,
+  .cut-tools button:last-child,
+  .timeline-heading .finish-edit,
+  .storyboard-card .storyboard-make,
+  .stylebook .storyboard-make,
+  .style-editor form > .row:last-child button:last-child,
+  .guide-primary,
+  .audio-play
+) {
+  border-radius: 999px;
+  corner-shape: round;
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--cobalt) 86%, white),
+    var(--cobalt)
+  );
+  box-shadow:
+    inset 0 1px #ffffff40,
+    0 3px 9px color-mix(in srgb, var(--cobalt) 26%, transparent);
+}
+aside {
+  margin-right: var(--gap);
+  padding: 0 6px;
+  border: 0;
+  border-radius: 22px;
+  background: var(--glass);
+  box-shadow: var(--glass-rim);
+}
+.closed aside {
+  margin-left: calc(-1 * var(--sidebar-width) - var(--gap));
+}
+aside .sidebar-list {
+  padding: 2px 0 12px;
+}
+aside h3 {
+  margin: 14px 10px 5px;
+}
+aside :is(button, :where(.editing-row)) {
+  border-radius: 14px;
+}
+aside .selection {
+  background: light-dark(#ffffffe6, #ffffff1f);
+  box-shadow:
+    inset 0 0 0 1px light-dark(#ffffff, #ffffff24),
+    0 3px 10px #16181d12;
+}
+.sidebar-archive,
+aside .archive-toggle {
+  border-top-color: var(--hover);
+}
+.shelf-empty {
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  max-width: none;
+  margin: 26px 10px;
+  text-align: center;
+  text-wrap: balance;
+}
+
+/* One card for a page. The workspace and the prompt sit straight on colour. */
+.surface {
+  border-radius: 24px;
+  background: var(--sheet-card);
+  box-shadow: var(--card-rim);
+}
+.surface:has(> .start, > .workspace) {
+  background: none;
+  box-shadow: none;
+}
+/* The prompt has no card, so a small window can use the full height. */
+.surface:has(> .start) {
+  margin-bottom: calc(-1 * var(--gap));
+}
+.start {
+  background: none;
+}
+.chat,
+.preview {
+  border-radius: 24px;
+  box-shadow: var(--card-rim);
+}
+[role="separator"] {
+  background: none;
+}
+.preview .composition,
+.source-screen :is(video, img),
+.screen[data-zoomed] {
+  border-radius: 14px;
+}
+
+/* Prompt */
+.homebox .composer {
+  border-radius: 26px;
+  background: var(--raised);
+  box-shadow:
+    0 0 0 1px var(--edge),
+    0 18px 50px light-dark(#5a3fa61f, #0006);
+}
+.homebox .composer:focus-within {
+  box-shadow:
+    0 0 0 2px color-mix(in srgb, var(--link) 70%, transparent),
+    0 18px 50px light-dark(#5a3fa633, #0008);
+}
+.send {
+  corner-shape: superellipse(0.34);
+  background: linear-gradient(135deg, #ffdc82, var(--amber) 55%, #ff9d5c);
+  transition:
+    background-color 0.14s,
+    rotate 0.4s var(--spring),
+    scale 0.3s var(--spring);
+}
+.send:hover:not(:disabled) {
+  scale: 1.09;
+  background: linear-gradient(135deg, #ffdc82, var(--amber) 55%, #ff9d5c);
+}
+.send:disabled {
+  background: var(--pressed);
+}
+.homebox .bin,
+.homebox .bin:is(:hover, :focus-within, .filled) {
+  border-radius: 20px;
+  background: var(--glass);
+  box-shadow: var(--glass-rim);
+}
+.homebox .bin:has(.bin-add:focus-visible, .reference-entry input:focus),
+.dragging .homebox .bin.over {
+  box-shadow: inset 0 0 0 2px var(--link);
+}
+.hero {
+  align-items: flex-end;
+}
+.hero h1 {
+  font-weight: 800;
+}
+.hero .hero-curve {
+  stroke-width: 5;
+  stroke-linecap: round;
+}
+.hero .hero-step {
+  stroke: color-mix(in srgb, var(--ink) 26%, transparent);
+}
+.hero [data-key="0"] {
+  fill: var(--coral);
+}
+.hero [data-key="2"] {
+  fill: var(--sky);
+}
+/* The face takes the place of this key. */
+.hero .hero-key[data-key="1"] {
+  visibility: hidden;
+}
+.hero .hero-buddy {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  animation: land 0.6s 0.3s var(--spring) backwards;
+}
+
+/* Conversation */
+/* One inset keeps the messages and the message box in line. */
+.chat {
+  --chat-inset: 10px;
+}
+.message-list {
+  width: min(100%, 100cqw);
+}
+.sent-bubble,
+.sent-bubble:has(.sent-files) {
+  border-radius: 18px;
+  background: color-mix(in srgb, var(--cobalt) 10%, var(--panel));
+}
+.sent-file {
+  border-radius: 13px;
+}
+.chat .composer {
+  border-radius: 20px;
+  background: var(--token);
+  box-shadow: inset 0 0 0 1px var(--edge);
+}
+.chat .composer:focus-within,
+.chat-only .chat .composer:focus-within {
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--link) 70%, transparent);
+}
+.chat-only .chat .composer {
+  border-radius: 20px;
+}
+.thread-empty {
+  gap: 8px;
+}
+
+/* Playback */
+.preview:before {
+  background: light-dark(#ffffff94, #0b0c11d9);
+}
+.preview .pill,
+.preview .choices .pill {
+  border-radius: 999px;
+}
+.scrub:before,
+.scrub span {
+  inset: 10px 0;
+  border-radius: 999px;
+}
+.scrub span {
+  background: linear-gradient(90deg, var(--grape), var(--cobalt));
+}
+.scrub b {
+  width: 16px;
+  top: 6px;
+  bottom: 6px;
+  border-radius: 5px;
+  box-shadow:
+    0 0 0 2px light-dark(#ffffff, #16181d),
+    0 2px 6px #0004;
+}
+.choices .thumb {
+  border-radius: 10px;
+}
+/* The picture's edge fills as the movie is written. */
+.screen > :is(.composition, .export-ring) {
+  grid-area: 1 / 1;
+}
+.export-ring {
+  z-index: 1;
+  overflow: visible;
+  pointer-events: none;
+}
+.export-ring rect {
+  width: 100%;
+  height: 100%;
+  fill: none;
+  stroke: url(#export-rainbow);
+  stroke-width: 4;
+  stroke-linecap: round;
+  transition: stroke-dasharray 0.4s linear;
+}
+
+/* Library, styles, assets and audio */
+.search-field,
+.search-field[data-native-search],
+.style-filters .style-scope {
+  border-radius: 21px;
+}
+.style-tabs button {
+  border-radius: 999px;
+}
+.style-tabs button[aria-pressed="true"] {
+  color: #16181d;
+  background: color-mix(in srgb, var(--tint) 62%, white);
+}
+.item > :first-child .thumb {
+  border-radius: 16px;
+  transition:
+    box-shadow 0.15s,
+    scale 0.35s var(--spring);
+}
+.item:hover > :first-child .thumb {
+  scale: 1.015;
+}
+.item > :is(.archive-action, .more) {
+  border-radius: 50%;
+}
+.folders .project-row > :is(button, .editing-row):first-child,
+.project-shelf {
+  border-radius: 18px;
+}
+.style-card,
+.style-card:has(.style-summary:is(:hover, :focus-visible)) {
+  border-radius: 20px;
+}
+.style-card .style-summary > :is(.style-cover, .style-symbol, .preview-status) {
+  margin: 6px 6px 0;
+  border-radius: 14px;
+}
+.audio-try,
+.audio-list {
+  border-radius: 20px;
+}
+.audio-try {
+  background: color-mix(in srgb, var(--mint) 12%, var(--panel));
+}
+.formats-row .style-tile > :first-child {
+  border-radius: 13px;
+}
+.pill.primary {
+  border-radius: 999px;
+}
+.blank .buddy-art {
+  margin-bottom: 2px;
+}
+
+/* Menus */
+.floating {
+  border-radius: 16px;
+}
+.command-menu {
+  border-radius: 24px;
+}
+:is(.floating, .command-menu) [role="option"],
+.floating button {
+  border-radius: 11px;
+}
+
+/* Timeline */
+.monitor,
+.inspector,
+.timeline-panel {
+  border-radius: 20px;
+  box-shadow: var(--card-rim);
+}
+.timeline-editor {
+  background: none;
+}
+.timeline-editor .track-clip {
+  border-radius: 10px;
+}
+
+/* Welcome: the page colours fill the window and the steps sit on a card. */
+.guide {
+  --guide-bg: transparent;
+  overflow: hidden;
+}
+.guide .guide-scene {
+  position: static;
+  justify-content: center;
+  align-items: center;
+  pointer-events: auto;
+}
+.guide-scene svg {
+  width: min(72%, 460px);
+}
+.guide .guide-pane {
+  margin: 10px 10px 10px 0;
+  border-radius: 24px;
+  background: var(--panel);
+  box-shadow: var(--card-rim);
+}
+.guide .guide-primary {
+  color: #fff;
+}
+main:has(.guide) .task-page {
+  background: none;
+}
+.guide-primary,
+.guide-sample {
+  border-radius: 999px;
+}
+.agent-tabs {
+  border-radius: 14px;
+}
+main:has(.guide) {
+  --gap: 0px;
+}
+main:has(.guide) .surface,
+.guide {
+  border-radius: 0;
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  :root {
+    --glass: var(--panel);
+  }
+  .rail {
+    backdrop-filter: none;
+  }
+}

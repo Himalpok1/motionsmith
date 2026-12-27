@@ -35,7 +35,7 @@
   text-align: left;
   white-space: normal;
   color: var(--ink);
-  border-radius: 6px;
+  border-radius: var(--round);
 }
 .asset-tile,
 .asset-tile:hover {
@@ -191,7 +191,7 @@ button.asset-tile:hover > .asset-art {
 .asset-detail .detail-side > .asset-art {
   width: 100%;
   height: min(430px, 52vh);
-  border-radius: 8px 0 0;
+  border-radius: var(--round-l) 0 0;
 }
 .asset-versions {
   display: flex;
@@ -254,7 +254,7 @@ button.asset-tile:hover > .asset-art {
   width: 100%;
   padding: 9px 11px;
   border: 1px solid var(--stroke);
-  border-radius: 6px;
+  border-radius: var(--round);
   resize: vertical;
   color: var(--ink);
   background: var(--raised);
@@ -334,7 +334,7 @@ button.asset-tile:hover > .asset-art {
   min-width: 0;
   padding: 8px 12px 8px 8px;
   border: 1px solid var(--edge);
-  border-radius: 6px;
+  border-radius: var(--round);
   text-align: left;
   white-space: normal;
   background: var(--token);
@@ -398,7 +398,7 @@ button.asset-tile:hover > .asset-art {
 .asset-pictures .asset-art,
 .asset-editor .asset-add {
   height: 104px;
-  border-radius: 6px;
+  border-radius: var(--round);
 }
 .asset-editor .asset-pictures figure input {
   padding: 5px 8px;

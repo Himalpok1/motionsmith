@@ -57,7 +57,7 @@ main:has(> .task-page) header > #window-tools:has(.timeline-heading) {
 }
 .timeline-heading .finish-edit {
   background: var(--ink);
-  border-radius: 6px;
+  border-radius: var(--round);
   color: var(--base);
   padding: 6px 17px;
   margin-left: 9px;
@@ -99,7 +99,7 @@ main:has(> .task-page) header > #window-tools:has(.timeline-heading) {
 .monitor,
 .inspector,
 .timeline-panel {
-  border-radius: 6px;
+  border-radius: var(--round);
   box-shadow:
     var(--shadow),
     inset 0 0 0 var(--hair) var(--stroke);

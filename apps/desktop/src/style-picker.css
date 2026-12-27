@@ -11,7 +11,7 @@
   text-align: left;
   white-space: normal;
   color: var(--ink);
-  border-radius: 6px;
+  border-radius: var(--round);
 }
 .style-tile,
 .style-tile:hover {
@@ -90,7 +90,7 @@
   position: relative;
   aspect-ratio: 16 / 9;
   overflow: hidden;
-  border-radius: 6px;
+  border-radius: var(--round);
   background: var(--stage);
 }
 .style-stage > :is(.style-cover, .style-symbol, .preview-status) {
@@ -163,7 +163,7 @@
   margin: auto;
   padding: 0;
   border: 0;
-  border-radius: 8px;
+  border-radius: var(--round-l);
   overflow: hidden;
   color: var(--ink);
   background: var(--raised);
@@ -199,7 +199,7 @@
   max-width: 420px;
   margin-left: auto;
   padding: 0 11px;
-  border-radius: 6px;
+  border-radius: var(--round);
   color: var(--muted);
   background: var(--panel);
   box-shadow: inset 0 0 0 1px var(--stroke);
@@ -224,7 +224,7 @@
   width: 34px;
   height: 34px;
   padding: 0;
-  border-radius: 6px;
+  border-radius: var(--round);
   color: var(--muted);
 }
 .picker-kinds {
@@ -540,7 +540,7 @@
 .detail-main {
   display: grid;
   grid-template-columns: minmax(0, 1.65fr) minmax(250px, 1fr);
-  border-radius: 8px;
+  border-radius: var(--round-l);
   overflow: hidden;
   background: var(--panel);
   box-shadow: inset 0 0 0 1px var(--edge);
@@ -548,13 +548,13 @@
 .style-featured .style-stage {
   height: 100%;
   width: 100%;
-  border-radius: 8px 0 0 8px;
+  border-radius: var(--round-l) 0 0 8px;
 }
 .style-featured .style-stage :is(img, video) {
   object-fit: cover;
 }
 .detail-main .style-stage {
-  border-radius: 8px 0 0;
+  border-radius: var(--round-l) 0 0;
 }
 .detail-extra {
   display: grid;
@@ -564,7 +564,7 @@
 .featured-stage {
   display: block;
   padding: 0;
-  border-radius: 8px 0 0 8px;
+  border-radius: var(--round-l) 0 0 8px;
 }
 .detail-copy {
   display: flex;
@@ -692,7 +692,7 @@
   /* Keep the card as low as its video, so no words are cut from the picture. */
   .style-featured .style-stage {
     height: auto;
-    border-radius: 8px;
+    border-radius: var(--round-l);
   }
   .style-featured {
     align-items: center;

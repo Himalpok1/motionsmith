@@ -24,7 +24,8 @@ ipcMain.on("chop:appearance", (event, theme) => {
 })
 let owner,
   state,
-  pendingSettings = false
+  pendingSettings = false,
+  companion
 app.on("second-instance", () => {
   if (testing || !owner || owner.isDestroyed()) return
   if (mac && app.isHidden()) app.show()
@@ -113,10 +114,25 @@ function settings(action, test = []) {
   return new Promise((resolve) => {
     require("./dist/controls.node").settings(
       owner.getNativeWindowHandle(),
-      JSON.stringify({ action, state, testing, test }),
+      JSON.stringify({
+        action,
+        state: {
+          ...state,
+          phone: companion?.status() ?? {
+            enabled: false,
+            problem: "",
+            link: "",
+            devices: [],
+          },
+        },
+        testing,
+        test,
+      }),
       (json) => {
         const [key, value] = JSON.parse(json)
         if (key === "report" && testing) resolve(JSON.parse(value))
+        else if (key.startsWith("phone."))
+          companion?.change(key.slice(6), value).catch(console.error)
         else if (!sender.isDestroyed())
           sender.send("chop:preferences", key, value)
       }
@@ -135,7 +151,10 @@ ipcMain.on("chop:settings", (event) => {
 ipcMain.on("chop:preferences", (event, key, value) => {
   if (event.senderFrame !== owner?.webContents.mainFrame || key !== "state")
     return
-  state = JSON.parse(value)
+  const next = JSON.parse(value)
+  const news = JSON.stringify(next) !== JSON.stringify(state)
+  state = next
+  if (news) companion?.touched()
   const guide = Menu.getApplicationMenu()?.getMenuItemById("welcome")
   if (guide) guide.enabled = state.canShowGuide
   void settings(pendingSettings ? "show" : "update")
@@ -216,7 +235,25 @@ app.whenReady().then(() => {
   )
     return
   require("./media-tools.cjs").configureMedia(app, testing)
-  register(testing)
+  const desk = register(testing)
+  require("./phone.cjs")
+    .phone({
+      app,
+      powerSaveBlocker: require("electron").powerSaveBlocker,
+      desk,
+      preferences: () => state,
+      tell(key, value) {
+        if (owner && !owner.isDestroyed())
+          owner.webContents.send("chop:preferences", key, value)
+      },
+      update: () => void settings("update"),
+      testing,
+    })
+    .then((made) => {
+      companion = made
+      void settings("update")
+    })
+    .catch(console.error)
   if (mac)
     Menu.setApplicationMenu(
       Menu.buildFromTemplate([

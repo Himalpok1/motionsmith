@@ -1,5 +1,6 @@
 import AppKit
 import SwiftUI
+import CoreImage.CIFilterBuiltins
 
 func icon(_ name: String, size: CGFloat = 17) -> NSImage {
   let image = NSImage(data: Data(base64Encoded: iconData[name]!)!)!
@@ -48,7 +49,17 @@ private struct Storage: Codable {
   let days, message, pending: String
   let items: [DownloadItem]
 }
+private struct Phone: Codable {
+  struct Device: Codable, Identifiable {
+    let id, name: String
+    let seen: Double
+  }
+  let enabled: Bool
+  let problem, link: String
+  let devices: [Device]
+}
 private struct Preferences: Codable {
+  var phone: Phone
   var storage: Storage
   struct Reasoning: Codable {
     var automatic, defaultModel, defaultEffort, effort: String
@@ -69,7 +80,7 @@ private struct Request: Decodable {
   let test: [String]
 }
 
-private let pages = ["General", "Agents", "Library", "Storage", "Tools", "Shortcuts"]
+private let pages = ["General", "Agents", "Library", "Storage", "Tools", "iPhone", "Shortcuts"]
 
 private final class SettingsModel: ObservableObject {
   @Published var state: Preferences
@@ -144,7 +155,7 @@ private final class SettingsModel: ObservableObject {
   }
 }
 
-// The same ink, frame, hairlines and type as the workspace in studio.css.
+// The same ink, candy colours and type as the workspace in candy.css.
 private enum Studio {
   private static func color(_ light: UInt32, _ dark: UInt32) -> Color {
     func make(_ v: UInt32) -> NSColor {
@@ -159,7 +170,7 @@ private enum Studio {
   }
   static let ink = color(0x1618_1dff, 0xf1f3_f7ff)
   static let muted = color(0x565b_67ff, 0xa3a9_b7ff)
-  static let frame = color(0xe9eb_f0ff, 0x1012_17ff)
+  static let frame = color(0xf4f2_f8ff, 0x1011_17ff)
   static let base = color(0xffff_ffff, 0x1416_1bff)
   static let panel = color(0xffff_ffff, 0x1a1d_24ff)
   static let hover = color(0x1618_1d0d, 0xffff_ff0f)
@@ -168,10 +179,39 @@ private enum Studio {
   static let cobalt = color(0x2558_eaff, 0x3d6d_ffff)
   static let link = color(0x2150_d6ff, 0x8fad_ffff)
   static let danger = color(0xc036_1aff, 0xff8d_72ff)
-  static let rail = color(0x1618_1dff, 0x0a0b_0fff)
+  static let glass = color(0xffff_ff99, 0xffff_ff14)
+  static let rim = color(0xffff_ffcc, 0xffff_ff1c)
+  static let picked = color(0xffff_ffe6, 0xffff_ff26)
+  static let sky = color(0x5cb3_ffff, 0x5cb3_ffff)
+  static let pink = color(0xff8d_bdff, 0xff8d_bdff)
+  static let grape = color(0x9e80_ffff, 0x9e80_ffff)
+  static let mint = color(0x4dd1_a1ff, 0x4dd1_a1ff)
+  static let coral = color(0xff7a_5cff, 0xff7a_5cff)
+  /// Readable shades of the candy colours, for symbols in the rail.
+  static func hue(_ page: String) -> Color {
+    switch page {
+    case "General": color(0x6b4b_d6ff, 0xbda8_ffff)
+    case "Agents": color(0xcc3a_7dff, 0xff9d_c7ff)
+    case "Library": color(0x1673_c9ff, 0x7cc4_ffff)
+    case "Storage": color(0x0f81_59ff, 0x6fe0_b8ff)
+    case "Tools": color(0xa864_00ff, 0xffd0_6bff)
+    case "iPhone": color(0xc244_24ff, 0xffa4_8dff)
+    default: color(0x2150_d6ff, 0x8fad_ffff)
+    }
+  }
+  static func glow(_ page: String) -> [Color] {
+    switch page {
+    case "Agents": [grape, pink, amber]
+    case "Library": [mint, sky, grape]
+    case "Storage": [sky, mint, amber]
+    case "Tools": [mint, amber, coral]
+    case "iPhone": [amber, coral, pink]
+    default: [pink, grape, sky]
+    }
+  }
   static let amber = color(0xffc5_3dff, 0xffc5_3dff)
   static let onAmber = color(0x1618_1dff, 0x1618_1dff)
-  static let railWidth: CGFloat = 96
+  static let railWidth: CGFloat = 104
   static let bar: CGFloat = 46
 
   private static let families: [CTFontDescriptor] = {
@@ -198,6 +238,29 @@ private enum Studio {
       first,
       [kCTFontVariationAttribute: axis, kCTFontCascadeListAttribute: rest] as CFDictionary)
     return Font(CTFontCreateWithFontDescriptor(described, size, nil))
+  }
+}
+
+// Soft colour behind the window, one mix for each page.
+private struct Glow: View {
+  let page: String
+  @Environment(\.colorScheme) private var scheme
+  @Environment(\.accessibilityReduceMotion) private var still
+  var body: some View {
+    let colors = Studio.glow(page)
+    let places: [UnitPoint] = [.topLeading, .top, .topTrailing]
+    GeometryReader { g in
+      ZStack {
+        Studio.frame
+        ForEach(0..<3, id: \.self) { n in
+          RadialGradient(
+            colors: [colors[n].opacity(scheme == .dark ? 0.24 : 0.46), colors[n].opacity(0)],
+            center: places[n], startRadius: 0, endRadius: g.size.width * 0.6)
+        }
+      }
+    }
+    .animation(still ? nil : .easeOut(duration: 0.5), value: page)
+    .accessibilityHidden(true)
   }
 }
 
@@ -230,11 +293,11 @@ private struct StudioButton: ButtonStyle {
       .padding(.horizontal, kind == .link ? 0 : 12).frame(height: kind == .link ? 20 : 28)
       .background(
         kind == .primary ? Studio.cobalt : kind == .link ? .clear : Studio.panel,
-        in: RoundedRectangle(cornerRadius: 6)
+        in: Capsule()
       )
       .overlay {
         if kind == .plain || kind == .danger {
-          RoundedRectangle(cornerRadius: 6).strokeBorder(Studio.stroke, lineWidth: 1)
+          RoundedRectangle(cornerRadius: 14, style: .circular).strokeBorder(Studio.stroke, lineWidth: 1)
         }
       }
       .contentShape(Rectangle())
@@ -257,8 +320,8 @@ private struct Card<Content: View, Footer: View>: View {
       VStack(spacing: 0) { content }
         .padding(.bottom, -1)
         .background(Studio.panel)
-        .clipShape(RoundedRectangle(cornerRadius: 8))
-        .overlay { RoundedRectangle(cornerRadius: 8).strokeBorder(Studio.edge, lineWidth: 1) }
+        .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+        .shadow(color: .black.opacity(0.06), radius: 10, y: 4)
       VStack(alignment: .leading, spacing: 6) { footer }
         .font(Studio.font(12)).foregroundStyle(Studio.muted)
         .fixedSize(horizontal: false, vertical: true)
@@ -306,9 +369,109 @@ private struct Choice<Items: View>: View {
           Text(value).truncationMode(.middle)
           Image(nsImage: icon("disclosure", size: 13)).foregroundStyle(Studio.muted)
         }
+        .font(Studio.font(13, 550)).foregroundStyle(Studio.ink).lineLimit(1)
+        .padding(.horizontal, 12).frame(height: 28).contentShape(Capsule())
       }
-      .menuStyle(.button).menuIndicator(.hidden).buttonStyle(StudioButton())
+      .menuStyle(.button).menuIndicator(.hidden).buttonStyle(.plain).fixedSize()
+      .background(Studio.panel, in: Capsule())
+      .overlay {
+        RoundedRectangle(cornerRadius: 14, style: .circular)
+          .strokeBorder(Studio.stroke, lineWidth: 1).allowsHitTesting(false)
+      }
       .accessibilityLabel(name).accessibilityValue(value)
+    }
+  }
+}
+
+// Pairs the companion app and lists the phones that can use this Mac.
+private struct PhoneSettings: View {
+  @ObservedObject var model: SettingsModel
+  private var phone: Phone { model.state.phone }
+  private var code: NSImage? {
+    let filter = CIFilter.qrCodeGenerator()
+    filter.message = Data(phone.link.utf8)
+    filter.correctionLevel = "L"
+    guard let image = filter.outputImage else { return nil }
+    let rep = NSCIImageRep(ciImage: image.transformed(by: .init(scaleX: 6, y: 6)))
+    let result = NSImage(size: rep.size)
+    result.addRepresentation(rep)
+    return result
+  }
+  private func seen(_ device: Phone.Device) -> String {
+    let date = Date(timeIntervalSince1970: device.seen / 1000)
+    return "Last used " + date.formatted(date: .abbreviated, time: .shortened)
+  }
+  var body: some View {
+    Card(title: "Connection") {
+      Row {
+        Text("Allow my iPhone to use this Mac").accessibilityHidden(true)
+        Spacer()
+        Toggle(
+          "Allow my iPhone to use this Mac",
+          isOn: Binding(
+            get: { phone.enabled }, set: { model.send("phone.enabled", $0 ? "true" : "false") })
+        )
+        .labelsHidden().toggleStyle(.switch).controlSize(.small)
+      }
+    } footer: {
+      if !phone.problem.isEmpty { Text(phone.problem).foregroundStyle(Studio.danger) }
+      Text(
+        "A connected iPhone can send prompts, answer permission requests and get videos while Motionsmith is open and this Mac is awake. It uses the agent and permissions chosen here."
+      )
+    }
+    if phone.enabled {
+      if !phone.link.isEmpty {
+        Card(title: "Connect an iPhone") {
+          HStack(alignment: .top, spacing: 18) {
+            if let code {
+              Image(nsImage: code).interpolation(.none).resizable()
+                .frame(width: 208, height: 208).padding(10)
+                .background(.white, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                .accessibilityLabel("Pairing code")
+            }
+            VStack(alignment: .leading, spacing: 12) {
+              Text(
+                "Open Motionsmith on the iPhone and scan this code. It works once, for ten minutes."
+              )
+              .fixedSize(horizontal: false, vertical: true)
+              Button("Copy link instead") {
+                NSPasteboard.general.clearContents()
+                NSPasteboard.general.setString(phone.link, forType: .string)
+              }
+              Button("Cancel") { model.send("phone.cancel", "") }
+            }
+            .font(Studio.font(13)).foregroundStyle(Studio.ink)
+            Spacer(minLength: 0)
+          }
+          .padding(16)
+        } footer: {
+          Text("Anyone who scans the code can use Motionsmith on this Mac, so don’t share it.")
+        }
+      }
+      Card(title: "Connected iPhones") {
+        ForEach(phone.devices) { device in
+          Row {
+            VStack(alignment: .leading, spacing: 1) {
+              Text(device.name).lineLimit(1)
+              Text(seen(device)).font(Studio.font(12)).foregroundStyle(Studio.muted)
+            }
+            Spacer()
+            Button("Disconnect") { model.send("phone.forget", device.id) }
+              .buttonStyle(StudioButton(kind: .danger))
+              .accessibilityLabel("Disconnect " + device.name)
+          }
+        }
+        if phone.link.isEmpty {
+          Row {
+            Text(phone.devices.isEmpty ? "No iPhone is connected yet." : "")
+              .foregroundStyle(Studio.muted)
+            Spacer()
+            Button("Connect an iPhone") { model.send("phone.pair", "") }
+          }
+        } else if phone.devices.isEmpty {
+          Row { Text("Waiting for the first one…").foregroundStyle(Studio.muted) }
+        }
+      }
     }
   }
 }
@@ -415,17 +578,16 @@ private struct DownloadSettings: View {
 private struct Miniature: View {
   let dark: Bool
   var body: some View {
-    let frame = dark ? Color(white: 0.07) : Color(red: 0.91, green: 0.92, blue: 0.94)
+    let frame = dark ? Color(white: 0.07) : Color(red: 0.96, green: 0.95, blue: 0.97)
     let panel = dark ? Color(red: 0.12, green: 0.14, blue: 0.17) : .white
     let line = dark ? Color(white: 0.45) : Color(white: 0.62)
     HStack(spacing: 0) {
       ZStack(alignment: .top) {
-        Color(red: 0.086, green: 0.094, blue: 0.114)
-        Diamond().fill(Studio.amber).frame(width: 9, height: 9).padding(.top, 12)
-      }.frame(width: 17)
+        RoundedRectangle(cornerRadius: 6).fill(panel.opacity(0.8))
+        Diamond().fill(Studio.amber).frame(width: 9, height: 9).padding(.top, 7)
+      }.frame(width: 17).padding(6)
       ZStack {
-        frame
-        RoundedRectangle(cornerRadius: 2).fill(panel).padding(11)
+        RoundedRectangle(cornerRadius: 6).fill(panel).padding(.vertical, 6)
         Diamond().fill(Studio.cobalt).frame(width: 11, height: 11)
       }
       VStack(alignment: .leading, spacing: 5) {
@@ -433,7 +595,17 @@ private struct Miniature: View {
           Capsule().fill(line).frame(width: CGFloat(width), height: 2.5)
         }
         Spacer()
-      }.padding(8).frame(width: 40).background(panel)
+      }
+      .padding(7).frame(width: 38).background(panel, in: RoundedRectangle(cornerRadius: 6))
+      .padding(6)
+    }
+    .background {
+      LinearGradient(
+        colors: [Studio.amber, Studio.pink, Studio.grape].map { $0.opacity(dark ? 0.4 : 0.7) },
+        startPoint: .leading, endPoint: .trailing
+      )
+      .mask { LinearGradient(colors: [.black, .clear], startPoint: .top, endPoint: .bottom) }
+      .background(frame)
     }
   }
 }
@@ -458,9 +630,9 @@ private struct Appearance: View {
                 }
               }
             }
-            .frame(height: 96).clipShape(RoundedRectangle(cornerRadius: 7))
+            .frame(height: 96).clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
             .overlay {
-              RoundedRectangle(cornerRadius: 7)
+              RoundedRectangle(cornerRadius: 16, style: .continuous)
                 .strokeBorder(chosen ? Studio.link : Studio.stroke, lineWidth: chosen ? 2 : 1)
             }
             HStack(spacing: 6) {
@@ -484,19 +656,14 @@ private struct RailButton: View {
   var body: some View {
     Button(action: action) {
       VStack(spacing: 5) {
-        Image(nsImage: icon(page, size: 20))
-        Text(page).font(Studio.font(11, 550))
+        Image(nsImage: icon(page, size: 20)).foregroundStyle(Studio.hue(page))
+        Text(page).font(Studio.font(11, 550)).foregroundStyle(Studio.ink)
       }
-      .foregroundStyle(.white.opacity(current || over ? 1 : 0.72))
       .frame(maxWidth: .infinity).frame(height: 56)
       .background(
-        .white.opacity(current ? 0.12 : over ? 0.08 : 0), in: RoundedRectangle(cornerRadius: 6)
+        current ? Studio.picked : over ? Studio.hover : .clear,
+        in: RoundedRectangle(cornerRadius: 17, style: .continuous)
       )
-      .overlay(alignment: .leading) {
-        if current {
-          Diamond().fill(Studio.amber).frame(width: 9, height: 9).offset(x: -4.5)
-        }
-      }
       .contentShape(Rectangle())
     }
     .buttonStyle(.plain).onHover { over = $0 }
@@ -593,9 +760,9 @@ private struct SettingsContent: View {
         Row {
           TextField("Custom model ID", text: $custom, prompt: Text("CLI model ID"))
             .textFieldStyle(.plain).padding(.horizontal, 10).frame(height: 28)
-            .background(Studio.base, in: RoundedRectangle(cornerRadius: 6))
+            .background(Studio.base, in: Capsule())
             .overlay {
-              RoundedRectangle(cornerRadius: 6).strokeBorder(Studio.stroke, lineWidth: 1)
+              RoundedRectangle(cornerRadius: 14, style: .circular).strokeBorder(Studio.stroke, lineWidth: 1)
             }
             .onSubmit(applyModel)
           Button("Cancel") { showCustom = false }
@@ -658,7 +825,7 @@ private struct SettingsContent: View {
               .foregroundStyle(active ? Studio.onAmber : Studio.ink)
               .padding(.horizontal, 10).frame(minWidth: 84).frame(height: 26)
               .background(
-                active ? Studio.amber : Studio.hover, in: RoundedRectangle(cornerRadius: 5)
+                active ? Studio.amber : Studio.hover, in: Capsule()
               )
               .contentShape(Rectangle())
           }
@@ -679,6 +846,7 @@ private struct SettingsContent: View {
       }
     case "Agents": agents
     case "Storage": DownloadSettings(model: model)
+    case "iPhone": PhoneSettings(model: model)
     case "Tools":
       Card(title: "Local tools") {
         ForEach(state.tools.keys.sorted(), id: \.self) { name in
@@ -758,9 +926,13 @@ private struct SettingsContent: View {
         Spacer()
       }
       .onMoveCommand(perform: move)
-      .padding(.top, Studio.bar + 6).padding(.horizontal, 8)
-      .frame(width: Studio.railWidth).frame(maxHeight: .infinity)
-      .background(Studio.rail)
+      .padding(7).frame(maxHeight: .infinity)
+      .background(Studio.glass, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
+      .overlay {
+        RoundedRectangle(cornerRadius: 24, style: .continuous).strokeBorder(Studio.rim, lineWidth: 1)
+      }
+      .padding(.top, Studio.bar).padding([.horizontal, .bottom], 10)
+      .frame(width: Studio.railWidth)
       .accessibilityElement(children: .contain).accessibilityLabel("Settings pages")
       VStack(spacing: 0) {
         HStack(spacing: 2) {
@@ -768,8 +940,7 @@ private struct SettingsContent: View {
           step("Forward", "forward", 1, model.index + 1 < model.history.count)
           Spacer()
         }
-        .padding(.horizontal, 12).frame(height: Studio.bar).background(Studio.base)
-        .overlay(alignment: .bottom) { Studio.edge.frame(height: 1) }
+        .padding(.horizontal, 12).frame(height: Studio.bar)
         ScrollView {
           VStack(alignment: .leading, spacing: 26) {
             Text(model.page).font(Studio.font(27, 750)).tracking(-0.6)
@@ -783,8 +954,9 @@ private struct SettingsContent: View {
         .id(model.page)
         .onAppear { if model.page == "Storage" { model.send("storage.refresh", "") } }
       }
-      .frame(minWidth: 520, minHeight: 440).background(Studio.frame)
+      .frame(minWidth: 520, minHeight: 490)
     }
+    .background { Glow(page: model.page) }
     .buttonStyle(StudioButton()).tint(Studio.cobalt)
     .ignoresSafeArea()
   }

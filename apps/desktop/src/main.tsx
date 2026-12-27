@@ -9,6 +9,7 @@ import "./workflow.css"
 import "./studio.css"
 import "./style-picker.css"
 import "./assets.css"
+import "./candy.css"
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>

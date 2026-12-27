@@ -6,6 +6,7 @@ const { join, dirname, basename } = require("node:path")
 const { pathToFileURL } = require("node:url")
 const { tmpdir } = require("node:os")
 const { Projects, atomic, mediaName, videoAssets } = require("./projects.cjs")
+const { changed } = require("./progress.cjs")
 
 protocol.registerSchemesAsPrivileged([
   {
@@ -176,10 +177,20 @@ function register(testing) {
     queue = result.catch(() => {})
     return result
   }
+  const calls = new Map()
+  const call = (name, ...args) => calls.get(name)(...args)
+  const saves = new Set([
+    "save",
+    "timeline",
+    "saveStoryboard",
+    "trashVideo",
+    "changeProject",
+    "choose",
+    "sample",
+    "variation",
+  ])
   function handle(name, fn, background = false) {
-    ipcMain.handle("chop:" + name, (event, ...args) => {
-      if (event.senderFrame !== event.sender.mainFrame)
-        throw Error("Unauthorized")
+    calls.set(name, (...args) => {
       // Background operations reserve their video synchronously, then release
       // the library queue while the caller awaits the actual result.
       const result = enqueue(() =>
@@ -187,10 +198,16 @@ function register(testing) {
       )
       return background ? result.then((r) => r.pending) : result
     })
+    ipcMain.handle("chop:" + name, async (event, ...args) => {
+      if (event.senderFrame !== event.sender.mainFrame)
+        throw Error("Unauthorized")
+      const result = await call(name, ...args)
+      if (saves.has(name)) changed(args[0]?.id ?? args[0])
+      return result
+    })
   }
   // A poster must never block edits in the shared library queue.
-  ipcMain.handle("chop:poster", async (event, id, revision) => {
-    if (event.senderFrame !== event.sender.mainFrame || !revision) return
+  async function poster(id, revision, size) {
     const record = library?.records.get(id)
     if (!record) return
     const image = await require("./style-media.cjs").captureCut(
@@ -201,9 +218,14 @@ function register(testing) {
     if (!image) return
     const { width, height } = image.getSize()
     const thumb = image.resize(
-      width > height ? { width: 216 } : { height: 216 }
+      width > height ? { width: size } : { height: size }
     )
-    return "data:image/jpeg;base64," + thumb.toJPEG(85).toString("base64")
+    return thumb.toJPEG(85)
+  }
+  ipcMain.handle("chop:poster", async (event, id, revision) => {
+    if (event.senderFrame !== event.sender.mainFrame || !revision) return
+    const jpeg = await poster(id, revision, 216)
+    return jpeg && "data:image/jpeg;base64," + jpeg.toString("base64")
   })
   handle(
     "openTerminal",
@@ -219,9 +241,19 @@ function register(testing) {
     return true
   })
   const jobs = require("./agents.cjs").agents(handle, () => library, testing)
-  require("./edits.cjs").edits(handle, () => library, jobs, testing)
+  const { exportTo, lastExport } = require("./edits.cjs").edits(
+    handle,
+    () => library,
+    jobs,
+    testing
+  )
   const { registerSuggestions, suggestionFile } = require("./suggestions.cjs")
-  const reviews = registerSuggestions(handle, () => library, jobs, testing)
+  const { reviews, review } = registerSuggestions(
+    handle,
+    () => library,
+    jobs,
+    testing
+  )
   const speech = new Map()
   const artwork = require("./artwork.cjs").registerArtwork(
     handle,
@@ -269,9 +301,8 @@ function register(testing) {
     )
   }
   app.on("will-quit", () => speech.forEach((c) => c.abort()))
-  ipcMain.handle("chop:transcribe", async (event, id, media) => {
-    if (event.senderFrame !== event.sender.mainFrame || speech.has(id))
-      throw Error("Transcription in progress.")
+  async function transcribe(id, media, progress) {
+    if (speech.has(id)) throw Error("Transcription in progress.")
     const controller = new AbortController()
     speech.set(id, controller)
     try {
@@ -279,10 +310,7 @@ function register(testing) {
         library.records.get(id),
         media,
         controller.signal,
-        (percent) => {
-          if (!event.sender.isDestroyed())
-            event.sender.send("chop:speechProgress", id, media, percent)
-        }
+        progress
       )
     } catch (error) {
       if (controller.signal.aborted) return []
@@ -294,6 +322,14 @@ function register(testing) {
     } finally {
       speech.delete(id)
     }
+  }
+  ipcMain.handle("chop:transcribe", (event, id, media) => {
+    if (event.senderFrame !== event.sender.mainFrame)
+      throw Error("Unauthorized")
+    return transcribe(id, media, (percent) => {
+      if (!event.sender.isDestroyed())
+        event.sender.send("chop:speechProgress", id, media, percent)
+    })
   })
   handle("stopSpeech", (id) => speech.get(id)?.abort())
   const board = require("./storyboard.cjs")
@@ -341,9 +377,7 @@ function register(testing) {
     return voiceModels.remove(id)
   })
   // Resolves to false when the user stops it.
-  ipcMain.handle("chop:downloadVoices", async (event, id) => {
-    if (event.senderFrame !== event.sender.mainFrame)
-      throw Error("Unauthorized")
+  async function downloadVoices(id, notify) {
     if (voiceDownloads.has(id)) throw Error("This is already downloading.")
     const controller = new AbortController()
     const { signal } = controller
@@ -356,8 +390,7 @@ function register(testing) {
         ...(testing && { from: "http://127.0.0.1:9/" }),
         progress: (done, total) => {
           const percent = Math.floor((done / total) * 100)
-          if (percent === shown || event.sender.isDestroyed()) return
-          event.sender.send("chop:voiceDownload", id, (shown = percent))
+          if (percent !== shown) notify((shown = percent))
         },
       }
       if (id === ears) await require("./speech.cjs").install(options)
@@ -371,6 +404,14 @@ function register(testing) {
     } finally {
       voiceDownloads.delete(id)
     }
+  }
+  ipcMain.handle("chop:downloadVoices", (event, id) => {
+    if (event.senderFrame !== event.sender.mainFrame)
+      throw Error("Unauthorized")
+    return downloadVoices(id, (percent) => {
+      if (!event.sender.isDestroyed())
+        event.sender.send("chop:voiceDownload", id, percent)
+    })
   })
   // Keys only travel from the form to this process. Nothing here returns one.
   ipcMain.handle("chop:voiceServices", async (event, action, ...args) => {
@@ -412,9 +453,7 @@ function register(testing) {
       sound(await board.hear(boardFolder(id), scene, { store: voiceStore() })),
     true
   )
-  ipcMain.handle("chop:recordStoryboard", async (event, id, key) => {
-    if (event.senderFrame !== event.sender.mainFrame)
-      throw Error("Unauthorized")
+  async function recordStoryboard(id, key, progress) {
     const dir = boardFolder(id, true)
     const controller = new AbortController()
     speech.set(id, controller)
@@ -425,10 +464,7 @@ function register(testing) {
       await board.make(dir, {
         store: voiceStore(),
         signal: controller.signal,
-        progress: (done, total) => {
-          if (!event.sender.isDestroyed())
-            event.sender.send("chop:voiceProgress", id, done, total)
-        },
+        progress,
       })
       return await board.status(dir)
     } catch (error) {
@@ -437,6 +473,14 @@ function register(testing) {
     } finally {
       speech.delete(id)
     }
+  }
+  ipcMain.handle("chop:recordStoryboard", (event, id, key) => {
+    if (event.senderFrame !== event.sender.mainFrame)
+      throw Error("Unauthorized")
+    return recordStoryboard(id, key, (done, total) => {
+      if (!event.sender.isDestroyed())
+        event.sender.send("chop:voiceProgress", id, done, total)
+    })
   })
   handle("variation", (id) => {
     if (jobs.has(id)) throw Error("Wait for this cut to finish.")
@@ -502,7 +546,7 @@ function register(testing) {
       throw Error("Unknown request.")
     return store[action](...args)
   })
-  require("./titles.cjs").registerTitles({
+  const suggestTitle = require("./titles.cjs").registerTitles({
     enqueue,
     getLibrary: () => library,
     models,
@@ -580,12 +624,13 @@ function register(testing) {
     )
     return video
   })
-  ipcMain.handle("chop:authStatus", async (event, agent) => {
-    if (
-      event.senderFrame !== event.sender.mainFrame ||
-      !["Codex", "Claude Code"].includes(agent)
-    )
-      return "Unavailable"
+  ipcMain.handle("chop:authStatus", (event, agent) =>
+    event.senderFrame === event.sender.mainFrame
+      ? authStatus(agent)
+      : "Unavailable"
+  )
+  async function authStatus(agent) {
+    if (!["Codex", "Claude Code"].includes(agent)) return "Unavailable"
     if (testing) return "Signed in"
     const codex = agent === "Codex"
     try {
@@ -604,7 +649,7 @@ function register(testing) {
     } catch (e) {
       return e.code === 1 ? "Sign in" : "Check in Terminal"
     }
-  })
+  }
   handle("tools", async () => {
     const exists = require("node:fs").existsSync
     const folders = [
@@ -685,9 +730,13 @@ function register(testing) {
         artwork.size
     )
   )
-  ipcMain.handle("chop:download", async (event, id, url) => {
-    if (event.senderFrame !== event.sender.mainFrame || downloads.has(id))
+  ipcMain.handle("chop:download", (event, id, url) => {
+    if (event.senderFrame !== event.sender.mainFrame)
       throw Error("Invalid download")
+    return download(id, url)
+  })
+  async function download(id, url) {
+    if (downloads.has(id)) throw Error("Invalid download")
     const controller = new AbortController()
     downloads.set(id, controller)
     try {
@@ -704,7 +753,7 @@ function register(testing) {
     } finally {
       downloads.delete(id)
     }
-  })
+  }
   handle("cancelDownload", (id) => downloads.get(id)?.abort())
   app.on("will-quit", () => downloads.forEach((c) => c.abort()))
   const staging = new Map()
@@ -919,7 +968,8 @@ function register(testing) {
     library = next
     return true
   })
-  protocol.handle("chop", async (request) => {
+  protocol.handle("chop", serve)
+  async function serve(request) {
     const { hostname, pathname } = new URL(request.url)
     if (
       hostname === "downloads" &&
@@ -1096,6 +1146,24 @@ function register(testing) {
     } catch {
       return new Response(null, { status: 404 })
     }
-  })
+  }
+  // What a paired phone can do. It goes the same way as the window's requests.
+  return {
+    call,
+    jobs,
+    poster,
+    exportTo: (...args) => enqueue(() => exportTo(...args)),
+    lastExport,
+    recordStoryboard,
+    suggestTitle,
+    transcribe,
+    downloadVoices,
+    authStatus,
+    download,
+    review,
+    serve,
+    voiceServices: () => voiceStore().services,
+    getLibrary: () => library,
+  }
 }
 module.exports = { register }

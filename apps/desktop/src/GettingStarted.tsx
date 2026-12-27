@@ -15,6 +15,7 @@ import appIcon from "../art/motionsmith.png"
 import { Icon } from "./Icon"
 import { WorkspacePage } from "./WorkspacePage"
 import { Connections } from "./Connections"
+import { MotionCurve } from "./Hero"
 import { names } from "./providers"
 import type { Provider } from "./library"
 import "./getting-started.css"
@@ -295,7 +296,9 @@ export function GettingStarted({
   return (
     <WorkspacePage inline close={back}>
       <div className="guide">
-        <div className="guide-scene" aria-hidden />
+        <div className="guide-scene hero" aria-hidden>
+          <MotionCurve />
+        </div>
         <div className="guide-pane">
           <div className="guide-bar">
             {!welcome && (
@@ -350,9 +353,7 @@ export function GettingStarted({
                 {issue ? (
                   <p role="alert">{issue}</p>
                 ) : (
-                  <small>
-                    Try the sample without setting anything up.
-                  </small>
+                  <small>Try the sample without setting anything up.</small>
                 )}
               </div>
             ) : (

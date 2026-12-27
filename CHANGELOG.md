@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **A brighter look.** Every section has its own colours behind it, with rounded cards and a floating rail on top. A small mascot keeps you company while a video is being made, and the picture’s edge fills up as it exports. Settings matches. It works in light and dark, and stays still with **Reduce motion** on.
+- **Use Motionsmith from your iPhone.** Turn on **Settings → iPhone** and scan the code with the companion app. Make and change videos, edit storyboards and the timeline, and manage projects, media, styles, assets and voices from the phone, while the work happens on your Mac. It is off until you turn it on.
 - **A new Audio section.** Try any voice with your own words and choose the one new videos start with. Five free models can be downloaded and run on your Mac: Kokoro, Supertonic (31 languages), Pocket TTS, Kitten TTS and Piper. Or connect ElevenLabs, Google Gemini, Cartesia or Deepgram with your own API key.
 - **More control over the voice.** The storyboard now sets the delivery, the pauses between scenes, the voice's volume and how names are pronounced. A scene can have its own speaker, delivery or another take. What you hear there is the recording that goes in the video.
 - **Word times for downloaded and cloud voices.** When a voice doesn't say when it speaks each word, the speech model that transcribes footage listens to the recording. Before, the times were estimated.

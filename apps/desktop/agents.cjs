@@ -10,6 +10,7 @@ const {
   monitor,
 } = require("./agent-workspace.cjs")
 const { launch } = require("./providers.cjs")
+const { progress } = require("./progress.cjs")
 const { agentNames, validModel } = require("./agent-names.cjs")
 const { kit } = require("./studio.cjs")
 const { steps } = require("./storyboard.cjs")
@@ -107,8 +108,7 @@ function agents(handle, getLibrary, testing) {
     // This state is newer than any that waits.
     clearTimeout(late.get(id))
     late.delete(id)
-    for (const w of BrowserWindow.getAllWindows())
-      if (!w.isDestroyed()) w.webContents.send("chop:progress", id, state)
+    progress(id, state)
   }
   async function saveConversation(record, thread, messages) {
     await atomic(

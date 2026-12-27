@@ -38,6 +38,7 @@ import { ThreadPicker, VideoLinks } from "./ThreadPicker"
 import { restoreDraft, restored, discardDraft } from "./drafts"
 import { motion } from "motion/react"
 import { Icon } from "./Icon"
+import { Buddy } from "./Buddy"
 import { Hero } from "./Hero"
 import { GlassContext } from "./useGlass"
 import { SearchField } from "./SearchField"
@@ -666,6 +667,8 @@ function Workspace({
     permissions,
     folderError,
     canShowGuide: !task,
+    archived,
+    archivedProjects,
   })
   const handlePreference = useEffectEvent((key: string, value: string) => {
     if (key.startsWith("storage.")) {
@@ -722,6 +725,21 @@ function Workspace({
         break
       case "reload":
         location.reload()
+        break
+      // A paired iPhone changed the library or asked for one of these.
+      case "refresh":
+        void load().then((next) => {
+          save(() => next.videos)
+          setPools(next.pools)
+        })
+        break
+      case "archive":
+      case "restore":
+        setArchived(value, key === "archive")
+        break
+      case "archiveProject":
+      case "restoreProject":
+        archiveProject(value, key === "archiveProject")
         break
     }
   })
@@ -2374,7 +2392,18 @@ function Workspace({
   const workspace = (
     <TaskBack.Provider value={registerTask}>
       <Managers styles={manage} assets={manageAssets}>
-        <main className={sidebar ? "" : "closed"}>
+        <main
+          className={sidebar ? "" : "closed"}
+          data-page={
+            creating
+              ? "new"
+              : inLibrary
+                ? "library"
+                : ["styles", "assets", "audio"].includes(page)
+                  ? page
+                  : "video"
+          }
+        >
           <header>
             <button
               aria-label="Toggle sidebar"
@@ -2550,6 +2579,7 @@ function Workspace({
             </button>
             <button
               className={inLibrary ? "current" : ""}
+              data-hue="sky"
               onClick={() => library()}
             >
               {inLibrary && selection}
@@ -2559,6 +2589,7 @@ function Workspace({
             <button
               aria-label="Style library"
               className={page === "styles" ? "current" : ""}
+              data-hue="pink"
               onClick={() => manage({})}
             >
               {page === "styles" && selection}
@@ -2567,6 +2598,7 @@ function Workspace({
             <button
               aria-label="Asset library"
               className={page === "assets" ? "current" : ""}
+              data-hue="mint"
               onClick={() => manageAssets()}
             >
               {page === "assets" && selection}
@@ -2575,6 +2607,7 @@ function Workspace({
             <button
               aria-label="Audio"
               className={page === "audio" ? "current" : ""}
+              data-hue="amber"
               onClick={() => manageAudio()}
             >
               {page === "audio" && selection}
@@ -2604,6 +2637,7 @@ function Workspace({
                 !visible.length &&
                 !activeProjects.length && (
                   <p className="shelf-empty">
+                    <Buddy mood="asleep" size={52} />
                     Videos you make will be listed here.
                   </p>
                 )}
@@ -2999,10 +3033,7 @@ function Workspace({
                     !styleMatches.length &&
                     (project || !listedProjects.length) && (
                       <div className="blank">
-                        <Icon
-                          icon={isArchive ? Archive02Icon : Film01Icon}
-                          size={28}
-                        />
+                        <Buddy mood={filter ? "asking" : "asleep"} size={88} />
                         <h2>
                           {filter
                             ? "No matching videos"
@@ -3139,7 +3170,7 @@ function Workspace({
                     >
                       {!conversation.length && (
                         <div className="thread-empty">
-                          <Icon icon={ChatIcon} size={26} />
+                          <Buddy size={60} />
                           <strong>New thread</strong>
                           <span>
                             This thread shares the cut and media. Use @ to bring
@@ -3451,7 +3482,10 @@ function Workspace({
                       </>
                     ) : (
                       <div className="blank">
-                        <Icon icon={Film01Icon} size={32} />
+                        <Buddy
+                          mood={active(page) ? "working" : "happy"}
+                          size={96}
+                        />
                         <h2>Preview</h2>Your video will appear here when there’s
                         a cut.
                       </div>

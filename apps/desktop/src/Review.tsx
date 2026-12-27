@@ -567,27 +567,44 @@ export function Review({
   }
   const locked =
     disabled || busy || (!!closeEditor && data?.revision !== revision)
+  const fit = {
+    aspectRatio: width + "/" + height,
+    width:
+      "calc(" +
+      zoom +
+      " * min(100cqw, 100cqh * " +
+      width +
+      " / " +
+      height +
+      "))",
+  }
   const screen = (
     <div className="screen" ref={screenRef} data-zoomed={zoom > 1 || undefined}>
       <iframe
         ref={frame}
-        style={{
-          aspectRatio: width + "/" + height,
-          width:
-            "calc(" +
-            zoom +
-            " * min(100cqw, 100cqh * " +
-            width +
-            " / " +
-            height +
-            "))",
-        }}
+        style={fit}
         title="Composition preview"
         sandbox="allow-scripts allow-same-origin"
         className="composition"
         key={revision}
         src={"chop://" + id + "/player.html"}
       />
+      {job?.exporting && (
+        // The picture's own edge fills as the movie is written.
+        <svg className="export-ring" style={fit} aria-hidden="true">
+          <linearGradient id="export-rainbow">
+            <stop offset="0" stopColor="#ffc53d" />
+            <stop offset="0.4" stopColor="#ff8dbd" />
+            <stop offset="0.7" stopColor="#9e80ff" />
+            <stop offset="1" stopColor="#5cb3ff" />
+          </linearGradient>
+          <rect
+            rx="16"
+            pathLength={100}
+            strokeDasharray={Math.max(2, job.percent || 0) + " 100"}
+          />
+        </svg>
+      )}
     </div>
   )
   if (closeEditor) {

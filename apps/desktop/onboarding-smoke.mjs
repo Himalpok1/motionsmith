@@ -50,7 +50,7 @@ try {
   )
   await expect(welcome).toBeFocused()
   await expect(scene).toBeEmpty()
-  await expect(scene).toHaveCSS("background-image", /guide-(day|night)/)
+  await expect(scene.locator(".buddy")).toBeVisible()
   await expect(p.locator(".guide video")).toHaveCount(0)
   await shot("welcome-full")
   await app.evaluate(({ BrowserWindow }) =>
@@ -65,10 +65,7 @@ try {
   })
   for (const theme of ["light", "dark"]) {
     await setTheme(app, p, theme)
-    await expect(scene).toHaveCSS(
-      "background-image",
-      theme === "dark" ? /guide-night/ : /guide-day/
-    )
+    await expect(scene.locator(".buddy")).toBeInViewport({ ratio: 1 })
     await expect(scene).toBeInViewport({ ratio: 1 })
     await expect(button("Open sample project")).toBeInViewport({ ratio: 1 })
     await shot("welcome-" + theme)

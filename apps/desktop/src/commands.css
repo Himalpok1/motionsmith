@@ -4,7 +4,7 @@
   padding: 0;
   background: var(--panel);
   color: var(--ink);
-  border-radius: 6px;
+  border-radius: var(--round);
   box-shadow:
     var(--float),
     0 22px 80px #0002;
@@ -62,7 +62,7 @@
 .command-menu [role="option"] {
   padding: 0 12px;
   height: 40px;
-  border-radius: 6px;
+  border-radius: var(--round);
   cursor: pointer;
 }
 .command-menu [aria-selected="true"] {

@@ -12,7 +12,7 @@
   --quiet: light-dark(#6d7280, #858c9b);
   --symbol: light-dark(#6d7280, #858c9b);
   --panel: light-dark(#ffffff, #1a1d24);
-  --frame: light-dark(#e9ebf0, #101217);
+  --frame: light-dark(#f4f2f8, #101117);
   --base: light-dark(#ffffff, #14161b);
   --hover: light-dark(#16181d0d, #ffffff0f);
   --pressed: light-dark(#16181d1a, #ffffff1f);
@@ -25,11 +25,27 @@
   --link: light-dark(#2150d6, #8fadff);
   --amber: #ffc53d;
   --vermilion: #ff5a36;
+  /* The candy set, the same as on the iPhone. */
+  --coral: #ff7a5c;
+  --pink: #ff8dbd;
+  --grape: #9e80ff;
+  --sky: #5cb3ff;
+  --mint: #4dd1a1;
+  --round: 11px;
+  --round-l: 16px;
+  --glass: light-dark(#ffffff8c, #ffffff14);
+  --glass-rim:
+    inset 0 0 0 1px light-dark(#ffffffb3, #ffffff1a),
+    0 6px 22px light-dark(#3c2f6b14, #0000004d);
+  --sheet-card: light-dark(#ffffffe0, #17181ff0);
+  --card-rim:
+    0 0 0 1px light-dark(#16181d0d, #ffffff12),
+    0 8px 28px light-dark(#3c2f6b17, #00000059);
   --on-accent: #ffffff;
   --rail: light-dark(#16181d, #0a0b0f);
   --stage: light-dark(#dfe2e9, #0c0d11);
   --art-back: light-dark(#ccd2de, #434a59);
-  --rail-width: 76px;
+  --rail-width: 96px;
   --bar: 46px;
   --raised: light-dark(#ffffff, #1f232b);
   --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
@@ -115,7 +131,7 @@ button,
     color 0.14s,
     box-shadow 0.14s,
     scale 0.2s var(--out);
-  border-radius: 6px;
+  border-radius: var(--round);
   padding: 7px;
   white-space: nowrap;
   cursor: pointer;
@@ -177,7 +193,7 @@ nav button:disabled {
   font-size: 13px;
   padding: 5px 10px 5px 12px;
   margin-left: 8px;
-  border-radius: 6px;
+  border-radius: var(--round);
   box-shadow: inset 0 0 0 var(--hair) var(--edge);
   background: var(--token);
   font-weight: 450;
@@ -194,7 +210,7 @@ main:has(.workspace):not(.closed) .window-title {
 .window-action {
   padding: 0 12px 0 9px;
   height: 29px;
-  border-radius: 6px;
+  border-radius: var(--round);
   font-size: 12.5px;
   font-weight: 590;
   gap: 6px;
@@ -312,7 +328,7 @@ aside :is(button, :where(.editing-row)) {
   gap: 7px;
   height: 38px;
   flex: none;
-  border-radius: 6px;
+  border-radius: var(--round);
   text-align: left;
   color: light-dark(#000000ad, #ffffffc7);
   font-size: 13px;
@@ -403,7 +419,7 @@ input {
   outline: none;
   background: var(--hover);
   padding: 9px 12px;
-  border-radius: 6px;
+  border-radius: var(--round);
   color: var(--ink);
 }
 /* Tie the shared scroll mask to the distance past each edge. Leave the
@@ -507,7 +523,7 @@ h1 {
 }
 .search-field {
   background: light-dark(#ffffffb3, #292929b3);
-  border-radius: 6px;
+  border-radius: var(--round);
   box-shadow: inset 0 0 0 var(--hair) var(--edge);
 }
 .search-field[data-native-search] {
@@ -550,7 +566,7 @@ h1 {
   padding: 6px 10px;
   margin-inline: -10px;
   gap: 4px;
-  border-radius: 6px;
+  border-radius: var(--round);
   transition: background-color 140ms;
 }
 .item:is(:hover, :focus-within) {
@@ -602,7 +618,7 @@ h2 {
   isolation: isolate;
   overflow: hidden;
   background: var(--panel);
-  border-radius: 6px;
+  border-radius: var(--round);
   box-shadow: var(--shadow);
 }
 /* Keep video review neutral while allowing the transcript search to expose glass. */
@@ -677,7 +693,7 @@ h2 {
   background: var(--hover);
   padding: 14px 20px;
   margin: 16px 0 10px auto;
-  border-radius: 6px;
+  border-radius: var(--round);
   white-space: pre-wrap;
   line-height: 23px;
   font-size: 14px;
@@ -780,7 +796,7 @@ h2 {
 .source-screen :is(video, img) {
   max-width: 100cqw;
   max-height: 100cqh;
-  border-radius: 6px;
+  border-radius: var(--round);
   object-fit: contain;
 }
 .preview :is(.speech, .choices) {
@@ -877,12 +893,12 @@ h2 {
   overflow: auto;
   overscroll-behavior: contain;
   scrollbar-width: none;
-  border-radius: 6px;
+  border-radius: var(--round);
 }
 .composition {
   height: auto;
   border: 0;
-  border-radius: 6px;
+  border-radius: var(--round);
   background: black;
 }
 .choices .pill[aria-pressed="true"] {
@@ -894,7 +910,7 @@ h2 {
   left: 12px;
   z-index: 7;
   background: var(--panel);
-  border-radius: 6px;
+  border-radius: var(--round);
   padding: 7px 14px;
   color: var(--muted);
   font-size: 12px;
@@ -909,7 +925,7 @@ h2 {
 .project-list button {
   padding: 10px 14px;
   background: var(--token);
-  border-radius: 6px;
+  border-radius: var(--round);
   max-width: 100%;
   white-space: normal;
   overflow-wrap: anywhere;
@@ -963,7 +979,7 @@ h2 {
 .permission pre {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
-  border-radius: 6px;
+  border-radius: var(--round);
   padding: 12px;
   background: var(--hover);
   font-size: 12px;
@@ -974,7 +990,7 @@ h2 {
   margin: 12px 0;
   overflow-x: auto;
   white-space: normal;
-  border-radius: 6px;
+  border-radius: var(--round);
   box-shadow: inset 0 0 0 1px var(--stroke);
 }
 .reply-table table {
@@ -1013,7 +1029,7 @@ h2 {
   margin-top: 12px;
   background: var(--token);
   padding: 12px;
-  border-radius: 6px;
+  border-radius: var(--round);
   color: var(--ink);
 }
 .permission pre {

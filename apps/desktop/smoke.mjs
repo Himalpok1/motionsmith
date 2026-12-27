@@ -406,7 +406,7 @@ try {
     const input = searchField.getByRole("searchbox")
     await search.placeholder(placeholder)
     await expect(searchField).toHaveCSS("height", "42px")
-    await expect(searchField).toHaveCSS("border-radius", "6px")
+    await expect(searchField).toHaveCSS("border-radius", "21px")
     if (!glassSupported) {
       await expect(searchField.locator("label svg")).toHaveCSS("width", "18px")
       await expect(searchField.locator("label svg mask")).toHaveCount(0)
@@ -1717,12 +1717,12 @@ try {
     (await editor.locator(".inspector").boundingBox()).x -
       monitor.x -
       monitor.width
-  ).toBe(1)
+  ).toBe(10)
   expect(
     (await editor.locator(".timeline-panel").boundingBox()).y -
       monitor.y -
       monitor.height
-  ).toBe(1)
+  ).toBe(10)
   await field("Playhead").press("Home")
   await expect.poll(() => playerDuration(assembly)).toBe(3)
   await key("Space")
@@ -2148,7 +2148,7 @@ try {
         .locator(".surface")
         .evaluate((el) => Math.round(el.getBoundingClientRect().left))
     )
-    .toBe(277)
+    .toBe(307)
   // Check intermediate frames as well as the final state. An instant jump
   // used to pass the visibility check while breaking the pane transition.
   await p.emulateMedia({ reducedMotion: "no-preference" })
@@ -2165,12 +2165,12 @@ try {
       return positions
     })
   const closing = await sampleSidebar()
-  expect(closing.at(-1)).toBe(76)
-  expect(closing.some((x) => x > 79 && x < 274)).toBe(true)
+  expect(closing.at(-1)).toBe(96)
+  expect(closing.some((x) => x > 99 && x < 304)).toBe(true)
   await expect(p.locator("aside")).toBeHidden()
   const opening = await sampleSidebar()
-  expect(opening.at(-1)).toBe(277)
-  expect(opening.some((x) => x > 79 && x < 274)).toBe(true)
+  expect(opening.at(-1)).toBe(307)
+  expect(opening.some((x) => x > 99 && x < 304)).toBe(true)
   await p.emulateMedia({ reducedMotion: "reduce" })
   await key("Meta+\\")
   await expect(p.locator("aside")).toBeHidden()

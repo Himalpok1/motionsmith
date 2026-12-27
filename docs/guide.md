@@ -226,7 +226,7 @@ Open an asset to see its versions and the notes your agent gets. **Change it** h
 
 ## Shortcuts
 
-The dark rail at the left opens a new video, Library, Styles, Assets and Settings. The sidebar beside it shows live activity and requests for approval. Completed rows show the project or agent, available duration and time since the last message.
+The rail at the left opens a new video, Library, Styles, Assets and Settings. The sidebar beside it shows live activity and requests for approval. Completed rows show the project or agent, available duration and time since the last message.
 
 Press ⌘K to search commands, videos, drafts and projects. Use the arrow keys and Return to choose a result, or Escape to cancel. ⇧⌘K goes straight to Library search.
 
@@ -239,6 +239,22 @@ In **Settings → Shortcuts**, select a shortcut and press new keys to change it
 Use ⌘N for a new video and ⌘[ or ⌘] to navigate. **New video** and ⌘N inherit the destination when you’re inside a project folder. Elsewhere they start with **No project**. Use ⌘S to toggle the sidebar, ⌘P to toggle the preview and ⌘, to bring Settings forward. Drag the divider to resize the preview or double-click it to reset.
 
 Space plays or pauses the visible cut or original, even after a click on a sidebar or preview button. Text fields keep Space for typing. On the cut, Left and Right skip one second, Shift+Left and Shift+Right skip five seconds, and C attaches the playhead or selected range to your prompt.
+
+## Use it from an iPhone
+
+The companion app works on the same library as Motionsmith on your Mac. From the phone you can:
+
+- Send prompts with footage, styles and assets, and answer the agent’s questions and permission requests.
+- Edit and approve a storyboard, and edit clips, text and subtitles on the timeline.
+- Watch, export, share or save a video.
+- Rename, move, archive and delete videos, and manage projects, media, styles, assets and voices.
+
+1. Turn on **Settings → iPhone → Allow my iPhone to use this Mac**. macOS may ask whether Motionsmith can accept incoming connections. The phone needs that.
+2. Open the companion app and scan the code. A code works once, for ten minutes. **Copy link instead** gives you the same code as a link.
+
+Motionsmith must be open and the Mac awake. Motionsmith keeps the Mac awake while an agent works, but not between jobs. The phone and the Mac need the same network, or a private one such as Tailscale.
+
+You can change the agent, model and effort from the phone. Some things stay on the Mac: how much the agent may do without asking, API keys, and choosing the library folder. The phone can answer permission requests, so only connect a phone you trust. The connection is encrypted, and the phone accepts only this Mac’s certificate. To remove a phone, press **Disconnect** beside it in Settings.
 
 ## Local storage
 
