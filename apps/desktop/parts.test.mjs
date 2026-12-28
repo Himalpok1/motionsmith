@@ -130,6 +130,22 @@ test("a short video isn't divided, and a missing recording is explained", async 
   assert.match((await parts.done(dir)).text, /isn't the folder of a part/)
 })
 
+test("a local model divides only longer videos", async (t) => {
+  const { dir, made } = await video(t, plan(4, 5))
+  assert.deepEqual(made.parts, [])
+  const medium = plan(9, 8)
+  const long = plan(12, 8)
+  for (const s of long.voiceover.scenes)
+    await writeFile(join(dir, s.voice.src), "sound")
+  const alone = await parts.split(dir, { ...medium, shortest: 90 })
+  assert.deepEqual(alone.parts, [])
+  assert.match(alone.text, /^Build this one yourself/)
+  assert.ok(!existsSync(join(dir, "edit/parts")))
+  assert.ok((await parts.split(dir, { ...long, shortest: 90 })).parts.length)
+  // Work that another agent started is kept, whatever the length.
+  assert.ok((await parts.split(dir, { ...medium, shortest: 90 })).parts.length)
+})
+
 test("each part is a complete video folder with its own brief", async (t) => {
   const outside = await mkdtemp(join(tmpdir(), "parts-asset-"))
   t.after(() => rm(outside, { recursive: true, force: true }))

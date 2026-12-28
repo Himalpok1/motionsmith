@@ -52,6 +52,7 @@ import {
   ArchiveRestoreIcon,
   AudioWave01Icon,
   CubeIcon,
+  DashboardSquare01Icon,
   PaintbrushIcon,
   Folder02Icon,
   LayoutLeftIcon,
@@ -91,6 +92,7 @@ import { Managers } from "./Managers"
 import { StyleBook, type Seed } from "./Styles"
 import { AssetLibrary } from "./AssetLibrary"
 import { AudioLibrary } from "./AudioLibrary"
+import { Dashboard } from "./Dashboard"
 import { SavedAssets } from "./AssetArt"
 import { useStyleAssets, type AssetSeed } from "./assets"
 import { GettingStarted, type GuidePage } from "./GettingStarted"
@@ -1030,6 +1032,10 @@ function Workspace({
     setGallery({ project: poolName })
     open("audio")
   }
+  function showDashboard() {
+    setGallery({ project: poolName })
+    open("dashboard")
+  }
   // Put something from the Styles or Assets page in the message it was opened
   // from, or in a new one.
   function useInPrompt(a: Asset) {
@@ -1217,7 +1223,7 @@ function Workspace({
   }
   const poolName = inLibrary
     ? project
-    : page === "styles" || page === "assets" || page === "audio"
+    : ["styles", "assets", "audio", "dashboard"].includes(page)
       ? gallery.project
       : target
   const shared = poolName ? (projectPools.get(poolName)?.items ?? []) : []
@@ -1649,6 +1655,25 @@ function Workspace({
       (removalPool?.items.length === 1 ? "" : "s"),
   ].join(" and ")
 
+  const draftUses = (ids: string[]) =>
+    [...restored.values()].some((d) =>
+      d?.attrs?.attachments?.some(
+        (a) => a.sourceVideo && ids.includes(a.sourceVideo)
+      )
+    )
+      ? "An unsent draft uses a file from this video. Send it or remove the attachment first."
+      : undefined
+  // Why a video can't go to the Trash right now.
+  const trashProblem = (id: string) =>
+    draftUses([id]) ??
+    (videos.some((v) => v.id === id && hasDraft(v))
+      ? "Send or clear the unsent message in this video first."
+      : undefined)
+  function forgetVideo(id: string) {
+    save((all) => all.filter((v) => v.id !== id))
+    setArchived(id, false)
+    pruneHistory(new Set([id]), "library")
+  }
   async function removeItem() {
     if (!removal || busy) return
     const { id, kind } = removal
@@ -1673,34 +1698,22 @@ function Workspace({
       }
     }
     if (kind !== "draft") {
-      const removed = kind === "video" ? [id] : affected.map((v) => v.id)
-      if (
-        [...restored.values()].some((d) =>
-          d?.attrs?.attachments?.some(
-            (a) => a.sourceVideo && removed.includes(a.sourceVideo)
-          )
-        )
-      ) {
-        warn(
-          "An unsent draft uses a file from this video. Send it or remove the attachment first."
-        )
+      const problem =
+        kind === "video"
+          ? trashProblem(id)
+          : draftUses(affected.map((v) => v.id))
+      if (problem) {
+        warn(problem)
         confirmRemoval(undefined)
         return
       }
-    }
-    if (kind === "video" && videos.some((v) => v.id === id && hasDraft(v))) {
-      warn("Send or clear the unsent message in this video first.")
-      confirmRemoval(undefined)
-      return
     }
     working(true)
     try {
       if (kind === "project") await changeProject(id, null)
       if (kind === "video") {
         await window.chop.trashVideo(id)
-        save((all) => all.filter((v) => v.id !== id))
-        setArchived(id, false)
-        pruneHistory(new Set([id]), "library")
+        forgetVideo(id)
       }
       if (kind === "draft") {
         await discardDraft(draftKey(id))
@@ -1859,6 +1872,7 @@ function Workspace({
     destination("styles", "Styles", PaintbrushIcon)
     destination("assets", "Assets", CubeIcon)
     destination("audio", "Audio", AudioWave01Icon)
+    destination("dashboard", "Dashboard", DashboardSquare01Icon)
     destination("archive", "Archive", Archive02Icon)
     for (const name of activeProjects)
       destination("folder/" + name, name, Folder01Icon, "Project")
@@ -2423,7 +2437,7 @@ function Workspace({
               ? "new"
               : inLibrary
                 ? "library"
-                : ["styles", "assets", "audio"].includes(page)
+                : ["styles", "assets", "audio", "dashboard"].includes(page)
                   ? page
                   : "video"
           }
@@ -2637,6 +2651,15 @@ function Workspace({
               {page === "audio" && selection}
               <Icon icon={AudioWave01Icon} size={21} /> Audio
             </button>
+            <button
+              aria-label="Dashboard"
+              className={page === "dashboard" ? "current" : ""}
+              data-hue="grape"
+              onClick={() => showDashboard()}
+            >
+              {page === "dashboard" && selection}
+              <Icon icon={DashboardSquare01Icon} size={21} /> Dashboard
+            </button>
             <div className="foot">
               <button
                 title="Settings"
@@ -2840,6 +2863,30 @@ function Workspace({
               <AudioLibrary
                 manageConnections={() => showGuide("setup")}
                 close={() => travel(-1)}
+              />
+            ) : page === "dashboard" ? (
+              <Dashboard
+                agent={{ provider, model, effort }}
+                picker={picker}
+                close={() => travel(-1)}
+                openVideo={(id) => {
+                  const v = videos.find((v) => v.id === id)
+                  if (v) openVideo(v)
+                }}
+                openStyle={(id) =>
+                  manage({
+                    filter: samples.find((s) => s.id === id)?.name ?? "",
+                  })
+                }
+                openStyles={() => manage({})}
+                openAssets={() => manageAssets()}
+                blocked={trashProblem}
+                removed={forgetVideo}
+                stylesChanged={async () => {
+                  const own = await window.chop.styles()
+                  const rest = samples.filter((s) => !s.id)
+                  samples.splice(0, samples.length, ...own, ...rest)
+                }}
               />
             ) : inLibrary ? (
               <div

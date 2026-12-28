@@ -232,6 +232,15 @@ contextBridge.exposeInMainWorld("chop", {
     ipcRenderer.on("chop:styleChatChanged", change)
     return () => ipcRenderer.removeListener("chop:styleChatChanged", change)
   },
+  dashboard: (action, ...args) =>
+    ipcRenderer.invoke("chop:dashboard", action, ...args),
+  helper: (action, ...args) =>
+    ipcRenderer.invoke("chop:helper", action, ...args),
+  onHelper: (callback) => {
+    const change = (_, state) => callback(state)
+    ipcRenderer.on("chop:helperChanged", change)
+    return () => ipcRenderer.removeListener("chop:helperChanged", change)
+  },
   community: (action, ...args) =>
     ipcRenderer.invoke("chop:community", action, ...args),
   downloadStorage: (options) =>

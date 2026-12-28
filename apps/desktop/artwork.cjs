@@ -14,6 +14,7 @@ const guidance =
 async function drawExample({ style, started, ...options }) {
   const job = launch({
     ...options,
+    purpose: { kind: "artwork" },
     mode: "ask",
     interactive: false,
     guidance,

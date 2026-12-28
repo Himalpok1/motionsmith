@@ -383,7 +383,8 @@ const taskOf = (dir, part, count) =>
 
 // ---- split -----------------------------------------------------------------
 
-async function split(dir, { board, voiceover } = {}) {
+// `shortest` raises the length from which a video is divided, in seconds.
+async function split(dir, { board, voiceover, shortest = 0 } = {}) {
   dir = await fs.realpath(resolve(dir))
   if (partOf((await open(dir).catch(() => null))?.stage ?? { attrs: {} }).n)
     throw Error(
@@ -405,7 +406,10 @@ async function split(dir, { board, voiceover } = {}) {
     )
   }
   const { scenes } = voiceover
-  const groups = scenes?.length ? group(scenes) : []
+  // Parts that were started earlier are finished, not thrown away.
+  const short =
+    voiceover.duration < shortest && !(await exists(join(dir, folder)))
+  const groups = scenes?.length && !short ? group(scenes) : []
   if (!groups.length) {
     if (await exists(join(dir, folder)))
       await locked(dir, async () => {

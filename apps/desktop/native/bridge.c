@@ -3,7 +3,9 @@
 #include <node_api.h>
 #include <stdlib.h>
 #include <string.h>
+#include <sys/attr.h>
 #include <sys/clonefile.h>
+#include <stdio.h>
 #include <sys/stat.h>
 #include <fcntl.h>
 #include <unistd.h>
@@ -115,8 +117,55 @@ done:
   return result;
 }
 
+// Copies of a file share their space until one of them changes. Returns the
+// bytes only this file uses, how many files share the rest, and a name for that
+// group, so the Dashboard can say what deleting something would really free.
+struct __attribute__((packed)) Usage {
+  uint32_t length;
+  attribute_set_t returned;
+  off_t own;
+  uint64_t family;
+  uint32_t copies;
+};
+static napi_value fileUsage(napi_env env, napi_callback_info info) {
+  napi_value args[1], result, value;
+  size_t n = 1, length;
+  napi_get_cb_info(env, info, &n, args, NULL, NULL);
+  napi_get_null(env, &result);
+  if (n != 1 ||
+      napi_get_value_string_utf8(env, args[0], NULL, 0, &length) != napi_ok)
+    return result;
+  char *path = malloc(length + 1);
+  if (!path) return result;
+  napi_get_value_string_utf8(env, args[0], path, length + 1, NULL);
+  struct attrlist wanted = {0};
+  wanted.bitmapcount = ATTR_BIT_MAP_COUNT;
+  wanted.commonattr = ATTR_CMN_RETURNED_ATTRS;
+  wanted.forkattr = ATTR_CMNEXT_PRIVATESIZE | ATTR_CMNEXT_CLONEID |
+                    ATTR_CMNEXT_CLONE_REFCNT;
+  struct Usage usage = {0};
+  const bool found = strlen(path) == length &&
+      getattrlist(path, &wanted, &usage, sizeof usage,
+                  FSOPT_NOFOLLOW | FSOPT_ATTR_CMN_EXTENDED) == 0 &&
+      (usage.returned.forkattr & wanted.forkattr) == wanted.forkattr;
+  free(path);
+  if (!found) return result;
+  char family[24];
+  snprintf(family, sizeof family, "%llu", (unsigned long long)usage.family);
+  napi_create_array_with_length(env, 3, &result);
+  napi_create_int64(env, usage.own, &value);
+  napi_set_element(env, result, 0, value);
+  napi_create_uint32(env, usage.copies, &value);
+  napi_set_element(env, result, 1, value);
+  napi_create_string_utf8(env, family, NAPI_AUTO_LENGTH, &value);
+  napi_set_element(env, result, 2, value);
+  return result;
+}
+
 static napi_value init(napi_env env, napi_value exports) {
   napi_value function;
+  napi_create_function(env, "fileUsage", NAPI_AUTO_LENGTH, fileUsage, NULL, &function);
+  napi_set_named_property(env, exports, "fileUsage", function);
   napi_create_function(env, "cloneMedia", NAPI_AUTO_LENGTH, cloneMedia, NULL, &function);
   napi_set_named_property(env, exports, "cloneMedia", function);
   napi_create_function(env, "edit", NAPI_AUTO_LENGTH, edit, NULL, &function);

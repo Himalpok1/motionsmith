@@ -82,6 +82,7 @@ function registerTitles({ enqueue, getLibrary, models, testing }) {
       cwd = await fs.mkdtemp(join(app.getPath("temp"), "chop-title-"))
       const job = launch({
         provider,
+        purpose: { kind: "title", video: id, title: before.title },
         mode: "ask",
         interactive: false,
         light: true,

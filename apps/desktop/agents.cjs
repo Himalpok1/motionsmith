@@ -373,6 +373,7 @@ function agents(handle, getLibrary, testing) {
           ),
           update,
           testing,
+          purpose: { kind: "video", video: id, title: video.title },
           allowed:
             provider === "claude"
               ? [

@@ -14,6 +14,8 @@ import type {
   StyleAsset,
 } from "./assets"
 
+import type { HelperState, StorageOverview, UsageReport } from "./figures"
+
 export type DownloadItem = {
   id: string
   name: string
@@ -483,6 +485,29 @@ declare global {
         agent: PreviewAgent
       ): Promise<string>
       saveArtwork(id: string, version: string, png: string): Promise<string>
+      dashboard(action: "usage"): Promise<UsageReport>
+      dashboard(action: "storage"): Promise<StorageOverview>
+      dashboard(action: "clear", id: string): Promise<number>
+      dashboard(action: "clearAll"): Promise<number>
+      dashboard(action: "trashStray" | "removeVoice", id: string): Promise<void>
+      dashboard(action: "reveal", id: string, item?: string): Promise<string>
+      helper(
+        action: "view" | "look" | "stop" | "showHidden" | "reset"
+      ): Promise<HelperState>
+      helper(
+        action: "check" | "retry",
+        agent: PreviewAgent
+      ): Promise<HelperState>
+      helper(
+        action: "send",
+        agent: PreviewAgent,
+        text: string
+      ): Promise<HelperState>
+      helper(
+        action: "act" | "undo" | "dismiss",
+        key: string
+      ): Promise<HelperState>
+      onHelper(callback: (state: HelperState) => void): () => void
       community(action: "me"): Promise<Member | null>
       community(
         action: "list",

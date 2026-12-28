@@ -431,6 +431,7 @@ function createStyleChat({
       if (!live()) return
       job = launch({
         ...agent,
+        purpose: { kind: "style" },
         mode: "ask",
         interactive: false,
         testing,

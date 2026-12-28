@@ -77,6 +77,13 @@ main[data-page="audio"] {
   --glow-c: var(--coral);
 }
 
+main[data-page="dashboard"] {
+  --tint: var(--grape);
+  --glow-a: var(--sky);
+  --glow-b: var(--grape);
+  --glow-c: var(--mint);
+}
+
 /* Rail */
 .rail {
   width: calc(var(--rail-width) - 2 * var(--gap));
@@ -117,6 +124,9 @@ main[data-page="audio"] {
 }
 .rail button[data-hue="amber"] {
   --hue: light-dark(#a86400, #ffd06b);
+}
+.rail button[data-hue="grape"] {
+  --hue: light-dark(#6a48d7, #bda6ff);
 }
 .rail .selection {
   border-radius: 17px;

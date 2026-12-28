@@ -18,6 +18,7 @@ const {
 } = require("node:path")
 
 const review = require("./review.cjs")
+const { createMeter, fromServer } = require("./usage.cjs")
 const { report, summarizeCheck } = review
 
 const maxSteps = 120
@@ -1058,6 +1059,7 @@ function launchApi(
     prompt,
     update,
     allowed = [],
+    purpose,
     // Tests supply these directly.
     connection: supplied,
     idleTimeout = 600000,
@@ -1068,6 +1070,8 @@ function launchApi(
   const controller = new AbortController()
   const { signal } = controller
   const log = activity(update, media)
+  const meter = createMeter({ provider: "api", purpose })
+  let requests = 0
   // Without a tracker the parts are still built, only not shown one by one.
   const workers = subagents?.(update) ?? { track() {}, stop() {} }
   const steers = []
@@ -1085,6 +1089,7 @@ function launchApi(
   function finish(outcome) {
     if (finished) return
     finished = true
+    meter.save()
     controller.abort()
     workers.stop()
     for (const steer of steers.splice(0)) steer.resolve(false)
@@ -1184,6 +1189,11 @@ function launchApi(
       languageModel(connection, secrets, details.id),
       createFiles({ cwd, writableRoots, readRoots }),
     ])
+    meter.model(details.id)
+    meter.server({
+      name: connection.name,
+      local: isLocal(connection.baseURL),
+    })
     // Unknown is worth trying. A saved failure is not.
     const sees = details.vision !== false
     const contextSize = details.contextLength
@@ -1294,6 +1304,7 @@ function launchApi(
             stream.finishReason,
             stream.usage,
           ])
+          if (usage) meter.request(++requests, fromServer(usage))
           return { response, calls, reason, usage, text }
         } finally {
           clearTimeout(timer)
@@ -1577,9 +1588,12 @@ function launchApi(
 
     async function build_parts({ video = ".", replace }) {
       const dir = await files.video(video)
-      const plan = await parts().split(dir)
+      // Agents on a local server share one machine, so dividing a short video
+      // saves no time and shows the first scenes later.
+      const local = isLocal(connection.baseURL)
+      const plan = await parts().split(dir, { shortest: local ? 90 : 0 })
       if (!plan.parts.length) return plan.text
-      const slots = createSlots(isLocal(connection.baseURL) ? 2 : 3, signal)
+      const slots = createSlots(local ? 2 : 3, signal)
       for (const part of plan.parts)
         if (!part.done) workers.track(part.dir, "starting", part.label)
       const failures = await Promise.all(

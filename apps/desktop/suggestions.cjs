@@ -630,6 +630,7 @@ function registerSuggestions(handle, getLibrary, jobs, testing) {
         model,
         effort,
         cwd: record.dir,
+        purpose: { kind: "suggestions", video: id, title: record.video.title },
         mode: "ask",
         interactive: false,
         testing,

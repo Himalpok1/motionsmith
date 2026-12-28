@@ -299,7 +299,8 @@ function register(testing) {
           downloads.size ||
           reviews.size ||
           drawings.busy() ||
-          styleChat.busy()
+          styleChat.busy() ||
+          dashboard.busy()
         )
       )
         return
@@ -827,6 +828,24 @@ function register(testing) {
     if (jobs.has(id) || speech.has(id) || reviews.has(id))
       throw Error("Wait for this video to finish.")
   }
+  const dashboard = require("./dashboard.cjs").registerDashboard({
+    getLibrary: () => library,
+    enqueue,
+    trash,
+    checkIdle,
+    voiceModels,
+    testing,
+    busy: () =>
+      !!(
+        jobs.size ||
+        speech.size ||
+        reviews.size ||
+        artwork.size ||
+        downloads.size ||
+        voiceDownloads.size ||
+        drawings.busy()
+      ),
+  })
   handle("trashMedia", (name, media) => library.trashMedia(name, media, trash))
   handle("changeProject", (name, next) => {
     for (const [id, r] of library.records)

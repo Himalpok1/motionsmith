@@ -112,7 +112,10 @@ async function run(t, turns, options = {}) {
         name: "Mock",
         format: "openai",
         auth: "bearer",
-        baseURL: mock.url,
+        // Not a private address as far as the app knows, but it ends up here.
+        baseURL: options.elsewhere
+          ? mock.url.replace("127.0.0.1", "0.0.0.0")
+          : mock.url,
       },
       secrets: { key: "test-key", headers: {} },
       model: { id: "m", ...options.details },
@@ -528,8 +531,8 @@ function stubParts(count = 3, options = {}) {
   const calls = []
   return {
     calls,
-    async split(dir) {
-      calls.push(["split", dir])
+    async split(dir, { shortest } = {}) {
+      calls.push(["split", dir, shortest])
       const parts = []
       for (let n = 1; n <= count; n++) {
         const part = join(dir, "edit/parts", String(n))
@@ -790,6 +793,8 @@ test("stop ends every worker at once and shows them as stopped", async (t) => {
     parts.calls.map(([name]) => name),
     ["split"]
   )
+  // A server on this Mac divides only longer videos.
+  assert.equal(parts.calls[0][2], 90)
 })
 
 test("workers queue for permission and share what the thread allows", async (t) => {
@@ -970,7 +975,10 @@ test("real parts of a storyboard are built and joined into the video", async (t)
       },
     ])
   }
-  const first = await run(t, crew([build, "Done"], worker), { at })
+  const first = await run(t, crew([build, "Done"], worker), {
+    at,
+    elsewhere: true,
+  })
   assert.deepEqual(first.result, { text: "Done" })
   const [report] = toolResults(first.mock)
   assert.match(report, /Scenes 1–4 .*: done/, report)
@@ -983,7 +991,10 @@ test("real parts of a storyboard are built and joined into the video", async (t)
 
   // Asking again builds only what is missing.
   failing = false
-  const again = await run(t, crew([build, "Done"], worker), { at })
+  const again = await run(t, crew([build, "Done"], worker), {
+    at,
+    elsewhere: true,
+  })
   assert.match(toolResults(again.mock)[0], /parts are joined in index\.html/)
   assert.deepEqual(
     lastWorkers(again.updates).map(({ label, status }) => [label, status]),

@@ -58,7 +58,7 @@ A longer storyboard is built by two to four agents at the same time. Your agent 
 - The chat shows a line for each group, such as **Scenes 1–4**, and what is happening there. After the reply, open **Built by 4 agents** to see them again.
 - If a group isn’t finished, your agent has it built again or finishes it.
 - Several agents can use more of your plan, or of your API credit, than one agent does. To use one, say so in chat before you press **Make video**: “build it with one agent”.
-- Short videos and cuts of your own footage are always made by one agent.
+- Videos under about 40 seconds and cuts of your own footage are always made by one agent. With a model on your own Mac or network, that goes for videos under 90 seconds, because its agents share one computer and dividing a short video saves no time.
 
 ### How the voice sounds
 
@@ -98,6 +98,27 @@ Open **Audio** in the rail to try voices, get more, and choose the one new video
 **Your own server.** Add an OpenAI compatible connection that has a speech model, and tick that model. Its voices appear in the menu under the connection’s name. Your script is sent to that server.
 
 **Word times.** Graphics land on words, so Cast Rapid needs to know when each one is said. Kokoro, ElevenLabs and Cartesia report it, and so do the Mac’s voices in most cases. For the others, Parakeet listens to the recording. It is the 670 MB model that also transcribes footage, and the Audio page offers it if you don’t have it. Without it, the times are estimated.
+
+## Dashboard
+
+Open **Dashboard** under **Audio** in the rail.
+
+**Usage** counts the tokens your agents use, for today and the last 7, 30 and 90 days. See them by day, by model, by task and by video. Costs are what the same work would be at API prices, including the lower price for text a model reads again. With a Claude or ChatGPT plan you don’t pay them on top. Models on your Mac cost nothing, and other servers show **No price known** when Cast Rapid has no price for them. Prices are part of the app and carry the date they were checked. Voices from cloud services are not counted.
+
+The first time, Cast Rapid adds earlier work in this library from the logs that Claude Code and Codex keep on your Mac. Only the numbers are saved, and nothing is sent.
+
+**Storage** lists each folder with its size and a label:
+
+| Label                   | Meaning                                                         |
+| ----------------------- | --------------------------------------------------------------- |
+| Safe to clear           | Temporary files. Cast Rapid makes them again when it needs them |
+| Can be downloaded again | Voice and speech models                                         |
+| Yours to decide         | Your videos, styles and media                                   |
+| Keep                    | Settings, connections and the app                               |
+
+Copies on a Mac can share space, so a folder can look bigger in Finder than it is. The page counts shared space once. **Clear** deletes only the safe files, after you confirm. Your videos and styles go to the Trash instead. Clearing waits until agents and exports have finished.
+
+**Helper** runs a free check by itself each time you open it. It finds missing files, damaged folders, instructions that stop in the middle, styles that are nearly the same, and space you can free. **Check everything** sends your styles’ instructions and a summary of the library to the agent you pick, which looks for things to repair or remove. You can also ask it questions. It can only suggest: you see each change before you apply it, and changes to a style can be undone.
 
 ## Threads and batch editing
 

@@ -17,6 +17,46 @@ let roots = process.argv.includes("--add-dir")
     )
   : []
 // Follows the last message, and shows what the agent was given.
+// Looks after the test library: one real change, one real id and things that
+// must be turned down.
+function helped(text) {
+  const { conversation, report } = JSON.parse(text.split("\n")[1])
+  if (conversation.at(-1).text !== "Check everything and tell me what needs attention.")
+    return `You have ${report.videos.length} videos and ${report.styles.length} styles.`
+  const cut = report.found.find((f) => f.key.startsWith("cut:"))
+  const style = cut?.about.id
+  return (
+    "I read your styles. One of them stops in the middle.\n=== FINDINGS ===\n" +
+    JSON.stringify({
+      findings: [
+        {
+          key: cut?.key,
+          level: "broken",
+          about: { type: "style", id: style },
+          title: "The ending is missing",
+          detail: "I can close it with a clean last sentence.",
+          action: "change",
+          changes: [{ old: "and then the", new: "and then it settles." }],
+        },
+        {
+          level: "unneeded",
+          about: { type: "style", id: "not-a-style" },
+          title: "Invented",
+          detail: "This does not exist.",
+          action: "trash",
+        },
+        {
+          level: "unneeded",
+          about: { type: "storage", id: "settings" },
+          title: "Delete the settings",
+          detail: "This must not be offered.",
+          action: "clear",
+        },
+      ],
+      replies: ["Which video cost the most?"],
+    })
+  )
+}
 function draftedStyle(text) {
   const fs = require("node:fs")
   const { conversation, references, draft, library, updating } = JSON.parse(
@@ -466,7 +506,9 @@ function respond(text) {
                 : "without changes")
           : refresh
             ? proposed
-            : text.startsWith("Style chat request")
+            : text.startsWith("Helper request")
+              ? helped(text)
+              : text.startsWith("Style chat request")
               ? draftedStyle(text)
               : text.startsWith("Asset drawing request")
                 ? drawnAsset(text)

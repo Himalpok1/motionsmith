@@ -719,6 +719,7 @@ function registerAssets({
       if (stopped()) return
       drawing.job = require("./providers.cjs").launch({
         ...agent,
+        purpose: { kind: "asset" },
         mode: "ask",
         interactive: false,
         testing,
