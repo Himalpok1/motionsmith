@@ -16,7 +16,7 @@ const imported = /^assets\/[a-f0-9]{64}\.[a-z0-9]{1,12}(?:$|\/)/
 const frozen = /^Versions\/Media\/[a-f0-9]{64}\.\w+$/
 // Kept beside the cut, and never in it.
 const beside =
-  /^(?:Versions(?!\/Media\/[a-f0-9]{64}\.\w+$)|Threads|edit\/frames|conversation\.jsonl|video\.json|index\.html)(?:$|\/)/
+  /^(?:Versions(?!\/Media\/[a-f0-9]{64}\.\w+$)|Threads|edit\/frames|edit\/parts|conversation\.jsonl|video\.json|index\.html)(?:$|\/)/
 const biggest = 8 * 1024 * 1024
 const hash = (text) => createHash("sha256").update(text).digest("hex")
 

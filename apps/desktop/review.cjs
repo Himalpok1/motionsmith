@@ -1,6 +1,7 @@
 // One look at a whole video for an agent: the checks and the frames together.
 // They open separate browsers, so they run side by side.
 const { spawn } = require("node:child_process")
+const { promises: fs } = require("node:fs")
 const { join, resolve } = require("node:path")
 
 // The CLI prints progress before its JSON report.
@@ -49,8 +50,7 @@ function summarizeCheck(data) {
       ? errors + " error(s) to fix.\n"
       : data.ok === false
         ? "The check did not pass, but named no error.\n"
-        : "No errors.\n") +
-    lines.slice(0, 40).join("\n")
+        : "No errors.\n") + lines.slice(0, 40).join("\n")
   ).trim()
 }
 
@@ -68,6 +68,20 @@ function hyperframes(args, cwd) {
     child.once("error", (error) => settle({ stdout, stderr: error.message }))
     child.once("close", () => settle({ stdout, stderr }))
   })
+}
+// One part of a video that several agents build has the whole video's clock, but
+// only its own scenes. Anywhere else this is null.
+async function partRange(dir) {
+  const html = await fs
+    .readFile(join(dir, "index.html"), "utf8")
+    .catch(() => "")
+  const stage = html.match(
+    /<\w+(?=[^>]*\sdata-composition-id=)(?=[^>]*\sdata-part=)[^>]*>/
+  )?.[0]
+  const [from, to] = ["from", "to"].map((name) =>
+    Number(stage?.match(`\\sdata-part-${name}="([^"]+)"`)?.[1] ?? NaN)
+  )
+  return from >= 0 && to > from ? { from, to } : null
 }
 const reason = ({ stdout, stderr }) => (stderr || stdout).trim().slice(-1200)
 
@@ -89,11 +103,17 @@ function options(args) {
 
 const help = `Checks the video in this folder and takes pictures of all of it, in one step.
 Use: review [FOLDER] [--at 0,1.2,2.8]
---at also takes close looks at up to nine moments, in seconds.`
+--at also takes close looks at up to nine moments, in seconds.
+In a part of a video it looks at that part's own time only.`
 
 async function command(args, run = hyperframes) {
   if (args.some((arg) => /^(?:-h|--help|help)$/.test(arg))) return help
   const { dir, times } = options(args)
+  const part = await partRange(dir)
+  // The last frame of a part already belongs to the next one.
+  const range = part
+    ? ["--range", `${part.from},${Number((part.to - 0.04).toFixed(3))}`]
+    : []
   // A snapshot clears its folder first, so each set has its own.
   const shoot = async (name, title, extra) => {
     const out = join(dir, "edit/frames", name)
@@ -110,13 +130,19 @@ async function command(args, run = hyperframes) {
       : title + "\nThe frames could not be rendered. " + reason(result)
   }
   const [checked, ...frames] = await Promise.all([
-    run(["check", dir, "--json"], dir).then((result) => {
+    run(["check", dir, "--json", ...range], dir).then((result) => {
       const data = report(result.stdout)
       return data
         ? summarizeCheck(data).slice(0, 7000)
         : "The check could not run. " + reason(result)
     }),
-    shoot("all", "The whole video. Open every image:", ["--frames", "17"]),
+    shoot(
+      "all",
+      part
+        ? `Your part, ${part.from}s to ${part.to}s. Open every image:`
+        : "The whole video. Open every image:",
+      ["--frames", "17", ...range]
+    ),
     ...(times
       ? [
           shoot("close", "The times you asked for. Open every image:", [
@@ -130,7 +156,7 @@ async function command(args, run = hyperframes) {
   return ["CHECK", checked, "", "FRAMES", ...frames].join("\n")
 }
 
-module.exports = { command, report, summarizeCheck }
+module.exports = { command, partRange, report, summarizeCheck }
 
 // Findings are an answer, not a failure. Agents shorten the output of commands
 // that fail, and would lose part of the list.

@@ -223,6 +223,15 @@ contextBridge.exposeInMainWorld("chop", {
   pool: (project, items, files) =>
     transfer("chop:pool", { project, items }, files),
   saveStyle: (data, files) => transfer("chop:style", data, files),
+  styleChat: (action, ...args) =>
+    ipcRenderer.invoke("chop:styleChat", action, ...args),
+  sendStyleChat: (input, files) => transfer("chop:styleChatSend", input, files),
+  saveStyleChat: (input) => ipcRenderer.invoke("chop:saveStyleChat", input),
+  onStyleChat: (callback) => {
+    const change = (_, state) => callback(state)
+    ipcRenderer.on("chop:styleChatChanged", change)
+    return () => ipcRenderer.removeListener("chop:styleChatChanged", change)
+  },
   community: (action, ...args) =>
     ipcRenderer.invoke("chop:community", action, ...args),
   downloadStorage: (options) =>

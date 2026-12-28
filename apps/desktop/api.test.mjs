@@ -523,6 +523,476 @@ test("a message sent mid-turn is read before the next step", async (t) => {
   assert.deepEqual(messages.at(-1), { role: "user", content: "Make it blue" })
 })
 
+// Stands in for parts.cjs. A part passes once its index.html says "built".
+function stubParts(count = 3, options = {}) {
+  const calls = []
+  return {
+    calls,
+    async split(dir) {
+      calls.push(["split", dir])
+      const parts = []
+      for (let n = 1; n <= count; n++) {
+        const part = join(dir, "edit/parts", String(n))
+        await fs.mkdir(part, { recursive: true })
+        await fs.writeFile(join(part, "index.html"), "empty")
+        parts.push({
+          n,
+          label: `Scenes ${n * 2 - 1}–${n * 2}`,
+          dir: part,
+          from: (n - 1) * 10,
+          to: n * 10,
+          scenes: ["s" + (n * 2 - 1), "s" + n * 2],
+          task: `TASK-${n}. Build your scenes.`,
+          ...options.part?.(n),
+        })
+      }
+      return { parts, text: count ? "Split." : "Build this one yourself." }
+    },
+    async done(dir) {
+      calls.push(["done", dir])
+      const cut = await fs.readFile(join(dir, "index.html"), "utf8")
+      return cut === "built"
+        ? { ok: true, problems: [], text: "Joined." }
+        : { ok: false, problems: ["Scene s1 is empty."], text: "" }
+    },
+    async join(dir) {
+      calls.push(["join", dir])
+      return options.join ?? { ok: true, missing: [], problems: [], text: "" }
+    },
+  }
+}
+// Answers each agent by who it is, not by the order the requests arrive in.
+const crew = (lead, worker) => {
+  const steps = new Map()
+  return {
+    shift: () => (request, res) => {
+      const { messages, tools } = request.body
+      const names = tools.map((entry) => entry.function.name)
+      const n = names.includes("finish_part")
+        ? Number(
+            messages
+              .find((m) => m.role === "user")
+              .content.match(/(?:TASK-|, part )(\d)/)[1]
+          )
+        : 0
+      const step = steps.get(n) ?? 0
+      steps.set(n, step + 1)
+      return n ? worker({ n, step, messages, names, request, res }) : lead[step]
+    },
+  }
+}
+const build = [["build_parts", {}]]
+const write = [["write_file", { path: "index.html", content: "built" }]]
+const hand = [["finish_part", {}]]
+const later = (time) => new Promise((done) => setTimeout(done, time))
+const busy = (res, status = 429, after = "0.02") => {
+  res.writeHead(status, {
+    "content-type": "application/json",
+    "retry-after": after,
+  })
+  res.end('{"error":{"message":"Slow down"}}')
+}
+const lastWorkers = (updates) =>
+  updates.findLast((patch) => patch.workers).workers
+
+test("parts are built side by side and nothing a worker says gets out", async (t) => {
+  let active = 0,
+    most = 0
+  const parts = stubParts(4)
+  const seen = []
+  const { result, updates, mock, cwd } = await run(
+    t,
+    crew([build, "All done"], async ({ step, names, messages }) => {
+      seen.push({ names, messages })
+      most = Math.max(most, ++active)
+      await later(20)
+      active--
+      return step ? hand : write
+    }),
+    { launch: { parts }, details: { contextLength: 1000 } }
+  )
+  assert.deepEqual(result, { text: "All done" })
+  // A server on this Mac or network gets two at once.
+  assert.equal(most, 2)
+  for (const n of [1, 2, 3, 4])
+    assert.equal(
+      await fs.readFile(
+        join(cwd, "edit/parts", String(n), "index.html"),
+        "utf8"
+      ),
+      "built"
+    )
+  assert.equal(
+    await fs.readFile(join(cwd, "index.html"), "utf8"),
+    "<h1>Before</h1>"
+  )
+  assert.equal(parts.calls.filter(([name]) => name === "done").length, 4)
+  assert.deepEqual(parts.calls.at(-1), ["join", cwd])
+  for (const { names } of seen) {
+    assert.ok(names.includes("review_video"))
+    assert.ok(!names.includes("build_parts"))
+    assert.ok(!names.includes("make_voiceover"))
+  }
+  const lead = mock.chats()[0].body
+  const leadTools = lead.tools.map((entry) => entry.function.name)
+  assert.ok(leadTools.includes("build_parts"))
+  assert.ok(!leadTools.includes("finish_part"))
+  assert.match(lead.messages[0].content, /call build_parts once/)
+  assert.doesNotMatch(seen[0].messages[0].content, /call build_parts once/)
+  assert.deepEqual(
+    lastWorkers(updates).map(({ label, status }) => [label, status]),
+    [1, 2, 3, 4].map((n) => [`Scenes ${n * 2 - 1}–${n * 2}`, "completed"])
+  )
+  assert.ok(
+    updates.some((patch) =>
+      patch.workers?.some((w) => w.activity === "Updating the composition")
+    )
+  )
+  // The lead's own log holds only its one step.
+  const steps = updates.findLast((patch) => patch.steps).steps
+  assert.equal(steps.length, 1)
+  const [report] = toolResults(mock)
+  assert.match(report, /Scenes 1–2 \(edit\/parts\/1\): done/)
+  assert.match(report, /Review the whole video/)
+})
+
+test("a worker's words and reasoning stay out of the reply", async (t) => {
+  const { result, updates } = await run(
+    t,
+    crew([build, "All done"], ({ step }) =>
+      step ? (step === 1 ? write : hand) : "SECRET thoughts"
+    ),
+    { launch: { parts: stubParts(2) } }
+  )
+  assert.deepEqual(result, { text: "All done" })
+  assert.ok(!JSON.stringify(updates).includes("SECRET"))
+})
+
+test("a server elsewhere gets three workers at once", async (t) => {
+  let active = 0,
+    most = 0
+  const { cwd, root } = await folder(t)
+  const mock = await server(
+    t,
+    crew([build, "Done"], async ({ step }) => {
+      most = Math.max(most, ++active)
+      await later(20)
+      active--
+      return step ? hand : write
+    })
+  )
+  const job = providers.launch({
+    provider: "api",
+    connection: {
+      // Not a private address as far as the app knows, but it ends up here.
+      connection: {
+        format: "openai",
+        auth: "none",
+        baseURL: mock.url.replace("127.0.0.1", "0.0.0.0"),
+      },
+      secrets: { headers: {} },
+      model: { id: "m" },
+    },
+    mode: "auto",
+    cwd,
+    prompt: "Do it",
+    update() {},
+    parts: stubParts(4),
+  })
+  assert.deepEqual(await job.result, { text: "Done" })
+  assert.equal(most, 3)
+  assert.ok(root)
+})
+
+test("a small video is left to the one agent", async (t) => {
+  const { mock, updates } = await run(t, [build, "Done"], {
+    launch: { parts: stubParts(0) },
+  })
+  assert.deepEqual(toolResults(mock), ["Build this one yourself."])
+  assert.ok(!updates.some((patch) => patch.workers))
+})
+
+test("an unfinished part is reminded, tried once more, then reported", async (t) => {
+  const asked = []
+  const { result, mock, updates } = await run(
+    t,
+    crew([build, "Done"], ({ n, step, messages }) => {
+      if (n === 1) return step ? hand : write
+      asked.push(messages)
+      // Part 2 recovers in its second attempt. Part 3 never does.
+      if (n === 2) return [hand, "I think so", "Yes", write, hand][step]
+      return "Finished!"
+    }),
+    { launch: { parts: stubParts(3) } }
+  )
+  assert.deepEqual(result, { text: "Done" })
+  const second = asked.filter((m) => m[1].content.startsWith("TASK-2"))
+  assert.match(second[1].at(-1).content, /Fix this:\nScene s1 is empty/)
+  assert.match(second[2].at(-1).content, /call finish_part/)
+  // The second attempt starts with a clean history and the problems.
+  assert.equal(second[3].length, 2)
+  assert.match(second[3][1].content, /What went wrong: Scene s1 is empty/)
+  assert.equal(asked.filter((m) => m[1].content.startsWith("TASK-3")).length, 4)
+  assert.deepEqual(
+    lastWorkers(updates).map((w) => w.status),
+    ["completed", "completed", "failed"]
+  )
+  const [report] = toolResults(mock)
+  assert.match(report, /Scenes 3–4 .*: done/)
+  assert.match(report, /Scenes 5–6 .*: failed\. It stopped before/)
+  assert.match(
+    report,
+    /Build Scenes 5–6 yourself in index\.html, from 20s to 30s/
+  )
+})
+
+test("each worker has its own number of steps", async (t) => {
+  const { updates } = await run(
+    t,
+    crew([build, "Done"], ({ step }) =>
+      step < 70 ? [["list_files", { path: "." }]] : step < 71 ? write : hand
+    ),
+    { launch: { parts: stubParts(2) } }
+  )
+  assert.deepEqual(
+    lastWorkers(updates).map((w) => w.status),
+    ["completed", "completed"]
+  )
+})
+
+test("stop ends every worker at once and shows them as stopped", async (t) => {
+  const parts = stubParts(3)
+  const { result, updates, mock } = await run(
+    t,
+    crew([build], () => undefined),
+    {
+      launch: { parts },
+      started: (job, mock) => {
+        const timer = setInterval(() => {
+          if (mock.chats().length < 3) return
+          clearInterval(timer)
+          job.stop()
+        }, 5)
+      },
+    }
+  )
+  assert.deepEqual(result, { error: "Stopped" })
+  const count = updates.length
+  await later(60)
+  // Nothing brings a stopped worker back.
+  assert.ok(!updates.slice(count).some((patch) => patch.workers))
+  assert.equal(mock.chats().length, 3)
+  assert.deepEqual(
+    lastWorkers(updates).map((w) => w.status),
+    ["stopped", "stopped", "stopped"]
+  )
+  assert.deepEqual(
+    parts.calls.map(([name]) => name),
+    ["split"]
+  )
+})
+
+test("workers queue for permission and share what the thread allows", async (t) => {
+  const command = [
+    ["run_command", { program: "ffprobe", arguments: ["-version"] }],
+  ]
+  const asked = []
+  const { result, updates } = await run(
+    t,
+    crew([build, "Done"], ({ step }) => [command, write, command, hand][step]),
+    {
+      launch: { parts: stubParts(2) },
+      approve: (patch, job) => {
+        asked.push(patch)
+        // Let the other worker ask too, then allow it for both.
+        if (asked.length === 1)
+          setTimeout(
+            () =>
+              assert.deepEqual(job.answer(patch.requestId, "thread"), [
+                "api:ffprobe",
+              ]),
+            150
+          )
+      },
+    }
+  )
+  assert.deepEqual(result, { text: "Done" })
+  assert.deepEqual(
+    [...new Set(asked.map((patch) => patch.requestId))].length,
+    1
+  )
+  assert.match(
+    asked[0].approval,
+    /^Run command \(Scenes [13]–[24]\)\nffprobe -version/
+  )
+  assert.deepEqual(
+    lastWorkers(updates).map((w) => w.status),
+    ["completed", "completed"]
+  )
+})
+
+test("a worker writes only in its own part and reads the whole video", async (t) => {
+  const told = []
+  const { cwd, updates } = await run(
+    t,
+    crew([build, "Done"], ({ n, step, messages }) => {
+      if (n === 2) return step ? hand : write
+      if (step === 1) told.push(...messages.filter((m) => m.role === "tool"))
+      return step
+        ? step === 1
+          ? write
+          : hand
+        : [
+            ["write_file", { path: "../../../index.html", content: "x" }],
+            ["write_file", { path: "../2/index.html", content: "x" }],
+            ["read_file", { path: "../../../index.html" }],
+            ["read_file", { path: "../../../../private.txt" }],
+            ["make_voiceover", {}],
+          ]
+    }),
+    { launch: { parts: stubParts(2) } }
+  )
+  assert.match(told[0].content, /only write inside/)
+  assert.match(told[1].content, /only write inside/)
+  assert.match(told[2].content, /Before/)
+  assert.match(told[3].content, /outside this project/)
+  assert.match(told[4].content, /no tool called make_voiceover/)
+  assert.equal(
+    await fs.readFile(join(cwd, "index.html"), "utf8"),
+    "<h1>Before</h1>"
+  )
+  assert.equal(lastWorkers(updates)[1].status, "completed")
+})
+
+test("a busy server gets fewer workers at once, and no part is lost", async (t) => {
+  let active = 0,
+    turnedAway = 0,
+    after = 0
+  const { result, updates } = await run(
+    t,
+    crew([build, "Done"], async ({ messages, res }) => {
+      // Room for one. Once a worker has been turned away, two never overlap.
+      if (active) {
+        turnedAway++
+        return busy(res, turnedAway % 2 ? 429 : 503)
+      }
+      active++
+      await later(15)
+      active--
+      if (turnedAway) after++
+      return messages.some((m) => m.role === "tool") ? hand : write
+    }),
+    { launch: { parts: stubParts(3) } }
+  )
+  assert.deepEqual(result, { text: "Done" })
+  assert.equal(turnedAway, 1)
+  assert.ok(after >= 5)
+  assert.ok(
+    updates.some((patch) =>
+      patch.workers?.some((w) => w.activity === "Waiting for the server")
+    )
+  )
+  assert.deepEqual(
+    lastWorkers(updates).map((w) => w.status),
+    ["completed", "completed", "completed"]
+  )
+})
+
+test("a server that stays busy fails the part with the reason", async (t) => {
+  const { result, mock } = await run(
+    t,
+    crew([build, "Done"], ({ n, step, res }) =>
+      n === 1 ? busy(res) : step ? hand : write
+    ),
+    { launch: { parts: stubParts(2) } }
+  )
+  assert.deepEqual(result, { text: "Done" })
+  assert.match(
+    toolResults(mock)[0],
+    /Scenes 1–2 .*: failed\. The server is limiting/
+  )
+})
+
+test("workers can outlast the time a silent model gets", async (t) => {
+  const { result } = await run(
+    t,
+    crew([build, "Done"], async ({ step }) => {
+      await later(90)
+      return step < 4
+        ? [["list_files", { path: "." }]]
+        : step < 5
+          ? write
+          : hand
+    }),
+    { launch: { parts: stubParts(2), idleTimeout: 250 } }
+  )
+  assert.deepEqual(result, { text: "Done" })
+})
+
+test("real parts of a storyboard are built and joined into the video", async (t) => {
+  const at = await folder(t)
+  await fs.mkdir(join(at.cwd, "edit"))
+  await fs.writeFile(
+    join(at.cwd, "edit/storyboard.json"),
+    JSON.stringify({
+      title: "Foxes",
+      voice: "none",
+      scenes: [1, 2, 3, 4, 5, 6, 7, 8].map((n) => ({
+        id: "s" + n,
+        say: "Scene " + n,
+        show: "Words",
+        seconds: 7,
+      })),
+    })
+  )
+  await fs.writeFile(join(at.cwd, "edit/shared.md"), "Red and white. Inter.")
+  await storyboards.make(at.cwd)
+  let failing = true
+  const worker = ({ n, messages, names }) => {
+    assert.ok(names.includes("add_shot"))
+    // The second part gives up the first time it is built.
+    if (n === 2 && failing) return "I give up"
+    const results = messages.filter((m) => m.role === "tool")
+    if (!results.length) return [["read_file", { path: "brief.md" }]]
+    if (results.length > 1) return hand
+    return [
+      ...results[0].content.matchAll(
+        /id="(p\d-s\d)" data-start="([\d.]+)" data-duration="([\d.]+)"/g
+      ),
+    ].map(([, id, start, duration]) => [
+      "add_shot",
+      {
+        name: "TitleSlam",
+        text: ["SCENE", id.toUpperCase()],
+        at: Number(start),
+        duration: Number(duration),
+        id,
+      },
+    ])
+  }
+  const first = await run(t, crew([build, "Done"], worker), { at })
+  assert.deepEqual(first.result, { text: "Done" })
+  const [report] = toolResults(first.mock)
+  assert.match(report, /Scenes 1–4 .*: done/, report)
+  assert.match(report, /Scenes 5–8 .*: failed/)
+  assert.match(report, /Not everything is joined/)
+  // The finished part is in the video already.
+  const cut = () => fs.readFile(join(at.cwd, "index.html"), "utf8")
+  assert.match(await cut(), /p1-s1/)
+  assert.doesNotMatch(await cut(), /p2-s5/)
+
+  // Asking again builds only what is missing.
+  failing = false
+  const again = await run(t, crew([build, "Done"], worker), { at })
+  assert.match(toolResults(again.mock)[0], /parts are joined in index\.html/)
+  assert.deepEqual(
+    lastWorkers(again.updates).map(({ label, status }) => [label, status]),
+    [["Scenes 5–8", "completed"]]
+  )
+  for (const n of [1, 2, 3, 4, 5, 6, 7, 8])
+    assert.match(await cut(), new RegExp(`p${n < 5 ? 1 : 2}-s${n}`))
+})
+
 test("stop ends a request that is still waiting", async (t) => {
   const { result } = await run(t, [() => undefined], {
     started: (job, mock) => {
@@ -1223,7 +1693,10 @@ test(
     const seen = []
     await kokoro.install({ ...options, progress: (n) => seen.push(n) })
     assert.equal(seen.at(-1), good.length)
-    assert.deepEqual(await fs.readFile(join(kokoro.folder(), "voice.bin")), good)
+    assert.deepEqual(
+      await fs.readFile(join(kokoro.folder(), "voice.bin")),
+      good
+    )
     // What is already here is not downloaded again.
     await kokoro.install(options)
     assert.equal(requests, 3)

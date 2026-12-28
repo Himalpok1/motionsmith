@@ -11,6 +11,7 @@ const { timeline } = require("./timeline.cjs")
 const { identify, renders, publish, quality } = require("./export-cache.cjs")
 const { complete } = require("./inputs.cjs")
 const { note } = require("./timings.cjs")
+const { previews: smallMovies } = require("./preview.cjs")
 const index = (r) => join(r.dir, "index.html")
 
 async function expectsAudio(record) {
@@ -49,7 +50,7 @@ const slow = (change) =>
 const workers = (cores = availableParallelism(), memory = totalmem()) =>
   cores >= 8 && memory >= 16 * 2 ** 30 ? "4" : "auto"
 // Makes the video in `tmp` and checks it. Nothing else can see it until then.
-function render(record, tmp, notify, key, now) {
+function render(record, tmp, notify, key, now, grade = quality) {
   const cli = join(
     dirname(require.resolve("hyperframes/package.json")),
     "bin/hyperframes.mjs"
@@ -72,7 +73,7 @@ function render(record, tmp, notify, key, now) {
       "--workers",
       workers(),
       "--quality",
-      quality,
+      grade,
     ],
     { env, detached: true, stdio: ["ignore", "pipe", "pipe"] }
   )
@@ -258,6 +259,15 @@ function edits(handle, getLibrary, jobs, testing) {
       name: basename(last.path),
     }
   })
+  const previews = smallMovies({
+    folder: join(app.getPath("userData"), "exports", "previews"),
+    getLibrary,
+    jobs,
+    now,
+    render,
+    finished: (key) => store.find(key).catch(() => null),
+  })
+  app.on("will-quit", previews.stopAll)
   let rendering = Promise.resolve()
   const destinations = new Set()
   handle("export", async (id) => {
@@ -297,6 +307,8 @@ function edits(handle, getLibrary, jobs, testing) {
     if (destination && destinations.has(destination))
       throw Error("That destination is already queued.")
     const job = { state: { exporting: true, percent: 0, waiting: true } }
+    // Two renderers at once would only slow each other down.
+    previews.stopAll()
     if (destination) destinations.add(destination)
     function notify(patch) {
       // The renderer can still report something after it was told to stop.
@@ -378,6 +390,6 @@ function edits(handle, getLibrary, jobs, testing) {
     })
     return true
   }
-  return { exportTo, lastExport, rendered }
+  return { exportTo, lastExport, rendered, previews }
 }
 module.exports = { edits, workers, slow }

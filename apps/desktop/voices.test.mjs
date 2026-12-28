@@ -451,11 +451,14 @@ test("each cloud service is asked in its own way", async (t) => {
       "elevenlabs/sarah1",
       "gemini/Kore",
       "cartesia/ada",
-      "deepgram/aura-2-thalia-en",
+      "deepgram/flux-sienna-en",
     ]
   )
   assert.equal(all[0].name, "Sarah")
-  assert.equal(all.filter((v) => v.cloud === "deepgram").length, 1)
+  // Flux voices can be livelier. The older ones have one tone.
+  const plain = all.find((v) => v.id === "deepgram/aura-2-thalia-en")
+  assert.equal(plain.delivery, undefined)
+  assert.ok(!all.some((v) => v.id.includes("aura-old")))
   const speak = async (id, options) => {
     const said = await services.speak(
       all.find((v) => v.cloud === id),
@@ -496,7 +499,50 @@ test("each cloud service is asked in its own way", async (t) => {
   assert.equal(cartesia.said.sound.toString("latin1", 0, 4), "RIFF")
   const deepgram = await speak("deepgram", how)
   assert.equal(deepgram.sent.headers.authorization, "Token sk-deepgram")
-  assert.match(deepgram.sent.url, /model=aura-2-thalia-en.*speed=1\.3/)
+  assert.match(
+    deepgram.sent.url,
+    /v2\/speak\?model=flux-sienna-en.*speed=1\.3&expressivity=-1/
+  )
+  await services.speak(plain, { text: "[sighs] Hi.", ...how })
+  assert.match(requests.at(-1).url, /v1\/speak\?model=aura-2.*speed=1\.3$/)
+  assert.deepEqual(requests.at(-1).body, { text: "Hi." })
+
+  // Directions reach each service in its own form.
+  const acted = {
+    text: "[laughs] Hello [whispers] there.",
+    delivery: "scared",
+    direction: "Voice shaking",
+    character: "A radio host",
+    before: "Before.",
+    after: "After.",
+  }
+  await services.save("elevenlabs", { model: "eleven_v4" })
+  const v4 = (await speak("elevenlabs", acted)).sent.body
+  assert.equal(
+    v4.inputs[0].text,
+    "[Voice shaking] [laughs] Hello [whispers] there."
+  )
+  assert.equal(v4.settings.stability, 0.25)
+  const [old] = (await services.voices()).map((v) => ({
+    ...v,
+    model: "eleven_v3",
+  }))
+  await services.speak(old, acted)
+  assert.equal(requests.at(-1).body.settings.stability, 0)
+  await services.speak({ ...old, model: "eleven_multilingual_v2" }, acted)
+  const v2 = requests.at(-1).body
+  assert.equal(v2.text, "Hello there.")
+  assert.equal(v2.previous_text, "Before.")
+  assert.equal(v2.voice_settings.style, 0.4)
+  const said = (await speak("gemini", acted)).sent.body.input[0].content[0]
+  assert.equal(said.text, "<laugh> Hello there.")
+  assert.equal(
+    said.annotations[0].style,
+    "A radio host; Voice shaking; whispers"
+  )
+  const sonic = (await speak("cartesia", acted)).sent.body
+  assert.equal(sonic.transcript, "[laughter] Hello there.")
+  assert.equal(sonic.generation_config.emotion, "scared")
   // No key is ever part of an address.
   assert.ok(requests.every((r) => !r.url.includes("sk-")))
   refuse = 402
@@ -551,6 +597,91 @@ test("each cloud service is asked in its own way", async (t) => {
   await storyboards.make(folder, { store })
   assert.equal(count(), before + 3)
   await assert.rejects(storyboards.make(folder), /only the app can use it/)
+})
+
+test("a line keeps its directions apart from its words", async (t) => {
+  assert.equal(cloud.spokenText("Well [sighs], ok."), "Well, ok.")
+  assert.equal(cloud.spokenText("A  plain , line"), "A  plain , line")
+  const board = storyboards.clean({
+    direction: "A tired [radio] host",
+    scenes: [
+      { id: "a", say: "[whispers] They stopped.", direction: "Barely a sound" },
+    ],
+  })
+  assert.equal(board.direction, "A tired radio host")
+  assert.equal(board.scenes[0].direction, "Barely a sound")
+  assert.deepEqual(storyboards.clean(board), board)
+  // A voice that can't act keeps its recording. One that can records again.
+  const name = (speaker, text, how) =>
+    voice.recordingName({ id: "x", ...speaker }, 1, text, how)
+  const how = { direction: "Barely a sound", character: "A host" }
+  assert.equal(name({}, "[whispers] Hi.", how), name({}, "Hi."))
+  const actor = { delivery: true, directs: true }
+  assert.notEqual(name(actor, "Hi.", how), name(actor, "Hi."))
+  assert.notEqual(name(actor, "[whispers] Hi."), name(actor, "Hi."))
+  // Shown without a voice, only the words are there.
+  const folder = await boardFolder(t, { ...board, voice: "none" })
+  const made = await storyboards.make(folder)
+  assert.equal(made.scenes[0].say, "They stopped.")
+  assert.deepEqual(
+    made.scenes[0].words.map((w) => w[0]),
+    ["They", "stopped."]
+  )
+})
+
+test("a service's name decides between voices with one name", async (t) => {
+  use(t, await temp(t))
+  const list = ["Untitled voice", "Bella"].map((name, i) => ({
+    id: "elevenlabs/" + i,
+    name,
+    language: "en",
+    source: "ElevenLabs",
+    cloud: "elevenlabs",
+  }))
+  const store = {
+    list: async () => [],
+    services: { voices: async () => list },
+  }
+  const all = [{ id: "kitten/bella", name: "Bella", language: "en" }, ...list]
+  const choose = async (name) => (await voice.chooseVoice(name, store, all)).id
+  assert.equal(await choose("Bella"), "kitten/bella")
+  assert.equal(await choose("Bella (ElevenLabs)"), "elevenlabs/1")
+  assert.equal(await choose("elevenlabs/bella"), "elevenlabs/1")
+  assert.equal(await choose("ElevenLabs"), "elevenlabs/1")
+  await assert.rejects(choose("ElevenLabs Nobody"), /isn’t available|no voice/)
+  // Agents outside the app don't swap it for another voice in silence.
+  await voice.setDefaultVoice("elevenlabs/1")
+  await assert.rejects(voice.chooseVoice(""), /only the app can record it/)
+})
+
+test("a soft part of a line stays soft", async (t) => {
+  const dir = await temp(t)
+  const rate = 48000
+  const audio = new Float32Array(rate * 8).map(
+    (_, i) => (i < rate * 4 ? 0.3 : 0.03) * Math.sin(i / 9)
+  )
+  const sound = kokoro.wav({ audio: [audio], length: audio.length, rate })
+  const levels = async (delivery) => {
+    const file = join(dir, (delivery ?? "usual") + ".wav")
+    await voice.record("Loud then soft", {
+      voice: { cloud: "x", delivery: true },
+      delivery,
+      file,
+      store: { services: { speak: async () => ({ sound, speed: 1 }) } },
+    })
+    const data = (await fs.readFile(file)).subarray(100)
+    const peak = (from) => {
+      let most = 0
+      for (let i = from * rate * 2; i < (from + 1) * rate * 2; i += 2)
+        most = Math.max(most, Math.abs(data.readInt16LE(i)))
+      return 20 * Math.log10(most / 32768)
+    }
+    return [peak(1), peak(6)]
+  }
+  const [loud, soft] = await levels()
+  assert.ok(Math.abs(loud - soft - 20) < 1, `${loud} and ${soft}`)
+  const [hushed] = await levels("mysterious")
+  assert.ok(Math.abs(loud - hushed - 2) < 0.3, `${loud} and ${hushed}`)
 })
 
 for (const [id, text] of [

@@ -4,7 +4,15 @@
 const { promises: fs } = require("node:fs")
 const { basename, join, resolve, sep } = require("node:path")
 const { kit } = require("./studio.cjs")
-const { open, save, cut, escape, round } = require("./effects.cjs")
+const {
+  open,
+  save,
+  cut,
+  escape,
+  round,
+  partOf,
+  outside,
+} = require("./effects.cjs")
 
 const folder = join(kit, "shots")
 const catalogue = require("./kit/shots/shots.json")
@@ -120,6 +128,8 @@ async function add(
     throw Error("Give from as a plain number, such as 40.")
   const cutFile = await open(dir)
   const { stage, all, clips } = cutFile
+  const part = partOf(stage)
+  id = part.name(id)
   const old =
     (id && all.filter((el) => [id, id + "-sound"].includes(el.attrs.id))) || []
   const replaced = old.find((el) => el.attrs.id === id)
@@ -142,7 +152,7 @@ async function add(
     at ??
       (replaced && Number(replaced.attrs["data-start"])) ??
       Math.max(
-        0,
+        part.from,
         ...others
           .filter((c) => c.tag !== "audio")
           .map((c) => c.start + c.length)
@@ -205,8 +215,9 @@ async function add(
   const used = new Set(all.map((el) => el.attrs.id))
   let key = id
   for (let n = 1; !key; n++) {
-    const next =
+    const next = part.name(
       shot.name.replace(/\B[A-Z]/g, (c) => "-" + c).toLowerCase() + "-" + n
+    )
     if (!used.has(next)) key = next
   }
   if (!/^[a-z][\w-]{0,60}$/i.test(key))
@@ -273,7 +284,8 @@ async function add(
   ]
   const total = Number(stage.attrs["data-duration"]) || 0
   const end = round(start + length)
-  const grows = end > total && !shot.transition
+  // A part keeps the length of the whole video.
+  const grows = end > total && !shot.transition && !part.n
   if (grows) {
     const attribute = stage.at.startTag.attrs["data-duration"]
     if (attribute)
@@ -311,6 +323,7 @@ async function add(
       `It overlaps ${over.map((c) => `${c.attrs.id} (${c.start}s to ${round(c.start + c.length)}s)`).join(" and ")}, and only one of them can be seen. Give it another start.`
     )
   if (grows) notes.push(`The video is now ${end}s long.`)
+  notes.push(...outside(part, start, end))
   return {
     id: key,
     text:
@@ -334,7 +347,8 @@ function lineOf(html, { startOffset, endOffset }) {
 }
 
 async function remove(dir, id) {
-  const { file, html, all } = await open(dir)
+  const { file, html, all, stage } = await open(dir)
+  id = partOf(stage).name(id)
   const old = all.filter((el) => [id, id + "-sound"].includes(el.attrs.id))
   if (!old.some((el) => el.attrs.id === id && el.attrs["data-shot"]))
     throw Error(`There is no shot with the id ${id}.`)

@@ -7,6 +7,7 @@ import {
   useLayoutEffect,
   useRef,
   useState,
+  type ReactNode,
 } from "react"
 import { Icon } from "./Icon"
 import { SearchField } from "./SearchField"
@@ -42,6 +43,7 @@ import { StyleDetail } from "./StyleDetail"
 import { StyleOverview } from "./StyleOverview"
 import { SharedStyles } from "./SharedStyles"
 import { ShareStyle } from "./ShareStyle"
+import { StyleChat } from "./StyleChat"
 import {
   byName,
   exampleMessage,
@@ -78,6 +80,8 @@ export type Seed = {
 export const ManageStyles = createContext<(seed?: Seed) => void>(() => {})
 type Props = {
   agent: PreviewAgent
+  // The button that changes the agent and its model.
+  picker?: ReactNode
   projects?: string[]
   page?: boolean
   project?: string
@@ -89,6 +93,7 @@ type Props = {
 
 export function StyleBook({
   agent,
+  picker,
   page,
   projects = [],
   seed,
@@ -237,6 +242,7 @@ export function StyleBook({
     return (
       <StyleEditor
         agent={agent}
+        picker={picker}
         seed={seed}
         project={project}
         selected={
@@ -659,6 +665,7 @@ export function StyleBook({
       {editing && (
         <StyleEditor
           agent={agent}
+          picker={picker}
           seed={{}}
           selected={editing}
           close={() => edit(null)}
@@ -689,7 +696,40 @@ export function StyleBook({
   )
 }
 
-function StyleEditor({
+type EditorProps = Props & {
+  selected: Partial<Style>
+  onSave: (style: Style, use: boolean) => void
+}
+// A style that starts from nothing starts with a conversation. One that has
+// something to edit opens in the form.
+function StyleEditor(props: EditorProps) {
+  const { selected, seed } = props
+  const [byHand, fillIn] = useState(
+    !!(
+      selected.id ||
+      selected.name ||
+      selected.detail ||
+      seed.asset ||
+      seed.sample ||
+      seed.suggestion
+    )
+  )
+  if (byHand) return <StyleForm {...props} />
+  return (
+    <StyleChat
+      agent={props.agent}
+      picker={props.picker}
+      project={props.project}
+      links={selected.links}
+      canUse={!!props.onUseStyle}
+      close={props.close}
+      byHand={() => fillIn(true)}
+      onSave={props.onSave}
+    />
+  )
+}
+
+function StyleForm({
   agent,
   seed,
   project,
@@ -697,10 +737,7 @@ function StyleEditor({
   onUseStyle,
   close,
   onSave,
-}: Props & {
-  selected: Partial<Style>
-  onSave: (style: Style, use: boolean) => void
-}) {
+}: EditorProps) {
   const originalTitle = selected.displayName || selected.name || ""
   const [title, setTitle] = useState(originalTitle)
   // Keep existing mentions stable when saving unrelated changes.

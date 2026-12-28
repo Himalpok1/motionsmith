@@ -78,12 +78,18 @@ export type Voice = {
   cloud?: string
   // It can be told how to say a line.
   delivery?: boolean
+  // It follows directions in plain words, not only the ones on the list.
+  directs?: boolean
   // It says the same line a little differently each time.
   varies?: boolean
   // The voice that new videos start with.
   usual?: boolean
 }
-export type VoiceHow = { delivery?: string; take?: number }
+export type VoiceHow = {
+  delivery?: string
+  direction?: string
+  take?: number
+}
 export type VoiceModel = {
   id: string
   name: string
@@ -107,6 +113,7 @@ export type VoiceService = {
   models: { id: string; name: string }[]
   model?: string
   delivery: boolean
+  directs: boolean
   connected: boolean
   voices: number
 }
@@ -123,6 +130,8 @@ export type Scene = {
   // Set when someone else says this scene, or says it another way.
   voice?: string
   delivery?: string
+  // How to say it, in plain words.
+  direction?: string
   take?: number
 }
 export type Storyboard = {
@@ -132,6 +141,8 @@ export type Storyboard = {
   voice: string
   speed: number
   delivery?: string
+  // Who is speaking and in what mood, for the whole video.
+  direction?: string
   // Seconds of quiet between two spoken scenes.
   pause?: number
   // From 0 to 1. Unset is full volume.
@@ -277,6 +288,37 @@ export type Member = {
 declare global {
   interface Window {
     chop: {
+      styleChat(
+        action: "open" | "reset" | "stop"
+      ): Promise<import("./StyleChat").Chat>
+      styleChat(action: "retry" | "draw", agent: PreviewAgent): Promise<void>
+      styleChat(
+        action: "edit",
+        change: import("./StyleChat").DraftChange
+      ): Promise<void>
+      styleChat(action: "removeReference", id: string): Promise<void>
+      styleChat(
+        action: "update",
+        agent: PreviewAgent,
+        id: string
+      ): Promise<import("./StyleChat").Chat>
+      styleChat(action: "separate"): Promise<import("./StyleChat").Chat>
+      sendStyleChat(
+        input: {
+          text: string
+          links: string[]
+          files: { id: string; name: string; mime?: string }[]
+          agent: PreviewAgent
+        },
+        files: Record<string, File | string>
+      ): Promise<import("./StyleChat").Chat>
+      saveStyleChat(input: {
+        project?: string
+        picture?: string
+      }): Promise<Style>
+      onStyleChat(
+        callback: (chat: import("./StyleChat").Chat) => void
+      ): () => void
       restart(): void
       glass?(
         rect: {

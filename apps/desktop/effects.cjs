@@ -82,6 +82,27 @@ async function open(dir) {
     }))
   return { file, html, all, stage, clips }
 }
+// Several agents can each build a part of one video. The ids in a part start
+// with its number, so they stay unique when the parts are joined.
+function partOf(stage) {
+  const {
+    "data-part": n,
+    "data-part-from": from,
+    "data-part-to": to,
+  } = stage.attrs
+  if (!/^\d+$/.test(n ?? "")) return { from: 0, name: (id) => id }
+  return {
+    n: Number(n),
+    from: Number(from) || 0,
+    to: Number(to) || 0,
+    name: (id) => (!id || id.startsWith(`p${n}-`) ? id : `p${n}-${id}`),
+  }
+}
+// What to say about something outside the part's own time.
+const outside = ({ n, from, to }, start, end) =>
+  n && (start < from - 1.5 || end > to + 0.01 || end <= from)
+    ? [`Your part is only from ${from}s to ${to}s. Move it there.`]
+    : []
 async function save(file, before, html) {
   if ((await fs.readFile(file, "utf8")) !== before)
     throw Error("The cut changed while this was being made. Try again.")
@@ -219,6 +240,8 @@ async function add(
   const effect = find(name)
   const cutFile = await open(dir)
   const { stage, all } = cutFile
+  const part = partOf(stage)
+  id = part.name(id)
   const total = Number(stage.attrs["data-duration"]) || 0
   if (!Number.isFinite(at) || at < 0 || at >= total)
     throw Error(`Choose a start between 0 and ${total} seconds.`)
@@ -245,8 +268,9 @@ async function add(
   const used = new Set(all.map((el) => el.attrs.id))
   let key = id
   for (let n = 1; !key; n++) {
-    const next =
+    const next = part.name(
       effect.name.replace(/\B[A-Z]/g, (c) => "-" + c).toLowerCase() + "-" + n
+    )
     if (!used.has(next)) key = next
   }
   if (!/^[a-z][\w-]{0,60}$/i.test(key))
@@ -343,6 +367,7 @@ async function add(
       `It overlaps ${over.map((c) => `${c.attrs.id} (${c.start}s to ${round(c.start + c.length)}s)`).join(" and ")}. Unless that is on purpose, shorten one so they follow each other.`
     )
   if (length < wanted) notes.push("It was shortened to end with the video.")
+  notes.push(...outside(part, at, round(at + length)))
   return {
     id: key,
     text:
@@ -354,7 +379,8 @@ async function add(
 }
 
 async function remove(dir, id) {
-  const { file, html, all } = await open(dir)
+  const { file, html, all, stage } = await open(dir)
+  id = partOf(stage).name(id)
   const old = all.filter((el) => [id, id + "-sound"].includes(el.attrs.id))
   if (!old.some((el) => el.attrs.id === id && el.attrs["data-effect"]))
     throw Error(`There is no effect with the id ${id}.`)
@@ -412,6 +438,8 @@ async function command(args) {
 module.exports = {
   open,
   save,
+  partOf,
+  outside,
   cut,
   escape,
   round,

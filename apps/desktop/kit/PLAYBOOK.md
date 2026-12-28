@@ -56,23 +56,29 @@ Write a storyboard instead of `edit/plan.md` when the user asks for one, wants a
 {
   "title": "Why your coffee goes cold",
   "look": "NAME OF THE MAIN LOOK",
-  "voice": "Samantha",
+  "direction": "A curious friend with a secret, close to the microphone",
   "size": "16:9",
   "scenes": [
     {
       "id": "hook",
-      "say": "Your coffee is cooling faster than you think.",
+      "say": "Your coffee... is cooling faster than you think.",
+      "delivery": "mysterious",
+      "direction": "Quiet and conspiratorial, slowing down at the end",
       "show": "A cup from above fills the frame. Steam curls off it and turns into the number falling from 80 to 70."
     },
     {
       "id": "inside",
-      "say": "Heat leaves through the top, not the sides.",
+      "say": "Heat leaves through the top. Not the sides!",
+      "delivery": "playful",
+      "direction": "Delighted to share it, leaning on 'top'",
       "show": "The cup becomes a cutaway drawing. Arrows rise from the surface.",
       "look": "NAME OF ANOTHER LOOK"
     },
     {
       "id": "numbers",
-      "say": "Without a lid it loses ten degrees in five minutes. With one, only four.",
+      "say": "Without a lid, it loses ten degrees in five minutes. [pause] With one? Only four.",
+      "delivery": "confident",
+      "direction": "Matter-of-fact, then pleasantly surprised",
       "show": "Two bars grow side by side, 10 and 4.",
       "use": ["NAME OF A SHOT"]
     },
@@ -87,16 +93,26 @@ Write a storyboard instead of `edit/plan.md` when the user asks for one, wants a
 ```
 
 - `say` is read aloud exactly as written. Write for the ear: short sentences, one idea each, 5 to 20 words a scene. Speech runs at about 2.5 words a second, so 30 seconds is about 70 words. The first line earns attention and the last one lands the point.
-- Write names and numbers the usual way. If a voice would get a name wrong, add `"pronunciation": [{ "word": "Kyiv", "say": "Keev" }]` beside `title`: the voice says it that way and the words on screen keep their spelling. Leave out stage directions, emoji, headings and symbols such as →.
+- Write names and numbers the usual way. If a voice would get a name wrong, add `"pronunciation": [{ "word": "Kyiv", "say": "Keev" }]` beside `title`: the voice says it that way and the words on screen keep their spelling. Leave out emoji, headings and symbols such as →. Directions in [brackets] are the one exception, as **Direct the voice** below describes.
 - `show` says what is on screen, what moves and the few words that appear. Don't put the whole sentence on screen: show what the voice can't.
 - `look` at the top is the main look: the exact name of a folder in `KIT/looks/` or of the user's style. Run `looks show NAME` before you write `show`, so the scenes suit it.
 - `look` in a scene is for a scene in another look. Leave it out where the main look goes on. Scenes next to each other in the same part share one.
 - Before you write the scenes, think through the form for **Parts** above. Its answers become `look`, `use` and the end of `show`, which says what carries over into the next part.
 - `use` in a scene names the ready-made shots, effects or formats it is made with, by their exact names in `KIT/STYLES.md`, four at most. Leave it out for a scene you draw yourself. The user sees both as pictures and can change them.
 - `seconds` is how long a scene lasts when no voice reads it. Give it for every scene without `say`, and for **every** scene when `voice` is `"none"`. A recorded voice decides the length of the scenes it reads.
-- Leave `voice` out unless the user named one. `voice list` shows who can read. The Mac's own voices are for personal videos only, so if the user will publish the video, use a downloaded one (Kokoro's Heart or George, or any other that `voice list` shows from a downloaded model) or tell them. Never pick a voice from a cloud service yourself: it costs the user money. And use `"none"` for a video without a voice. Then `say` holds the words on screen, and the video is as long as the `seconds` add up to. That includes the user's own footage with their own voice: set `"none"`, and make each scene's `seconds` the length of the footage you keep for it. Add them up before you tell the user how long the video is.
-- Only when the user asks for it: `voice` in a scene gives it another speaker, such as for a dialogue. Beside `title`, `pause` is the seconds of quiet between two spoken scenes (0.65 if you leave it out) and `volume` (0 to 1) turns the voice down. `delivery`, for the video or a scene, is calm, warm, cheerful, excited, confident, serious, mysterious or sad, and only some cloud voices follow it. The user can change all of these.
+- Leave `voice` out unless the user named one. If they named a service, or a voice of one, write the service too, such as `"ElevenLabs"` or `"Bella (ElevenLabs)"`: voices of different services share names. `voice list` shows who can read. The Mac's own voices are for personal videos only, so if the user will publish the video, use a downloaded one (Kokoro's Heart or George, or any other that `voice list` shows from a downloaded model) or tell them. Never pick a voice from a cloud service yourself: it costs the user money. And use `"none"` for a video without a voice. Then `say` holds the words on screen, and the video is as long as the `seconds` add up to. That includes the user's own footage with their own voice: set `"none"`, and make each scene's `seconds` the length of the footage you keep for it. Add them up before you tell the user how long the video is.
+- Only when the user asks for it: `voice` in a scene gives it another speaker, such as for a dialogue. Beside `title`, `pause` is the seconds of quiet between two spoken scenes (0.65 if you leave it out) and `volume` (0 to 1) turns the voice down. The user can change all of these.
 - Use the user's facts only, as above.
+
+**Direct the voice.** A voice without directions reads everything in the same flat tone. Do this for every video that is read aloud, also when you don't know which voice will read it. You are directing an actor, so first decide what the viewer should feel in each scene, and where the video turns.
+
+- `direction` beside `title` says who is speaking and in what mood: "A tired night-shift radio host, dry and close to the microphone". One sentence that fits the topic and the audience. Not "a professional narrator".
+- Every scene with `say` gets its own `direction`: how this line is said, in 3 to 12 words. Name the feeling and what the voice does with it: "Whispering, trying not to be heard", "Bursting with pride, almost laughing", "Flat and stunned, long gaps". Describe only what can be heard, never a face, a movement or the picture.
+- Every scene with `say` also gets the `delivery` closest to it: calm, warm, cheerful, playful, excited, confident, serious, mysterious, sad, scared, angry or urgent. Some voices only know these.
+- Let it change. Neighbouring scenes rarely feel the same, and a story needs a low point, a build and a release. If most scenes have one delivery, plan it again. Keep an explainer natural: interest, surprise and relief, not theatre.
+- Where the feeling turns inside a line, put a short direction in brackets right before the words: `"They stopped. [whispers] They're all looking up here."` Useful ones are [whispers], [sighs], [laughs], [gasps], [pause], [excited], [sad] and [angry]. One or two in a line at most, and none in most lines. They are never read aloud or shown on screen. Never use brackets for sound effects or music.
+- Write lines that can be acted. Use contractions and the words people say. Mix very short sentences with longer ones. Punctuation is part of the performance: "..." hesitates, "?" lifts, "!" pushes, and a full stop lands. Don't write words in capitals, because the words on screen use the same text.
+- When a scene has another speaker, its `direction` also says who that is: "A frightened boy, voice shaking".
 
 **Then stop.** Reply in two or three sentences: what the video says, how long it is, which looks it uses and where, and that they can edit it and press Make video. Don't build anything yet.
 
@@ -119,6 +135,35 @@ To change the words later, edit `say` in the storyboard, record again, and move 
 If the user asked only for a plan, show the plan and wait. Otherwise build it.
 
 ## 2. Build
+
+### Build in parts
+
+A longer video with an approved storyboard is built by several agents at once, each with a few scenes. Short videos, cuts of the user's own footage and small changes stay with one agent.
+
+**If you lead the build:**
+
+1. Write `edit/shared.md`, and finish every file it names in `edit/shared/`. Each part gets a copy when you split, so later changes don't reach it.
+
+   ```
+   Colours, with hex values, and what each one is for:
+   Fonts, sizes of headlines and small words, margins:
+   Characters and objects that return, each with its file, size and place:
+   Handovers: the last frame of each scene and the first frame of the next:
+   Sounds that return, and their volume:
+   ```
+
+2. With a build_parts tool, call it: it does the rest up to step 4. Otherwise run `parts split` in the video's folder. It divides the scenes and prints a label, a folder and an assignment for each part. If it says to build the video yourself, do that.
+3. Start one agent for each part with an assignment, all in one message, named with its label and given its assignment as printed. Wait for all of them.
+4. Run `parts join`. It writes `index.html` from the parts and names any that are missing or broken. Have such a part built again, or finish it yourself in its folder. Never copy scenes over by hand. Once you have changed the joined `index.html`, don't join again: `--replace` throws those changes away.
+5. Review the whole video as section 5 describes. Look just before and just after every handover.
+
+**If you build one part:**
+
+- Work only in your folder, `edit/parts/N/`. It is a complete video folder, so `shots`, `effects`, `looks` and `review` work there as usual. `brief.md` holds your scenes and what all parts share.
+- Times are those of the whole video. Your first scene may start at 24.6, which is 24600 in `tl.add`. Keep `data-duration` of `#root`, the audio lines and the end of the script as they are.
+- Start every id with `pN-`, also in SVG, such as `p2-steam`. Put new files in `edit/part-N/`.
+- Use the shared colours, fonts and files unchanged. Your first and last frame follow the handovers, because another agent draws the other side.
+- When the review is clean, run `parts done`. Fix what it lists and run it again until it says that your part is finished.
 
 ### Ready-made shots
 

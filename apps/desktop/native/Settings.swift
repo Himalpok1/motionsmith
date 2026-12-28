@@ -418,6 +418,9 @@ private struct PhoneSettings: View {
       Text(
         "A connected iPhone can send prompts, answer permission requests and get videos while Cast Rapid is open and this Mac is awake. It uses the agent and permissions chosen here."
       )
+      Text(
+        "Both devices need to be on the same Wi-Fi network, or have Tailscale set up and connected."
+      )
     }
     if phone.enabled {
       if !phone.link.isEmpty {

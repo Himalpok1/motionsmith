@@ -326,6 +326,26 @@ try {
   expect(part.status).toBe(206)
   expect(part.body.toString()).toBe("ftyp")
   // A phone gets the version it asked for or none, never an older one.
+  // The small movie for playing on the phone, made without anyone exporting.
+  let small
+  await expect
+    .poll(
+      async () =>
+        (small = await good("POST", "/call/preview", { id: made, wait: true }))
+          .state,
+      { timeout: 60000 }
+    )
+    .toBe("ready")
+  expect(small.revision).toBe(
+    (await good("POST", "/call/timeline", { id: made })).revision
+  )
+  const film = await send("GET", `/videos/${made}/preview?key=${small.key}`)
+  expect(film.status).toBe(200)
+  expect(film.headers.etag).toBe(`"${small.key}"`)
+  expect(film.body.length).toBeGreaterThan(5000)
+  expect(
+    (await send("GET", `/videos/${made}/preview?key=${"0".repeat(64)}`)).status
+  ).toBe(409)
   const { movie } = await good("GET", "/videos/" + made)
   expect((await good("GET", "/changes")).exports[made].state).toBe("ready")
   expect(

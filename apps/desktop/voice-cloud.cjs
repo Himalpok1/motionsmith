@@ -8,6 +8,8 @@ const { randomUUID } = require("node:crypto")
 
 const day = 86400000
 const maxVoices = 300
+// Raised when more of a service's voices are listed, so they are looked up again.
+const listed = 2
 const mostAudio = 200 * 1024 * 1024
 const language = (code) => String(code || "").replace("_", "-")
 const clean = (value, max = 80) =>
@@ -16,33 +18,137 @@ const clean = (value, max = 80) =>
     .trim()
     .slice(0, max)
 
-// How a line is said, in the words that each service understands.
+// How a line is said, in the words that each service understands. A lower
+// stability leaves more room to act, energy goes from -2 (calm) to 2, and level
+// is how much quieter or louder than usual the line is, in decibels.
 const deliveries = {
-  calm: { style: "calm and unhurried", emotion: "calm", stability: 0.75 },
-  warm: { style: "warm and friendly", emotion: "affectionate", stability: 0.5 },
-  cheerful: { style: "cheerful and upbeat", emotion: "happy", stability: 0.4 },
+  calm: {
+    style: "calm and unhurried",
+    emotion: "calm",
+    stability: 0.5,
+    energy: -1,
+    level: -1,
+  },
+  warm: {
+    style: "warm and friendly",
+    emotion: "affectionate",
+    stability: 0.45,
+    energy: 0,
+    level: 0,
+  },
+  cheerful: {
+    style: "cheerful and upbeat",
+    emotion: "happy",
+    stability: 0.35,
+    energy: 1,
+    level: 0,
+  },
+  playful: {
+    style: "playful and teasing",
+    emotion: "enthusiastic",
+    stability: 0.35,
+    energy: 1,
+    level: 0,
+  },
   excited: {
     style: "excited and energetic",
     emotion: "excited",
-    stability: 0.3,
+    stability: 0.25,
+    energy: 2,
+    level: 1,
   },
   confident: {
     style: "confident and clear",
     emotion: "confident",
-    stability: 0.6,
+    stability: 0.45,
+    energy: 0,
+    level: 0,
   },
   serious: {
     style: "serious and measured",
     emotion: "determined",
-    stability: 0.7,
+    stability: 0.5,
+    energy: -1,
+    level: 0,
   },
   mysterious: {
     style: "hushed and mysterious",
     emotion: "mysterious",
-    stability: 0.4,
+    stability: 0.35,
+    energy: -1,
+    level: -2,
   },
-  sad: { style: "sad and gentle", emotion: "sad", stability: 0.45 },
+  sad: {
+    style: "sad and gentle",
+    emotion: "sad",
+    stability: 0.35,
+    energy: -1,
+    level: -2,
+  },
+  scared: {
+    style: "scared and breathless",
+    emotion: "scared",
+    stability: 0.25,
+    energy: 1,
+    level: -1,
+  },
+  angry: {
+    style: "angry and forceful",
+    emotion: "angry",
+    stability: 0.25,
+    energy: 2,
+    level: 1,
+  },
+  urgent: {
+    style: "urgent and tense",
+    emotion: "alarmed",
+    stability: 0.3,
+    energy: 1,
+    level: 0,
+  },
 }
+
+// Directions inside a line, such as [whispers], are for the voice only.
+const cue = /\[([^[\]]{1,80})\]/g
+const tidy = (text) =>
+  text
+    .replace(/\s+/g, " ")
+    .replace(/ ([,.!?;:…])/g, "$1")
+    .trim()
+// The words of a line. Text without directions stays exactly as it is.
+const spokenText = (text) =>
+  text.search(cue) < 0 ? text : tidy(text.replace(cue, " "))
+// Put each direction in a service's own form. What it has no form for is
+// taken out, and returned to be used another way.
+function translate(text, form) {
+  const rest = []
+  const said = text.replace(cue, (_, words) => {
+    const own = form(words.trim().toLowerCase())
+    if (own) return ` ${own} `
+    rest.push(words.trim())
+    return " "
+  })
+  return { text: rest.length || said !== text ? tidy(said) : text, rest }
+}
+const event = (words) =>
+  /^(softly |quietly |nervous(ly)? )?(laugh|chuckl|giggl)/.test(words)
+    ? "laugh"
+    : /^sigh/.test(words)
+      ? "sigh"
+      : /^(exhale|inhale|breath|gasp|deep breath)/.test(words)
+        ? "breath"
+        : /^(cough|clears throat)/.test(words)
+          ? "cough"
+          : /^long (pause|beat|silence)/.test(words)
+            ? "long pause"
+            : /^(short )?(pause|beat|silence)/.test(words)
+              ? "short pause"
+              : ""
+const emotions = new Set(
+  "neutral happy excited enthusiastic elated euphoric triumphant amazed surprised flirtatious curious content peaceful serene calm grateful affectionate sympathetic mysterious angry mad outraged frustrated agitated threatened disgusted contempt envious sarcastic ironic sad dejected melancholic disappointed hurt guilty bored tired rejected nostalgic wistful apologetic hesitant insecure confused resigned anxious panicked alarmed scared proud confident distant skeptical contemplative determined".split(
+    " "
+  )
+)
 
 // 16 bit mono sound without a header, as a WAV file.
 function wrap(pcm, rate) {
@@ -86,6 +192,7 @@ function lettersToWords(alignment) {
 }
 
 const clamp = (n, low, high) => Math.min(high, Math.max(low, n))
+const flux = /^flux-/
 const services = {
   elevenlabs: {
     name: "ElevenLabs",
@@ -121,21 +228,44 @@ const services = {
       } while (next && found.length < maxVoices)
       return found
     },
-    async speak(call, { model, key, text, speed, delivery, take }) {
-      const { style, stability = 0.5 } = deliveries[delivery] ?? {}
+    // The newer models read directions as plain words.
+    directs: (model) => /^eleven_v[34]/.test(model),
+    async speak(
+      call,
+      {
+        model,
+        key,
+        text,
+        speed,
+        delivery,
+        direction,
+        character,
+        before,
+        after,
+        take,
+      }
+    ) {
+      const { style, stability } = deliveries[delivery] ?? {}
       const seed = take ? { seed: take } : {}
-      // The newer models take directions in the text, but no speed.
-      const directed = /^eleven_v[34]/.test(model)
+      // They have no speed of their own.
+      const directed = this.directs(model)
       const own = directed ? 1 : clamp(speed, 0.7, 1.2)
+      // One clear direction works better than several.
+      const tag = direction || style || character
+      const acted = tag || text.search(cue) >= 0
+      const loose = stability ?? (acted ? 0.35 : 0.5)
       const sound = directed
         ? await call(
             "/v1/text-to-dialogue/with-timestamps?output_format=mp3_44100_128",
             {
               model_id: model,
               inputs: [
-                { text: (style ? `[${style}] ` : "") + text, voice_id: key },
+                { text: (tag ? `[${tag}] ` : "") + text, voice_id: key },
               ],
-              settings: { stability },
+              settings: {
+                // Version 3 only takes 0, 0.5 and 1.
+                stability: /v3/.test(model) ? (loose < 0.3 ? 0 : 0.5) : loose,
+              },
               ...seed,
             }
           )
@@ -143,10 +273,14 @@ const services = {
             `/v1/text-to-speech/${encodeURIComponent(key)}/with-timestamps?output_format=mp3_44100_128`,
             {
               model_id: model,
-              text,
+              text: spokenText(text),
+              // The lines around it, so it doesn't sound like a line on its own.
+              ...(before && { previous_text: before }),
+              ...(after && { next_text: after }),
               voice_settings: {
-                stability,
+                stability: loose,
                 similarity_boost: 0.75,
+                ...(delivery && /multilingual/.test(model) && { style: 0.4 }),
                 speed: own,
               },
               ...seed,
@@ -181,8 +315,22 @@ const services = {
         .split(" ")
         .map((name) => ({ key: name, name, language: "" }))
     },
-    async speak(call, { model, key, text, speed, delivery }) {
-      const { style } = deliveries[delivery] ?? {}
+    directs: () => true,
+    async speak(
+      call,
+      { model, key, text, speed, delivery, direction, character }
+    ) {
+      const line = translate(
+        text,
+        (words) => event(words) && `<${event(words)}>`
+      )
+      const style = [
+        character,
+        direction || deliveries[delivery]?.style,
+        ...line.rest,
+      ]
+        .filter(Boolean)
+        .join("; ")
       const answer = await call("/v1beta/interactions", {
         model,
         input: [
@@ -191,7 +339,7 @@ const services = {
             content: [
               {
                 type: "text",
-                text,
+                text: line.text,
                 ...(style && {
                   annotations: [{ type: "speech_metadata", style }],
                 }),
@@ -249,11 +397,18 @@ const services = {
     async speak(call, { model, key, text, speed, delivery, spoken }) {
       const rate = 44100
       const { emotion } = deliveries[delivery] ?? {}
+      const line = translate(text, (words) => {
+        const sound = event(words)
+        if (sound === "laugh") return "[laughter]"
+        if (sound.endsWith("pause"))
+          return `<break time="${sound === "long pause" ? 1200 : 500}ms"/>`
+        return emotions.has(words) ? `<emotion value="${words}"/>` : ""
+      })
       const events = await call(
         "/tts/sse",
         {
           model_id: model,
-          transcript: text,
+          transcript: line.text,
           voice: { id: key },
           ...(spoken && { language: spoken.split("-")[0] }),
           output_format: {
@@ -296,7 +451,8 @@ const services = {
   },
   deepgram: {
     name: "Deepgram",
-    about: "Clear, inexpensive voices in seven languages.",
+    about:
+      "Clear, inexpensive voices. The Flux ones can be calmer or livelier, but take no other directions.",
     base: "https://api.deepgram.com",
     keys: "https://console.deepgram.com",
     header: (key) => ({ Authorization: "Token " + key }),
@@ -308,29 +464,53 @@ const services = {
       // The list of voices is public, so ask for something that needs the key.
       await call("/v1/projects")
       const { tts = [] } = await call("/v1/models")
-      return tts
-        .filter((v) => v.architecture === "aura-2")
+      const found = tts
+        .filter(
+          (v) =>
+            v.architecture === "aura-2" || flux.test(v.canonical_name ?? "")
+        )
         .map((v) => ({
           key: v.canonical_name,
-          name: clean(v.metadata?.display_name ?? v.name),
+          name:
+            clean(v.metadata?.display_name ?? v.name) +
+            (flux.test(v.canonical_name) ? " (Flux)" : ""),
           language: language(
             v.languages?.find((l) => l.includes("-")) ?? v.languages?.[0]
           ),
         }))
+      // The documentation names these, but the list may leave them out.
+      if (!found.some((v) => flux.test(v.key)))
+        found.unshift(
+          ..."Sienna Jordan Jess Warren Heather Cole Hannah Cliff Sean Florence Sasha Ross Tegan Kai Maeve Rohan"
+            .split(" ")
+            .map((name) => ({
+              key: `flux-${name.toLowerCase()}-en`,
+              name: name + " (Flux)",
+              language: "en",
+            }))
+        )
+      return found
     },
-    async speak(call, { key, text, speed }) {
-      // Only these two have a speed, in steps of 0.05.
-      const own = /-(en|es)$/.test(key) ? Math.round(speed * 20) / 20 : 1
+    // Only the newer voices can be livelier or calmer.
+    acts: (key) => flux.test(key),
+    async speak(call, { key, text, speed, delivery }) {
+      const lively = flux.test(key)
+      // Only these have a speed, in steps of 0.05.
+      const own = (lively ? /-en$/ : /-(en|es)$/).test(key)
+        ? Math.round(speed * 20) / 20
+        : 1
+      const energy = lively && deliveries[delivery]?.energy
       const sound = await call(
-        "/v1/speak?" +
+        (lively ? "/v2/speak?" : "/v1/speak?") +
           new URLSearchParams({
             model: key,
             encoding: "linear16",
             container: "wav",
             sample_rate: "48000",
             ...(own !== 1 && { speed: String(own) }),
+            ...(energy && { expressivity: String(energy) }),
           }),
-        { text },
+        { text: spokenText(text) },
         "sound"
       )
       return { sound, speed: speed / own }
@@ -466,13 +646,16 @@ function createVoiceServices({ dir, vault, bases = {} }) {
       delivery: !plain,
       connected: !!saved?.sealed,
       model: modelOf(id, saved?.model),
+      directs: !!services[id].directs?.(modelOf(id, saved?.model)),
       voices: saved?.voices?.length ?? 0,
     }
   }
   const refreshing = new Map()
   // Look for new voices once a day, without holding anything up.
   function refresh(id, saved) {
-    if (Date.now() - (saved.checked ?? 0) < day || refreshing.has(id)) return
+    const old = saved.list !== listed
+    if ((!old && Date.now() - (saved.checked ?? 0) < day) || refreshing.has(id))
+      return
     refreshing.set(
       id,
       unseal(id, saved)
@@ -480,7 +663,11 @@ function createVoiceServices({ dir, vault, bases = {} }) {
         .then((voices) =>
           change((all) => {
             if (all[id]?.sealed === saved.sealed)
-              Object.assign(all[id], { voices, checked: Date.now() })
+              Object.assign(all[id], {
+                voices,
+                checked: Date.now(),
+                list: listed,
+              })
           })
         )
         .catch(() => {})
@@ -508,6 +695,7 @@ function createVoiceServices({ dir, vault, bases = {} }) {
             sealed,
             voices,
             checked: Date.now(),
+            list: listed,
           }
           return visible(id, all[id])
         })
@@ -529,7 +717,8 @@ function createVoiceServices({ dir, vault, bases = {} }) {
         const saved = all[id]
         if (!saved?.sealed) return []
         refresh(id, saved)
-        const { name, plain } = services[id]
+        const { name, plain, acts, directs } = services[id]
+        const model = modelOf(id, saved.model)
         return (saved.voices ?? []).map((v) => ({
           id: id + "/" + v.key,
           name: v.name,
@@ -538,14 +727,30 @@ function createVoiceServices({ dir, vault, bases = {} }) {
           source: name,
           cloud: id,
           // Changing the model changes the sound, so it is recorded again.
-          model: modelOf(id, saved.model),
-          ...(!plain && { delivery: true, varies: true }),
+          model,
+          ...((acts ? acts(v.key) : !plain) && { delivery: true }),
+          // It follows any direction, and not only the ones on the list.
+          ...(directs?.(model) && { directs: true }),
+          ...(!plain && { varies: true }),
         }))
       })
     },
     // Returns the sound, the word times if the service gives them, and the
     // speed that is still to be applied.
-    async speak(voice, { text, speed = 1, delivery, take = 0, signal }) {
+    async speak(
+      voice,
+      {
+        text,
+        speed = 1,
+        delivery,
+        direction,
+        character,
+        before,
+        after,
+        take = 0,
+        signal,
+      }
+    ) {
       const { name, limit, speak } = service(voice.cloud)
       const saved = (await read())[voice.cloud]
       if (!saved?.sealed)
@@ -556,15 +761,23 @@ function createVoiceServices({ dir, vault, bases = {} }) {
         )
       const key = await unseal(voice.cloud, saved)
       try {
-        const result = await speak(caller(voice.cloud, key, signal), {
-          model: voice.model,
-          key: voice.id.slice(voice.cloud.length + 1),
-          spoken: voice.language,
-          text,
-          speed,
-          delivery,
-          take,
-        })
+        const result = await speak.call(
+          service(voice.cloud),
+          caller(voice.cloud, key, signal),
+          {
+            model: voice.model,
+            key: voice.id.slice(voice.cloud.length + 1),
+            spoken: voice.language,
+            text,
+            speed,
+            delivery,
+            direction,
+            character,
+            before,
+            after,
+            take,
+          }
+        )
         if (result.sound.length < 100) throw Error("It sent no sound.")
         return result
       } catch (error) {
@@ -591,5 +804,6 @@ module.exports = {
   deliveries,
   isCloud,
   lettersToWords,
+  spokenText,
   voiceStore,
 }

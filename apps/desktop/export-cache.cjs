@@ -12,7 +12,7 @@ const quality = "standard"
 // wasn't needed, but never passes off an old video as the new one.
 async function everything(dir) {
   // Conversations and snapshots are kept beside the cut and are never in it.
-  const skip = /^(?:Versions|Threads|edit\/frames|conversation\.jsonl|video\.json)$/
+  const skip = /^(?:Versions|Threads|edit\/frames|edit\/parts|conversation\.jsonl|video\.json)$/
   const list = []
   async function visit(folder) {
     for (const name of (await fs.readdir(join(dir, folder))).sort()) {

@@ -520,7 +520,7 @@ try {
   await checkNoGlass()
   await expect(entry).toHaveText("Unsent keyboard draft")
   await command("new style")
-  const styleEditor = p.locator(".style-editor")
+  const styleEditor = p.locator(".style-chat")
   await expect(styleEditor).toBeVisible()
   await key("Meta+k")
   await expect(palette).toBeVisible()
@@ -3903,6 +3903,7 @@ try {
   if (await p.locator("aside").isHidden()) await key("Meta+\\")
   await click("Style library")
   await click("New style")
+  await click("Fill in the details yourself instead")
   const portraitCover = await p.evaluate(() => {
     const canvas = document.createElement("canvas")
     canvas.width = 360

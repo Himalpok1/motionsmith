@@ -224,7 +224,8 @@ async function storeStyle(library, input, sources) {
   return { id, name, detail, assets, ...extra }
 }
 
-async function download(root, url, signal) {
+// `small` is for a video that is only looked at: no sound, and 720p at most.
+async function download(root, url, signal, { small = false } = {}) {
   const link = new URL(url)
   if (
     !["http:", "https:"].includes(link.protocol) ||
@@ -260,11 +261,19 @@ async function download(root, url, signal) {
       "--socket-timeout",
       "20",
       "--max-filesize",
-      "4G",
+      small ? "1G" : "4G",
       "--no-js-runtimes",
       "--js-runtimes",
       standalone ? "node:" + process.execPath : "node",
       ...(standalone ? ["--ffmpeg-location", bin] : []),
+      ...(small
+        ? [
+            "-f",
+            "bv*[height<=720]/b[height<=720]/bv*/b",
+            "--match-filters",
+            "!is_live",
+          ]
+        : []),
       "-S",
       "vcodec:h264,acodec:aac,ext:mp4:m4a",
       "--merge-output-format",

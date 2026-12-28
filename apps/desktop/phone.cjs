@@ -1042,6 +1042,19 @@ async function phone({
           : "Prepare the video first.",
         "version"
       )
+    return movieFile(found, request)
+  }
+  // The small movie of one cut, for playing while editing.
+  async function preview(id, url, request) {
+    await recordOf(id)
+    const key = url.searchParams.get("key") ?? ""
+    if (!/^[a-f0-9]{64}$/.test(key))
+      throw new Refused(400, "Cast Rapid couldn’t read that.")
+    const path = await desk.previews.find(key)
+    if (!path) throw new Refused(409, "The video changed. Try again.", "version")
+    return movieFile({ key, path }, request)
+  }
+  async function movieFile(found, request) {
     const reply = await streamMedia(
       found.path,
       new Request("https://mac/", {
@@ -1181,6 +1194,7 @@ async function phone({
         return detail(id, url.searchParams.get("thread") || undefined)
       if (action === "poster") return poster(id)
       if (action === "movie") return movie(id, url, request)
+      if (action === "preview") return preview(id, url, request)
     }
     if (method === "POST") {
       const body = await json(request)

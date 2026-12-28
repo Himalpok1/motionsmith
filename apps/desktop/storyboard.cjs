@@ -18,7 +18,7 @@ const {
   recordingName,
   voices,
 } = require("./voice.cjs")
-const { deliveries } = require("./voice-cloud.cjs")
+const { deliveries, spokenText } = require("./voice-cloud.cjs")
 
 const silence = /^(none|off|no)$/i
 const boardFile = "edit/storyboard.json"
@@ -38,6 +38,11 @@ const deliveryName = (value) => {
   const name = text(value, 40).toLowerCase()
   return Object.hasOwn(deliveries, name) ? name : ""
 }
+// How to say it, in the agent's or the user's own words.
+const directionText = (value) =>
+  text(value, 200)
+    .replace(/[[\]\s]+/g, " ")
+    .trim()
 // How names should sound: [{ word: "Kyiv", say: "Keev" }].
 const pronunciations = (value) =>
   (Array.isArray(value) ? value : [])
@@ -78,6 +83,7 @@ function clean(data) {
   const main = text(data.look, 80)
   const mainVoice = text(data.voice, 200)
   const mainDelivery = deliveryName(data.delivery)
+  const mainDirection = directionText(data.direction)
   const scenes = data.scenes.slice(0, maxScenes).flatMap((scene) => {
     if (!scene || typeof scene !== "object") return []
     const say = text(
@@ -99,6 +105,7 @@ function clean(data) {
     const look = styleName(scene.look)
     const voice = text(scene.voice, 200)
     const delivery = deliveryName(scene.delivery)
+    const direction = directionText(scene.direction)
     const take = Math.min(99, Math.max(0, Math.floor(Number(scene.take)) || 0))
     const use = [
       ...new Set([scene.use ?? []].flat().map(styleName).filter(Boolean)),
@@ -119,6 +126,7 @@ function clean(data) {
         // The same goes for who says it, and how.
         ...(voice && !silence.test(voice) && voice !== mainVoice && { voice }),
         ...(delivery && delivery !== mainDelivery && { delivery }),
+        ...(direction && { direction }),
         ...(take && { take }),
       },
     ]
@@ -133,6 +141,7 @@ function clean(data) {
     voice: mainVoice,
     speed: pace(data.speed),
     ...(mainDelivery && { delivery: mainDelivery }),
+    ...(mainDirection && { direction: mainDirection }),
     ...(data.pause !== undefined &&
       pause >= 0 &&
       pause !== usualPause && { pause: Math.min(3, pause) }),
@@ -162,7 +171,7 @@ function plan(board, recordings = {}) {
     const sound = recordings[scene.id]
     const spoken =
       sound?.duration ??
-      (scene.say ? estimateSeconds(scene.say, board.speed) : 0)
+      (scene.say ? estimateSeconds(spokenText(scene.say), board.speed) : 0)
     const last = i === board.scenes.length - 1
     const length =
       scene.say && !(shown && scene.seconds)
@@ -267,6 +276,9 @@ const recording = new Map()
 async function recordLine(dir, board, scene, speaker, { store, signal }) {
   const how = {
     delivery: scene.delivery ?? board.delivery,
+    direction: scene.direction,
+    // Who is speaking, for the whole video. Another speaker is someone else.
+    character: scene.voice ? undefined : board.direction,
     take: scene.take,
     pronunciation: board.pronunciation,
   }
@@ -287,10 +299,17 @@ async function recordLine(dir, board, scene, speaker, { store, signal }) {
     if (saved && exists?.size) return saved
     const part = file + ".part"
     try {
+      const at = board.scenes.findIndex((s) => s.id === scene.id)
+      const near = (other) =>
+        other?.say && other.voice === scene.voice
+          ? spokenText(other.say)
+          : undefined
       const sound = await record(scene.say, {
         voice: speaker,
         speed: board.speed,
         ...how,
+        before: near(board.scenes[at - 1]),
+        after: near(board.scenes[at + 1]),
         file: part,
         store,
         signal,
@@ -314,7 +333,8 @@ async function recordLine(dir, board, scene, speaker, { store, signal }) {
 async function hear(dir, id, { store, signal } = {}) {
   const board = (await status(dir))?.board
   const scene = board?.scenes.find((s) => s.id === id)
-  if (!scene?.say) throw Error("There is nothing to say in this scene.")
+  if (!spokenText(scene?.say ?? ""))
+    throw Error("There is nothing to say in this scene.")
   const speaker = await chooseVoice(scene.voice || board.voice, store)
   const { src } = await recordLine(dir, board, scene, speaker, {
     store,
@@ -336,7 +356,9 @@ async function make(dir, { voice, speed, store, signal, progress } = {}) {
     ...(speed && { speed }),
   })
   if (!board.scenes.length) throw Error("The storyboard has no scenes.")
-  const lines = silent(board) ? [] : board.scenes.filter((s) => s.say)
+  const lines = silent(board)
+    ? []
+    : board.scenes.filter((s) => spokenText(s.say))
   const recordings = {}
   const speakers = new Map()
   if (lines.length) {
@@ -380,6 +402,22 @@ async function make(dir, { voice, speed, store, signal, progress } = {}) {
   const { scenes, duration, before, after } = plan(board, recordings)
   const times = lines.map((s) => recordings[s.id])
   const lookOf = await lookCommands(board)
+  // Voices that were told how to say something, and can't.
+  const ignored = [
+    ...new Set(
+      lines
+        .filter(
+          (s) =>
+            !speakers.get(s.id).delivery &&
+            (s.delivery ||
+              s.direction ||
+              board.delivery ||
+              board.direction ||
+              spokenText(s.say) !== s.say)
+        )
+        .map((s) => speakers.get(s.id).name)
+    ),
+  ]
   const result = {
     board: keyOf(board),
     voice:
@@ -393,6 +431,7 @@ async function make(dir, { voice, speed, store, signal, progress } = {}) {
         : times.every((t) => t.exact || t.times === "heard")
           ? "heard"
           : "estimated",
+    ...(ignored.length && { ignored }),
     width: board.width,
     height: board.height,
     duration,
@@ -403,7 +442,7 @@ async function make(dir, { voice, speed, store, signal, progress } = {}) {
         id: scene.id,
         start,
         duration,
-        say: scene.say,
+        say: spokenText(scene.say),
         show: scene.show,
         ...((scene.look || board.look) && {
           look: scene.look || styleName(board.look),
@@ -422,13 +461,13 @@ async function make(dir, { voice, speed, store, signal, progress } = {}) {
             sound?.words ??
             // Words on screen arrive at reading speed, however long they stay.
             estimateWords(
-              scene.say,
+              spokenText(scene.say),
               0,
               Math.max(
                 0.1,
                 Math.min(
                   duration - before - after,
-                  estimateSeconds(scene.say, board.speed)
+                  estimateSeconds(spokenText(scene.say), board.speed)
                 )
               )
             )
@@ -455,6 +494,11 @@ function summary(result) {
     result.audio.length
       ? `Recorded ${result.audio.length} lines with ${result.voice}. The video is ${result.duration}s long.`
       : `There is no voice. The video is ${result.duration}s long.`,
+    ...(result.ignored
+      ? [
+          `${result.ignored.join(" and ")} can’t follow directions, so those lines are read plainly. Tell the user, and that ElevenLabs, Gemini and Cartesia voices can act.`,
+        ]
+      : []),
     ...result.scenes.map(
       (s) =>
         `${s.id}: ${s.start}s to ${round(s.start + s.duration)}s` +
@@ -469,8 +513,20 @@ function summary(result) {
 
 // What the agent is told when the user turns on Storyboard or approves one.
 const steps = {
-  storyboard: `The user wants to approve a storyboard before you build this video. Write ${boardFile} as section 1 of the playbook describes, then stop and reply in two or three sentences. Choose the look, shots and effects for each part as "Mix styles by part" describes. Don't create or change index.html in this turn.`,
-  build: `The user approved the storyboard, and its times are set. Read ${boardFile} and ${voiceFile} now, because the user may have edited them. Build the whole video in index.html from them: use each scene's start and duration exactly, put every line of "audio" inside #root unchanged, and land the visuals on the word times. Keep the approved words as they are. Build each scene in its own "look" and with every shot, effect or format its "use" names: the user has seen and approved those choices. A scene's "run" holds commands with the times, colours and font filled in. Run each one in the video's folder, or use the show_look, add_shot and add_effect tools with the same values, before you draw anything else. "looks show" prints how a look moves and code that does it: read all of it, never cut its output, and make every scene in that look move that way. The others put the scene's shots and effects in place. Give them words. If the user or a brand set colours or a font, use those instead. Never draw your own version of one. If one can't be added, say so in your reply. If "audio" is empty, nothing was recorded. That is about the voice only: the video still gets its sound effects. Then the word times are only a guess for words on screen. When those words are spoken in the user’s own footage, take their times from its transcript instead.`,
+  storyboard: `The user wants to approve a storyboard before you build this video. Write ${boardFile} as section 1 of the playbook describes, then stop and reply in two or three sentences. Choose the look, shots and effects for each part as "Mix styles by part" describes. If a voice reads it, direct the performance too, as "Direct the voice" describes: every spoken scene says how it is said. Don't create or change index.html in this turn.`,
+  build: `The user approved the storyboard, and its times are set. Read ${boardFile} and ${voiceFile} now, because the user may have edited them. Then build the whole video from them. This step explicitly asks for sub-agents working in parallel:
+
+1. Write edit/shared.md: the final colours and fonts, every character or object that several scenes show, each saved as a file such as edit/shared/fox.svg, and what each scene hands over to the next. Finish these files now, because every part gets a copy.
+2. If you have a build_parts tool, call it. It does steps 2 to 5. Otherwise run \`parts split\` in the video's folder. If it returns parts, start one sub-agent for each part with an assignment, ALL IN ONE MESSAGE so they run in parallel. Name each one exactly with the printed label and give it the printed assignment. With the Agent tool, use subagent_type "chop-editor", the label as description, and run_in_background false. If names allow only lowercase letters, digits and underscores, write "Scenes 1–4" as scenes_1_4.
+3. Wait for all of them. Don't build their scenes or end your turn meanwhile.
+4. Run \`parts join\`. If a part is missing or broken, start one sub-agent for it again, with the same label. If that fails too, finish it yourself in its folder and run \`parts done\` there.
+5. Join again after that. Never merge parts by hand.
+6. Review the whole video. Look at both sides of every handover and check the sound: no gap, no jump in colour or size, no doubled effect. Fix that in index.html.
+7. Give one reply about the finished video. Leave out parts, sub-agents and folders.
+
+Build it directly in index.html yourself, without steps 1 to 5, if sub-agents are unavailable, the user wants one agent, the video is cut from the user's own footage, or index.html already holds this video and only a few scenes changed. Do the same when \`parts split\` or build_parts says to build it yourself.
+
+These rules apply to whoever builds a scene. Use each scene's start and duration exactly, keep every line of "audio" inside #root unchanged, and land the visuals on the word times. Keep the approved words as they are. Build each scene in its own "look" and with every shot, effect or format its "use" names: the user has seen and approved those choices. A scene's "run" holds commands with the times, colours and font filled in. Run each one in the video's folder, or use the show_look, add_shot and add_effect tools with the same values, before you draw anything else. "looks show" prints how a look moves and code that does it: read all of it, never cut its output, and make every scene in that look move that way. The others put the scene's shots and effects in place. Give them words. If the user or a brand set colours or a font, use those instead. Never draw your own version of one. If one can't be added, say so in your reply. If "audio" is empty, nothing was recorded. That is about the voice only: the video still gets its sound effects. Then the word times are only a guess for words on screen. When those words are spoken in the user’s own footage, take their times from its transcript instead.`,
 }
 
 const usage = `voice list

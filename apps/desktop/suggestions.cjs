@@ -213,7 +213,8 @@ async function inventory(record) {
     for (const entry of await fs.readdir(dir, { withFileTypes: true })) {
       if (entry.name.startsWith(".")) continue
       const rel = path + "/" + entry.name
-      if (rel.length > 300) continue
+      // The parts of a video hold copies of its assets.
+      if (rel.length > 300 || rel === "edit/parts") continue
       if (entry.isDirectory() && directories.length < 40) directories.push(rel)
       if (entry.isFile() && /\.(jpe?g|png|webp)$/i.test(entry.name))
         files.push(rel)
@@ -287,7 +288,7 @@ async function publish(record, ctx, data, scratch, checkCurrent) {
     const name = requestedName
       ? styleHandle(requestedName)
       : old?.name || styleHandle(title)
-    const detail = remove ? old.detail : text(item.detail, 16000) || old?.detail
+    const detail = remove ? old.detail : text(item.detail, 40000) || old?.detail
     if (!name || (!detail && !old)) continue
     const requested = links(list(item.links)).slice(0, 24)
     const refs =

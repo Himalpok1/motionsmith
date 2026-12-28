@@ -7,7 +7,7 @@ const { spawn } = require("node:child_process")
 const { createHash, randomUUID } = require("node:crypto")
 const { tmpdir } = require("node:os")
 const { join } = require("node:path")
-const { isCloud } = require("./voice-cloud.cjs")
+const { deliveries, isCloud, spokenText } = require("./voice-cloud.cjs")
 const models = require("./voice-models.cjs")
 
 const helper = join(__dirname, "dist/speak")
@@ -151,11 +151,37 @@ async function voices(store) {
   return all
 }
 
+// "ElevenLabs", "elevenlabs/bella" or "Bella (ElevenLabs)". Two services can
+// have a voice with the same name, so the service decides.
+function serviceVoice(key, all) {
+  const own = all.filter((v) => {
+    const names = [v.cloud, v.source?.toLowerCase()]
+    return v.cloud && names.some((name) => key.includes(name))
+  })
+  if (!own.length) return
+  const { cloud, source } = own[0]
+  const name = key
+    .replaceAll(source.toLowerCase(), " ")
+    .replaceAll(cloud, " ")
+    .replace(/[^\p{L}\p{N}]+/gu, " ")
+    .trim()
+  return name
+    ? own.find((v) => v.name.toLowerCase() === name)
+    : (own.find((v) => v.usual) ??
+        own.find((v) => /^en/.test(v.language) && !/^untitled/i.test(v.name)) ??
+        own[0])
+}
+
 // Agents and people write a name. Nothing chosen means the user's usual voice,
 // or else the best one here. Only their own choice can be one that costs money.
 async function chooseVoice(wanted, store, all) {
   all ??= await voices(store)
   if (!wanted) {
+    // Outside the app there are no keys. Another voice would be a surprise.
+    if (!store && isCloud(await defaultVoice()))
+      throw Error(
+        "The user’s voice for new videos belongs to a cloud service, so only the app can record it. Don’t use another voice instead. Ask them to press Make video on the storyboard."
+      )
     const best = all.find((v) => v.usual) ?? all.find((v) => !v.source)
     if (!best) throw Error("There is no voice on this Mac to read the script.")
     return best
@@ -163,7 +189,8 @@ async function chooseVoice(wanted, store, all) {
   const key = String(wanted).trim().toLowerCase()
   const voice =
     all.find((v) => v.id.toLowerCase() === key) ??
-    all.find((v) => v.name.toLowerCase() === key)
+    all.find((v) => v.name.toLowerCase() === key) ??
+    serviceVoice(key, all)
   if (voice) return voice
   if (isCloud(wanted) && store)
     throw Error(
@@ -406,12 +433,41 @@ async function silences(file, signal) {
   return found
 }
 
+// How many decibels bring a recording to a level. Evening out the level inside
+// a line, as before, also took away its whispers and shouts.
+async function gain(file, level, signal) {
+  const { notes } = await ffmpeg(
+    ["-i", file, "-af", "loudnorm=print_format=json", "-f", "null", "-"],
+    { signal }
+  )
+  const now = Number(notes.match(/"input_i"\s*:\s*"([^"]+)"/)?.[1])
+  return Number.isFinite(now) && now > -60
+    ? Math.min(30, Math.max(-30, level - now))
+    : 0
+}
+
 // Record one passage. Returns seconds from the start of the file.
 async function record(
   text,
-  { voice, speed, delivery, take = 0, pronunciation, file, store, signal }
+  {
+    voice,
+    speed,
+    delivery,
+    direction,
+    character,
+    before,
+    after,
+    take = 0,
+    pronunciation,
+    file,
+    store,
+    signal,
+  }
 ) {
-  const script = String(text).replace(/\s+/g, " ").trim()
+  const written = String(text).replace(/\s+/g, " ").trim()
+  // Directions such as [whispers] go to voices that follow them, and nowhere
+  // else: they are not words.
+  const script = spokenText(written)
   if (!script) throw Error("There is nothing to say.")
   if (script.length > 4000)
     throw Error("Split that narration into more scenes.")
@@ -434,9 +490,16 @@ async function record(
     else if (voice.cloud) {
       if (!store?.services) throw Error("Only the app can use a cloud voice.")
       said = await store.services.speak(voice, {
-        text: spoken,
+        text:
+          voice.delivery && written !== script
+            ? pronounce(written, pronunciation).spoken
+            : spoken,
         speed: wanted,
         delivery,
+        direction,
+        character,
+        before,
+        after,
         take,
         signal,
       })
@@ -464,13 +527,16 @@ async function record(
       )
     const rest = Math.abs(said.speed - 1) > 0.005 ? said.speed : 1
     // One level and format for every voice, without the silence at the end.
+    // The whole line gets the same change, so what is soft in it stays soft.
+    const tempo = rest === 1 ? "" : `atempo=${rest.toFixed(4)},`
+    const level = voice.delivery ? (deliveries[delivery]?.level ?? 0) : 0
+    const change = await gain(raw, -16 + level, signal)
     await ffmpeg(
       [
         "-i",
         raw,
         "-af",
-        (rest === 1 ? "" : `atempo=${rest.toFixed(4)},`) +
-          "loudnorm=I=-16:TP=-1.5:LRA=11",
+        `${tempo}volume=${change.toFixed(2)}dB,alimiter=limit=0.84:level=false`,
         "-ar",
         "48000",
         "-ac",
@@ -564,13 +630,17 @@ const recordingName = (
   voice,
   speed,
   text,
-  { delivery, take, pronunciation } = {}
+  { delivery, direction, character, take, pronunciation } = {}
 ) => {
-  const line = text.replace(/\s+/g, " ").trim()
+  const written = text.replace(/\s+/g, " ").trim()
+  const line = spokenText(written)
   const { spoken } = pronounce(line, pronunciation)
   const more = {
     ...(voice.model && { model: voice.model }),
     ...(voice.delivery && delivery && { delivery }),
+    ...(voice.directs && direction && { direction }),
+    ...(voice.directs && character && { character }),
+    ...(voice.delivery && written !== line && { written }),
     ...(voice.varies && take && { take }),
     ...(spoken !== line && { spoken }),
   }

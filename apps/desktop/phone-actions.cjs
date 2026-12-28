@@ -441,12 +441,40 @@ function actions({
     },
     saveStoryboard: async ({ id, board, key }) => {
       await recordOf(id)
-      const state = await call("saveStoryboard", id, board, key)
+      // An iPhone app from before directions sends a storyboard without them.
+      const now = (await call("storyboard", id))?.board
+      const kept = (next, old) =>
+        old?.direction && next && !("direction" in next)
+          ? { ...next, direction: old.direction }
+          : next
+      const whole = kept(board, now)
+      const state = await call(
+        "saveStoryboard",
+        id,
+        Array.isArray(whole?.scenes)
+          ? {
+              ...whole,
+              scenes: whole.scenes.map((s) =>
+                kept(
+                  s,
+                  now?.scenes.find((old) => old.id === s?.id)
+                )
+              ),
+            }
+          : whole,
+        key
+      )
       return refresh({ state }, id)
     },
     hearScene: async ({ id, scene }) => {
       await recordOf(id)
       return wav(await call("hearScene", id, scene))
+    },
+
+    // The small movie the phone plays instead of drawing the cut itself.
+    preview: async ({ id, wait }) => {
+      await recordOf(id)
+      return desk.previews.ask(id, wait === true ? 20000 : 0)
     },
 
     // Timeline

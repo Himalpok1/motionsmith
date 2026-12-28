@@ -268,7 +268,7 @@ function register(testing) {
     return true
   })
   const jobs = require("./agents.cjs").agents(handle, () => library, testing)
-  const { exportTo, lastExport, rendered } = require("./edits.cjs").edits(
+  const { exportTo, lastExport, rendered, previews } = require("./edits.cjs").edits(
     handle,
     () => library,
     jobs,
@@ -298,7 +298,8 @@ function register(testing) {
           artwork.size ||
           downloads.size ||
           reviews.size ||
-          drawings.busy()
+          drawings.busy() ||
+          styleChat.busy()
         )
       )
         return
@@ -464,6 +465,7 @@ function register(testing) {
           file,
           store,
           delivery: how.delivery,
+          direction: how.direction,
           take: how.take,
         })
         return await sound(file)
@@ -808,6 +810,19 @@ function register(testing) {
     trash,
     resolveSources,
   })
+  const styleChat = require("./style-chat.cjs").registerStyleChat({
+    enqueue,
+    getLibrary: () => library,
+    resolveSources,
+    testing,
+  })
+  ipcMain.handle("chop:saveStyleChat", async (event, input) => {
+    if (event.senderFrame !== event.sender.mainFrame)
+      throw Error("Unauthorized")
+    const style = await styleChat.save(input)
+    changed(undefined, "styles")
+    return style
+  })
   const checkIdle = (id) => {
     if (jobs.has(id) || speech.has(id) || reviews.has(id))
       throw Error("Wait for this video to finish.")
@@ -1091,6 +1106,24 @@ function register(testing) {
         },
       })
     }
+    if (hostname === "style-chat") {
+      const file = await styleChat
+        .picture(decodeURIComponent(pathname.slice(1)))
+        .catch(() => undefined)
+      if (!file) return new Response(null, { status: 404 })
+      return new Response(await fs.readFile(file), {
+        headers: {
+          "Content-Type": file.endsWith(".svg")
+            ? "image/svg+xml"
+            : /\.jpe?g$/i.test(file)
+              ? "image/jpeg"
+              : "image/" + file.split(".").at(-1).toLowerCase(),
+          "Content-Security-Policy":
+            "default-src 'none'; style-src 'unsafe-inline'; sandbox",
+          "Access-Control-Allow-Origin": "*",
+        },
+      })
+    }
     if (hostname === "shared" && shared) {
       const file = await shared
         .file(...pathname.slice(1).split("/"))
@@ -1221,6 +1254,7 @@ function register(testing) {
     exportTo: (...args) => enqueue(() => exportTo(...args)),
     lastExport,
     rendered,
+    previews,
     recordStoryboard,
     suggestTitle,
     transcribe,

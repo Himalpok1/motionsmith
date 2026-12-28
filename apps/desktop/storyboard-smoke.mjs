@@ -243,6 +243,17 @@ try {
   await view.getByLabel("Pauses").selectOption("Long")
   await view.getByLabel("Voice volume").selectOption("70%")
   await expect(view.getByLabel("Delivery")).toBeDisabled()
+  // How a line is said is kept, and it says when a voice can't do it.
+  await view
+    .getByLabel("How it is said")
+    .first()
+    .fill("Whispering, trying not to be heard")
+  await expect
+    .poll(() => read().scenes[0].direction)
+    .toBe("Whispering, trying not to be heard")
+  await expect(view).toContainText("can’t act, so these directions")
+  await expect(button("Connect a voice that can")).toBeVisible()
+  await shot("storyboard-direction")
   await view.getByRole("button", { name: "Pronunciation: As written" }).click()
   await view.getByLabel("Word 1", { exact: true }).fill("coffee")
   await view.getByLabel("Sound of word 1").fill("cawfee")

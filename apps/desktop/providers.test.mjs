@@ -55,7 +55,10 @@ test("Codex scopes resumed edits and separates parallel workers from the parent"
   assert.equal(method, "thread/resume")
   assert.equal(params.sandbox, "workspace-write")
   assert.deepEqual(params.config.sandbox_workspace_write.writable_roots, roots)
-  assert.equal(params.config.features.multi_agent_v2, true)
+  assert.deepEqual(params.config.features.multi_agent_v2, {
+    enabled: true,
+    max_concurrent_threads_per_session: 6,
+  })
   const first = "private-thread-1",
     second = "private-thread-2"
   const event = (item) =>
@@ -202,6 +205,108 @@ test("Claude distinguishes a background launch receipt from completion and ignor
     ]
   )
   assert.doesNotMatch(JSON.stringify(updates), /private/)
+})
+
+// Claude Code runs agents in the background unless told not to, and ends its
+// turn while they work. Closing it then would stop them.
+test("Claude waits for background agents and keeps only the reply after them", async (t) => {
+  const { args, send, workers, job } = start(t, "claude")
+  const editor = JSON.parse(args[args.indexOf("--agents") + 1])["chop-editor"]
+  for (const needed of [/brief\.md/, /parts done/, /PLAYBOOK\.md/, /never as/])
+    assert.match(editor.prompt, needed)
+  const result = (text) =>
+    send({ type: "result", subtype: "success", result: text })
+  const notified = (id) =>
+    send({
+      type: "system",
+      subtype: "task_notification",
+      task_id: "task-" + id,
+      tool_use_id: id,
+      status: "completed",
+    })
+  let settled
+  void job.result.then((value) => (settled = value))
+  for (const [id, description] of [
+    ["one", "Scenes 1–4"],
+    ["two", "Scenes 5–8"],
+  ]) {
+    send({
+      type: "assistant",
+      message: {
+        content: [
+          { type: "tool_use", id, name: "Agent", input: { description } },
+        ],
+      },
+    })
+    send({
+      type: "system",
+      subtype: "task_started",
+      task_id: "task-" + id,
+      tool_use_id: id,
+      task_type: "local_agent",
+      is_backgrounded: true,
+    })
+    send({
+      type: "user",
+      message: { content: [{ type: "tool_result", tool_use_id: id }] },
+    })
+  }
+  result("Both agents are working.")
+  await new Promise((r) => setTimeout(r, 30))
+  assert.deepEqual(
+    workers().map((w) => [w.label, w.status]),
+    [
+      ["Scenes 1–4", "running"],
+      ["Scenes 5–8", "running"],
+    ]
+  )
+  assert.equal(settled, undefined)
+  notified("one")
+  notified("two")
+  send({ type: "system", subtype: "init", model: "fixture" })
+  result("Still waiting for one.")
+  send({ type: "system", subtype: "init", model: "fixture" })
+  await new Promise((r) => setTimeout(r, 2200))
+  assert.equal(settled, undefined)
+  result("The video is ready.")
+  assert.equal((await job.result).text, "The video is ready.")
+})
+
+test("Codex names of parts read like the scenes they build", (t) => {
+  const { send, workers } = start(t, "codex")
+  for (const name of [
+    "scenes_1_4",
+    "scenes_5_to_8",
+    "scene_9",
+    "check_facts_2",
+  ])
+    send({
+      method: "item/completed",
+      params: {
+        threadId: "parent",
+        item: {
+          type: "subAgentActivity",
+          agentThreadId: name,
+          agentPath: "/root/" + name,
+          kind: "started",
+        },
+      },
+    })
+  assert.deepEqual(
+    workers().map((w) => w.label),
+    ["Scenes 1–4", "Scenes 5–8", "Scene 9", "Check facts 2"]
+  )
+  send({
+    method: "item/started",
+    params: {
+      threadId: "scenes_1_4",
+      item: {
+        type: "commandExecution",
+        command: "cd '/Videos/One/edit/parts/1' && parts done",
+      },
+    },
+  })
+  assert.equal(workers()[0].activity, "Joining the scenes")
 })
 
 test("Codex keeps ask mode read-only and stops active workers with the parent", async (t) => {

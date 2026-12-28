@@ -275,7 +275,7 @@ async function monitor(record, onPreview) {
       if (
         name !== "index.html" &&
         (!/\.(?:css|m?js|json|svg)$/i.test(name ?? "") ||
-          /^(?:Versions|Threads|edit\/frames)\//.test(name))
+          /^(?:Versions|Threads|edit\/frames|edit\/parts)\//.test(name))
       )
         return
       clearTimeout(timer)

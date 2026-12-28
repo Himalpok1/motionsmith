@@ -51,9 +51,23 @@ Under **Style**, each scene shows how it is made. A video can use several looks:
 
 **Storyboard** at the top of the chat opens it again later. Change a line there and press **Make video** to update the video.
 
-You can also change how the voice sounds:
+### Several agents on one video
 
-- **Delivery** makes a voice calm, warm, cheerful, excited, confident, serious, mysterious or sad. It works with ElevenLabs, Gemini and Cartesia.
+A longer storyboard is built by two to four agents at the same time. Your agent first settles what all scenes share, such as colours, fonts and characters. Cast Rapid then divides the scenes, and each agent builds its own group. As groups are finished, Cast Rapid puts them in the video, so the preview fills in. Your agent checks the whole video at the end and gives you one reply.
+
+- The chat shows a line for each group, such as **Scenes 1–4**, and what is happening there. After the reply, open **Built by 4 agents** to see them again.
+- If a group isn’t finished, your agent has it built again or finishes it.
+- Several agents can use more of your plan, or of your API credit, than one agent does. To use one, say so in chat before you press **Make video**: “build it with one agent”.
+- Short videos and cuts of your own footage are always made by one agent.
+
+### How the voice sounds
+
+In the storyboard you can also change:
+
+- **How** under each line says how it is said, such as “whispering, trying not to be heard”. Your agent writes one for every spoken scene, and you can change it. ElevenLabs (Eleven v3 and v4) and Gemini follow it word for word.
+- **Delivery** makes a voice calm, warm, cheerful, playful, excited, confident, serious, mysterious, sad, scared, angry or urgent. It works with ElevenLabs, Gemini and Cartesia. Deepgram’s Flux voices only get calmer or livelier, and its other voices have one tone.
+- **Directions inside a line** go in brackets: `They stopped. [whispers] They’re looking at us.` They are not read aloud or shown on screen.
+- Voices that run on your Mac can’t act. The storyboard tells you when a voice can’t follow its directions.
 - **Pauses** sets the quiet between scenes, and **Voice volume** turns the voice down.
 - **Pronunciation** is for names a voice gets wrong. Write `Kyiv` sounds like `Keev`. Words on screen keep their spelling.
 - **Voice** in a scene gives it another speaker. Where a voice says a line a little differently each time, **Another take** records it again.
@@ -66,13 +80,13 @@ Open **Audio** in the rail to try voices, get more, and choose the one new video
 
 **On this Mac.** Five models run offline and cost nothing. They are stored in `~/Library/Application Support/Cast Rapid Voices`. Press **Remove** to delete one.
 
-| Model | Download | Voices | You can publish it |
-| --- | --- | --- | --- |
-| Kokoro | 354 MB | 28 American and British. Needs Apple silicon | Yes (Apache 2.0) |
-| Supertonic 3 | 129 MB | 10, each in 31 languages | Yes. Say that the voice is made by AI, and don’t imitate a real person without consent (OpenRAIL-M) |
-| Pocket TTS | 101 MB | 4 English narrators | Yes, if you credit Kyutai (CC BY 4.0) |
-| Kitten TTS Mini | 68 MB | 8 English | Yes (Apache 2.0) |
-| Piper | 95 MB | 1 British and 1 American | Yes (MIT) |
+| Model           | Download | Voices                                       | You can publish it                                                                                  |
+| --------------- | -------- | -------------------------------------------- | --------------------------------------------------------------------------------------------------- |
+| Kokoro          | 354 MB   | 28 American and British. Needs Apple silicon | Yes (Apache 2.0)                                                                                    |
+| Supertonic 3    | 129 MB   | 10, each in 31 languages                     | Yes. Say that the voice is made by AI, and don’t imitate a real person without consent (OpenRAIL-M) |
+| Pocket TTS      | 101 MB   | 4 English narrators                          | Yes, if you credit Kyutai (CC BY 4.0)                                                               |
+| Kitten TTS Mini | 68 MB    | 8 English                                    | Yes (Apache 2.0)                                                                                    |
+| Piper           | 95 MB    | 1 British and 1 American                     | Yes (MIT)                                                                                           |
 
 **Cloud services.** Connect ElevenLabs, Google Gemini, Cartesia or Deepgram with your own API key. A script is only sent when you choose one of these voices, and the service charges your account. Keys are encrypted with your Mac’s Keychain. Lines you have heard or recorded are kept, so they are not charged again until you change them.
 
@@ -97,7 +111,7 @@ Type `@` to search across the library. Use the category buttons or ⌥↑ and �
 - **Media** lets you attach files from other projects or videos. Cast Rapid copies them into the current video when you send.
 - **Videos** make those cuts available to edit. **Projects** include shared media and the project’s unarchived videos at the time you send. Tell the agent which cuts to change.
 
-For example, select two videos with `@` and ask “Use a subagent for each of these. Cut each to 15 seconds and keep the first spoken line.” Or ask two agents to work on the opening and closing sections of one video. The main agent integrates the sections. Expand **Subagents** to see the individual tasks and their status. Delegation depends on the installed CLI and model and can use additional provider capacity.
+For example, select two videos with `@` and ask “Use a subagent for each of these. Cut each to 15 seconds and keep the first spoken line.” A row for each agent shows its task and how far it is. After the reply, open **2 agents helped** to see them again. Delegation depends on the installed CLI and model and can use additional provider capacity.
 
 The video count above the composer shows the home video and any additional videos available for follow-ups. Click it to visit a video, remove one from the next request or return to just this video. A new video or project mention replaces the previous batch. Use **Queue** to expand a batch during a running turn. While one thread is working, you can prepare another draft on the same cut. Follow **View thread** to answer questions or stop the work. Each changed cut has its own validation and recovery history.
 
@@ -106,8 +120,8 @@ You can also ask for work by name. The agent can search a temporary index of the
 <details>
 <summary>See the batch controls in Cast Rapid</summary>
 
-| Find a project with `@`                                                            | Approve additional videos                                                  | Follow two subagents                                                                            |
-| ---------------------------------------------------------------------------------- | -------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| Find a project with `@`                                                            | Approve additional videos                                                        | Follow two subagents                                                                            |
+| ---------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
 | ![Search results for the Two takes project and its two videos](agent/mentions.png) | ![Cast Rapid asks to include Citrine and create New highlight](agent/access.png) | ![Opening and End card running in parallel while Codex waits for approval](agent/subagents.png) |
 
 These screenshots come from the desktop tests, which use sample projects and simulated agent responses.
@@ -197,9 +211,19 @@ Not sure what to make? Choose **Try an example** under the prompt on the New vid
 
 **Shots** has 42 ready-made scenes for motion graphics: titles, words, numbers and charts, ideas such as steps and comparisons, phone, browser and chat screens, three transitions and an end card. Choose one or type `#` and its name, then say what it should show, for example “#BarRise with our sales per month, then #EndCard”. Shots in one video share colours and a font, and work in wide and vertical videos. Each one is a clip in the timeline, so you can move it, trim it or ask for other words. A big number can have a line above it and start its count where you say, for example “#BigCount from 40 to 4,250 books”. PhoneTilt, BrowserScroll, PictureWall, TextWindow, CompareSlider and CardRing show your own pictures when you attach them.
 
-**Effects** has 16 ready-made effects for footage of a person or a product, such as a word behind you, cards that circle you, a checklist or a punch-in. Choose **Use** or type `#` and its name, then say when it happens and what it says, for example “#BehindWord on *focus* at 0:12”. The agent finds you in the shot with the person detection built into macOS, so nothing is downloaded or uploaded, and keeps graphics off your face. Change the words or move the effect in the timeline afterwards. A cutout covers the footage that was under the effect when it was added. If you move the effect to another part of the video, ask the agent to add it again there.
+**Effects** has 16 ready-made effects for footage of a person or a product, such as a word behind you, cards that circle you, a checklist or a punch-in. Choose **Use** or type `#` and its name, then say when it happens and what it says, for example “#BehindWord on _focus_ at 0:12”. The agent finds you in the shot with the person detection built into macOS, so nothing is downloaded or uploaded, and keeps graphics off your face. Change the words or move the effect in the timeline afterwards. A cutout covers the footage that was under the effect when it was added. If you move the effect to another part of the video, ask the agent to add it again there.
 
 **My styles** starts empty. Open **Styles** in the rail at the left to bundle instructions, files or both. A single style can cover any mix of decisions, and you can combine several styles in a prompt. You can also save a reference note or any agent reply as a style. Display names keep their punctuation. Cast Rapid collapses repeated spaces and creates a separate hyphenated handle for use in chat. Styles are available across projects by default. The project checkbox limits where a style appears in the # picker. It does not limit which styles the agent can consult. Choose **Save look** on a supported caption to capture its typography and a sample. Select it with `#` in a prompt to share its instructions and asset context with the agent. The library stores each style in its own folder under Styles with style.md, style.json and Assets.
+
+### Create a style in a chat
+
+Open **Styles** and choose **New style**. Describe the look, the mood and how things should move, as you would to a person. Under the message are two link fields, one for a GitHub repository and one for a YouTube video or any other page. **Add files** and **Add folder** take pictures, videos, notes and more.
+
+Cast Rapid looks at the references on your Mac: it reads a repository’s design files, takes stills from a video, and measures the colours and fonts of a web page. Your agent gets those with your words, on your plan. The first version of the style appears beside the chat. Ask for changes (“slower”, “use a dark background”), or edit the name, description, colours and instructions yourself. If there is no picture to show, your agent draws a preview.
+
+If the draft is close to a style you already have, the chat says so. **Update the old one** folds the new ideas into that style and shows you which lines are new or removed. Its name, preview, files and project stay. **Save as new** keeps them apart, and you can still switch back to a new style until you save. You can also ask: “improve my Ink Toon style with this”. Videos you already made keep their own copy of the style. Styles that come with the app aren’t changed.
+
+Nothing is added to your library until you choose **Save style** or **Save and use**. You can leave and come back, the conversation stays. **Start over** clears it. To write everything yourself, choose **Fill in the details yourself instead**.
 
 ### Share a style
 
@@ -261,6 +285,8 @@ The companion app works on the same library as Cast Rapid on your Mac. From the 
 - Watch, export, share or save a video.
 - Rename, move, archive and delete videos, and manage projects, media, styles, assets and voices.
 
+Before you start, put the iPhone and the Mac on the same Wi-Fi network, or set up [Tailscale](https://tailscale.com) on both with the same account. With Tailscale the phone also works away from home.
+
 1. Turn on **Settings → iPhone → Allow my iPhone to use this Mac**. macOS may ask whether Cast Rapid can accept incoming connections. The phone needs that.
 2. Open the companion app and scan the code. A code works once, for ten minutes. **Copy link instead** gives you the same code as a link.
 
@@ -268,7 +294,7 @@ No iPhone section in Settings? Then this copy of Cast Rapid is older than the ph
 
 What you write on the phone is kept when the app closes or the connection drops, and a message that is sent again after a lost answer arrives only once. If a scene changed on both devices, the phone shows both versions and you choose.
 
-Cast Rapid must be open and the Mac awake. Cast Rapid keeps the Mac awake while an agent works, but not between jobs. The phone and the Mac need the same network, or a private one such as Tailscale.
+Cast Rapid must be open and the Mac awake. Cast Rapid keeps the Mac awake while an agent works, but not between jobs. Away from the Mac’s Wi-Fi, Tailscale must be connected on both devices.
 
 You can change the agent, model and effort from the phone. Some things stay on the Mac: how much the agent may do without asking, API keys, and choosing the library folder. The phone can answer permission requests, so only connect a phone you trust. The connection is encrypted, and the phone accepts only this Mac’s certificate. To remove a phone, press **Disconnect** beside it in Settings.
 

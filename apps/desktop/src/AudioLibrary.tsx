@@ -25,6 +25,8 @@ import {
   voiceLabel,
   voiceMenu,
   voicesChanged,
+  actors,
+  voiceHome,
 } from "./voices"
 import "./audio.css"
 
@@ -136,6 +138,7 @@ export function AudioLibrary({
               onClick={() => void choose()}
             >
               <span>{voiceLabel(voice, voices)}</span>
+              {chosen && <small>{voiceHome(chosen)}</small>}
               {chosen?.language && (
                 <small>{languageName(chosen.language)}</small>
               )}
@@ -218,6 +221,15 @@ export function AudioLibrary({
             </small>
           )}
         </section>
+
+        {usual && !usual.delivery && actors(voices).length > 0 && (
+          <p className="audio-about" role="note">
+            New videos still use {usual.name} from {voiceHome(usual)}, which
+            can’t act. For voices with emotion, choose one from{" "}
+            {[...new Set(actors(voices).map((v) => v.source))].join(" or ")}{" "}
+            above and press <b>Use for new videos</b>.
+          </p>
+        )}
 
         <section aria-label="On this Mac">
           <h2 className="section-name">On this Mac</h2>
@@ -539,7 +551,11 @@ function Service({
         {s.connected && (
           <small>
             Connected · {plural(s.voices, "voice")}
-            {s.delivery ? " · Takes directions" : ""}
+            {s.directs
+              ? " · Acts out any direction"
+              : s.delivery
+                ? " · Takes a delivery"
+                : ""}
           </small>
         )}
         {s.connected && s.models.length > 1 && (

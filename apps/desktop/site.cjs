@@ -245,10 +245,12 @@ async function findLogo(from, tokens) {
 
 // ---- The capture -----------------------------------------------------------
 
-async function capture(dir, url, { signal } = {}) {
+// `plain` is for a folder that holds no video.
+async function capture(dir, url, { signal, plain = false } = {}) {
   const page = address(url)
-  const { stage } = await open(dir)
+  const { stage } = plain ? {} : await open(dir)
   const tall =
+    !!stage &&
     Number(stage.attrs["data-height"]) > Number(stage.attrs["data-width"])
   const temp = await fs.mkdtemp(join(tmpdir(), "site-"))
   const from = join(temp, "page")

@@ -1,0 +1,8 @@
+#!/bin/sh
+# Lets several agents build one long video. Run `parts` to see how.
+app="$(cd "$(dirname "$0")/../.." && pwd)"
+if [ -n "$MOTIONSMITH_NODE" ]; then
+  export ELECTRON_RUN_AS_NODE=1
+  exec "$MOTIONSMITH_NODE" "$app/parts.cjs" "$@"
+fi
+exec node "$app/parts.cjs" "$@"

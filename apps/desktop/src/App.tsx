@@ -2812,6 +2812,7 @@ function Workspace({
               <StyleBook
                 projects={projects}
                 agent={{ provider, model, effort }}
+                picker={picker}
                 page
                 key={gallery.filter}
                 seed={{ filter: gallery.filter }}
@@ -3582,6 +3583,7 @@ function Workspace({
           {styles && (
             <StyleBook
               agent={{ provider, model, effort }}
+              picker={picker}
               project={poolName}
               seed={styles}
               close={() => editStyle(null)}

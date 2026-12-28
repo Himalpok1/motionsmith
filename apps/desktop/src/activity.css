@@ -144,6 +144,7 @@
   flex: none;
 }
 .activity-log li[data-state="completed"] > span,
+.activity-log li[data-state="passed"] > span,
 .activity-log li[data-state="pending"] > span {
   color: var(--muted);
 }
@@ -170,7 +171,7 @@
 }
 .subagents li > span:last-child {
   margin-left: auto;
-  max-width: 45%;
+  max-width: 62%;
   text-align: right;
   color: var(--muted);
 }

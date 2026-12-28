@@ -76,11 +76,15 @@ export const deliveries = [
   "calm",
   "warm",
   "cheerful",
+  "playful",
   "excited",
   "confident",
   "serious",
   "mysterious",
   "sad",
+  "scared",
+  "angry",
+  "urgent",
 ]
 export const titled = (word: string) => word[0].toUpperCase() + word.slice(1)
 export const speeds = [
@@ -91,16 +95,44 @@ export const speeds = [
   { label: "Very fast", value: 1.3 },
 ]
 
+// The same rule as in voice.cjs: "ElevenLabs" or "Bella (ElevenLabs)".
+function serviceVoice(key: string, voices: Voice[]) {
+  const own = voices.filter(
+    (v) =>
+      v.cloud &&
+      [v.cloud, v.source!.toLowerCase()].some((name) => key.includes(name))
+  )
+  if (!own.length) return
+  const name = key
+    .replaceAll(own[0].source!.toLowerCase(), " ")
+    .replaceAll(own[0].cloud!, " ")
+    .replace(/[^\p{L}\p{N}]+/gu, " ")
+    .trim()
+  return name
+    ? own.find((v) => v.name.toLowerCase() === name)
+    : (own.find((v) => v.usual) ??
+        own.find((v) => /^en/.test(v.language) && !/^untitled/i.test(v.name)) ??
+        own[0])
+}
 export function currentVoice(id: string, voices: Voice[]) {
   const key = id.toLowerCase()
   return (
     voices.find((v) => v.id.toLowerCase() === key) ??
     voices.find((v) => v.name.toLowerCase() === key) ??
     (id
-      ? undefined
+      ? serviceVoice(key, voices)
       : (voices.find((v) => v.usual) ?? voices.find((v) => !v.source)))
   )
 }
+// Two voices can share a name, so say where this one comes from.
+export const voiceHome = (voice?: Voice) =>
+  !voice
+    ? ""
+    : (voice.source ??
+      (voice.engine ? (engineNames[voice.engine] ?? voice.engine) : "This Mac"))
+// Voices from connected services that can act a line.
+export const actors = (voices: Voice[]) =>
+  voices.filter((v) => v.cloud && v.delivery)
 export const languageName = (code: string) => {
   try {
     return new Intl.DisplayNames(undefined, { type: "language" }).of(code)!
@@ -286,6 +318,7 @@ export function useSample(warn: (text: string) => void) {
       () =>
         window.chop.voiceSample(voice, speed, text, {
           delivery: how?.delivery,
+          direction: how?.direction,
           take: how?.take,
         }),
       how?.volume

@@ -8,6 +8,7 @@ import {
   AlertCircleIcon,
   HierarchyIcon,
   StopCircleIcon,
+  ArrowTurnBackwardIcon,
 } from "@hugeicons/core-free-icons"
 import "./activity.css"
 import Markdown from "react-markdown"
@@ -295,7 +296,7 @@ export const Reply = memo(function Reply({
           </button>
         )}
       </strong>
-      <Subagents workers={workers} />
+      <Subagents workers={workers} outcome="done" />
       <Markdown
         skipHtml
         remarkPlugins={tables}
@@ -344,55 +345,110 @@ export const Reply = memo(function Reply({
     </article>
   )
 })
+type Worker = NonNullable<Progress["workers"]>[number]
+const agents = (n: number) => n + (n === 1 ? " agent" : " agents")
+// A part of a storyboard is named after its scenes. Other agents research, or
+// edit a video each, so they aren't said to have built this one.
+const isPart = (w: Worker) => /^Scenes? \d+(\s*[–-]\s*\d+)?$/.test(w.label)
+const isActive = (w: Worker) =>
+  w.status === "starting" || w.status === "running"
+function agentSummary(workers: Worker[], outcome: "live" | "done" | "error") {
+  const count = (status: Worker["status"]) =>
+    workers.filter((w) => w.status === status).length
+  const working = workers.filter(isActive).length
+  const done = count("completed")
+  const open =
+    outcome === "error"
+      ? workers.filter((w) => w.status === "failed")
+      : workers.filter((w) => w.status === "failed" && !isPart(w))
+  const unfinished = open.length ? open.length + " didn’t finish" : ""
+  const join = (parts: (string | false)[]) => parts.filter(Boolean).join(" · ")
+  if (outcome === "live" && working)
+    return join([
+      agents(working) + " working",
+      done > 0 && done + " done",
+      unfinished,
+    ])
+  if (outcome !== "done")
+    return join([
+      done > 0 && agents(done) + " done",
+      unfinished,
+      count("stopped") > 0 && count("stopped") + " stopped",
+      !done && !unfinished && !count("stopped") && agents(workers.length),
+    ])
+  const built = workers.filter(isPart)
+  const others = workers.length - built.length
+  return join([
+    built.some((w) => w.status === "completed") &&
+      "Built by " + agents(built.length),
+    others > 0 && (built.length ? others : agents(others)) + " helped",
+    unfinished,
+    built.length > 0 &&
+      !built.some((w) => w.status === "completed") &&
+      "Finished by the main agent",
+  ])
+}
+function agentState(w: Worker, outcome: "live" | "done" | "error") {
+  if (isActive(w))
+    return w.activity || (w.status === "starting" ? "Starting" : "Working")
+  if (w.status === "completed") return "Done"
+  // Another agent or the main one finishes a part that comes back incomplete.
+  if (isPart(w) && outcome !== "error") return "Passed to the main agent"
+  return w.status === "failed" ? "Didn’t finish" : "Stopped"
+}
 function Subagents({
-  workers,
-  live = false,
+  workers: all,
+  outcome,
 }: {
   workers: Progress["workers"]
-  live?: boolean
+  outcome: "live" | "done" | "error"
 }) {
-  if (!workers?.length) return null
-  const complete = workers.filter((w) => w.status === "completed").length
-  const failed = workers.filter((w) => w.status === "failed").length
-  const stopped = workers.filter((w) => w.status === "stopped").length
-  const running = workers.length - complete - failed - stopped
-  const summary = [
-    running && running + " running",
-    failed && failed + " failed",
-    stopped && stopped + " stopped",
-  ].filter(Boolean)
+  if (!all?.length) return null
+  // A second try at a part takes the place of the first.
+  const workers = all.flatMap((w, i) => {
+    if (!isPart(w)) return w
+    const tries = all.filter((other) => other.label === w.label)
+    return tries[0] === all[i] ? tries.at(-1)! : []
+  })
   return (
-    <details className="subagents" open={live}>
+    <details className="subagents" open={outcome === "live"}>
       <summary>
         <Icon icon={HierarchyIcon} size={15} />
-        <span>
-          {workers.length} {workers.length === 1 ? "subagent" : "subagents"}
-          {" · "}
-          {summary.length ? summary.join(" · ") : "Completed"}
-        </span>
+        <span>{agentSummary(workers, outcome)}</span>
         <Icon icon={ArrowDown01Icon} size={14} />
       </summary>
-      <ol className="activity-log" aria-label="Subagent activity">
-        {workers.map(({ id, label, status, activity }) => (
-          <li key={id} data-state={status}>
-            {status === "starting" || status === "running" ? (
-              <i className="spinner" />
-            ) : (
-              <Icon
-                icon={
-                  status === "completed"
-                    ? Tick02Icon
-                    : status === "failed"
-                      ? AlertCircleIcon
-                      : StopCircleIcon
-                }
-                size={14}
-              />
-            )}
-            <span>{label}</span>
-            <span>{activity || status[0].toUpperCase() + status.slice(1)}</span>
-          </li>
-        ))}
+      <ol className="activity-log" aria-label="Agents">
+        {workers.map((w) => {
+          const passed = isPart(w) && outcome !== "error"
+          const failed = w.status === "failed" && !passed
+          return (
+            <li
+              key={w.id}
+              data-state={
+                w.status === "failed" && !failed ? "passed" : w.status
+              }
+            >
+              {isActive(w) ? (
+                <i className="spinner" />
+              ) : (
+                <Icon
+                  icon={
+                    w.status === "completed"
+                      ? Tick02Icon
+                      : failed
+                        ? AlertCircleIcon
+                        : passed
+                          ? ArrowTurnBackwardIcon
+                          : StopCircleIcon
+                  }
+                  size={14}
+                />
+              )}
+              <span>{w.label}</span>
+              <span>{agentState(w, outcome)}</span>
+            </li>
+          )
+        })}
       </ol>
     </details>
   )
@@ -532,7 +588,7 @@ export function Turn({
               Set up Cast Rapid
             </button>
           )}
-        <Subagents workers={job?.workers} />
+        <Subagents workers={job?.workers} outcome="error" />
         <button className="pill" onClick={retry}>
           Send to {names[provider]}
         </button>
@@ -549,7 +605,7 @@ export function Turn({
       )}
       <Usage data={job} />
       <Activity job={job} id={id} />
-      <Subagents workers={job.workers} live />
+      <Subagents workers={job.workers} outcome="live" />
       {job.questions ? (
         <form
           key={job.requestId}

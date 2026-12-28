@@ -16,6 +16,57 @@ let roots = process.argv.includes("--add-dir")
       process.argv.indexOf("--verbose")
     )
   : []
+// Follows the last message, and shows what the agent was given.
+function draftedStyle(text) {
+  const fs = require("node:fs")
+  const { conversation, references, draft, library, updating } = JSON.parse(
+    text.split("\n")[1]
+  )
+  const said = conversation.at(-1).text
+  for (const r of references)
+    for (const picture of [...(r.pictures ?? []), ...(r["look first"] ?? [])])
+      fs.accessSync(picture)
+  if (said === "Just a question") return "Nothing changed."
+  const close = said.startsWith("Close to") && library?.[0]
+  if (updating)
+    return (
+      "I added the new movement and kept the rest.\n=== STYLE ===\n" +
+      JSON.stringify({
+        name: "Another name",
+        summary: "Warm paper, now with folds",
+        colors: [],
+        changes: [
+          {
+            old: "0.4 seconds.",
+            new: "0.4 seconds.\n\n**Folds** Edges fold up in 0.3 seconds.",
+          },
+        ],
+      })
+    )
+  if (said === "Break it") return 'Half a reply\n=== STYLE ===\n{"name":'
+  const read = references.filter((r) => r.about).length
+  return (
+    `I looked at ${read} of ${references.length} references.\n` +
+    "=== STYLE ===\n```json\n" +
+    JSON.stringify({
+      name: draft?.name ?? "Amber Paper",
+      summary: "Warm paper shapes on ink",
+      colors: ["#1b1a2e", "#ffc53d", "#ff7a5c", "red"],
+      detail: draft
+        ? draft.detail + "\n\nChanged: " + said
+        : "**Look** Cut paper.\n\n**Movement** 0.4 seconds.",
+      pictures: [
+        "../secret.png",
+        ...references.flatMap((r) => r.pictures ?? []).slice(0, 2),
+      ],
+      replies: ["Make it slower", "Use fewer colours"],
+      ...(close && {
+        similar: { id: close.id, why: "Both are cut from warm paper." },
+      }),
+    }) +
+    "\n```"
+  )
+}
 function workspaceTest(text) {
   const fs = require("node:fs")
   const assert = require("node:assert/strict")
@@ -159,6 +210,93 @@ function workspaceTest(text) {
     worker("opening", "completed")
     worker("end_card", "completed")
   }
+}
+// A storyboard built in parts: one part needs a second try, and the main agent
+// finishes another. It waits for edit/continue, so a test can look at it.
+function partsTest() {
+  const fs = require("node:fs")
+  const labels = ["Scenes 1–4", "Scenes 5–8", "Scenes 9–11", "Scene 12"]
+  const key = (label, attempt = "") =>
+    label.toLowerCase().replace(/\W+/g, "_") + attempt
+  const tool = (id, name, input, parent) =>
+    send({
+      type: "assistant",
+      parent_tool_use_id: parent,
+      message: { content: [{ type: "tool_use", id, name, input }] },
+    })
+  const codex = (method, item, thread = threadId) =>
+    send({ method, params: { threadId: thread, item } })
+  const spawned = (id, label, kind) =>
+    codex("item/completed", {
+      type: "subAgentActivity",
+      id: id + kind,
+      kind,
+      agentThreadId: id,
+      agentPath: "/root/" + key(label),
+    })
+  const command = (id, command) => {
+    if (provider === "claude") {
+      tool(id, "Bash", { command })
+      return send({
+        type: "user",
+        message: { content: [{ type: "tool_result", tool_use_id: id }] },
+      })
+    }
+    const item = { id, type: "commandExecution", command }
+    codex("item/started", item)
+    codex("item/completed", { ...item, status: "completed", exitCode: 0 })
+  }
+  const begin = (id, label) => {
+    if (provider === "codex") spawned(id, label, "started")
+    else
+      tool(id, "Agent", {
+        description: label,
+        subagent_type: "chop-editor",
+        run_in_background: false,
+      })
+  }
+  const work = (id, path) => {
+    if (provider === "codex")
+      codex("item/started", { type: "fileChange", changes: [{ path }] }, id)
+    else tool(id + "-edit", "Write", { file_path: path }, id)
+  }
+  const end = (id, label, failed) => {
+    if (provider === "claude")
+      return send({
+        type: "user",
+        message: {
+          content: [{ type: "tool_result", tool_use_id: id, is_error: failed }],
+        },
+      })
+    if (!failed) return spawned(id, label, "completed")
+    codex("item/completed", {
+      type: "collabAgentToolCall",
+      tool: "wait",
+      agentsStates: { [id]: { status: "errored" } },
+    })
+  }
+  command("split", "parts split")
+  for (const [i, label] of labels.entries()) {
+    begin(key(label), label)
+    work(key(label), `/video/edit/parts/${i + 1}/index.html`)
+  }
+  end(key(labels[0]), labels[0])
+  const wait = setInterval(() => {
+    if (!fs.existsSync("edit/continue")) return
+    clearInterval(wait)
+    fs.rmSync("edit/continue")
+    end(key(labels[1]), labels[1], true)
+    end(key(labels[2]), labels[2])
+    end(key(labels[3]), labels[3], true)
+    begin(key(labels[1], "_again"), labels[1])
+    end(key(labels[1], "_again"), labels[1])
+    command("join", "parts join")
+    fs.writeFileSync(
+      "index.html",
+      '<div data-composition-id="root" data-width="640" data-height="360" data-start="0" data-duration="8"><span>All scenes</span></div>'
+    )
+    respond("done")
+  }, 50)
 }
 // Two versions of a simple character, or a changed one, for the Assets page.
 function drawnAsset(text) {
@@ -328,17 +466,19 @@ function respond(text) {
                 : "without changes")
           : refresh
             ? proposed
-            : text.startsWith("Asset drawing request")
-              ? drawnAsset(text)
-              : text.startsWith("Style preview request")
-                ? '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360"><rect width="640" height="360" fill="#222"/><text x="320" y="200" text-anchor="middle" font-size="72" fill="#f4b84d">Amber</text></svg>'
-                : (resumed ? "Resumed" : "Connected") +
-                  " with **" +
-                  provider +
-                  "**. No footage required. " +
-                  model +
-                  " " +
-                  effort
+            : text.startsWith("Style chat request")
+              ? draftedStyle(text)
+              : text.startsWith("Asset drawing request")
+                ? drawnAsset(text)
+                : text.startsWith("Style preview request")
+                  ? '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360"><rect width="640" height="360" fill="#222"/><text x="320" y="200" text-anchor="middle" font-size="72" fill="#f4b84d">Amber</text></svg>'
+                  : (resumed ? "Resumed" : "Connected") +
+                    " with **" +
+                    provider +
+                    "**. No footage required. " +
+                    model +
+                    " " +
+                    effort
   if (text.endsWith("Steering test")) {
     send({
       method: "item/agentMessage/delta",
@@ -453,6 +593,7 @@ function respond(text) {
       })
     return
   }
+  if (text.endsWith("Build in parts")) return partsTest()
   if (text.endsWith("Please wait")) return
   if (provider === "codex" && text.endsWith("Quiet export")) {
     const item = {

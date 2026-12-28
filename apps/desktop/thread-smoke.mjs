@@ -1,5 +1,6 @@
 import { expect } from "@playwright/test"
-import { readFileSync } from "node:fs"
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs"
+import { join } from "node:path"
 import { Projects } from "./projects.cjs"
 
 export async function threadSmoke({
@@ -215,7 +216,9 @@ export async function threadSmoke({
   await expect(entry).toContainText("Parallel batch")
   await entry.click()
   await key("Enter")
-  await expect(p.locator(".turn .subagents summary")).toContainText("2 running")
+  await expect(p.locator(".turn .subagents summary")).toContainText(
+    "2 agents working"
+  )
   await expect(p.locator(".batch-selection")).toContainText("3 videos")
   await shot("batch-live-light")
   await key("Meta+Backslash")
@@ -247,8 +250,8 @@ export async function threadSmoke({
   await shot("batch-live-dark")
   await click("Allow once")
   await expect(replies).toHaveCount(4)
-  await expect(p.locator(".answer .subagents summary")).toContainText(
-    "Completed"
+  await expect(p.locator(".answer .subagents summary")).toHaveText(
+    "2 agents helped"
   )
   await p.locator(".answer .subagents summary").click()
   await expect(
@@ -282,7 +285,7 @@ export async function threadSmoke({
   await key("Enter")
   await expect(replies).toHaveCount(7)
   await expect(replies.last().locator(".subagents summary")).toContainText(
-    "2 subagents"
+    "2 agents helped"
   )
   await follow("Broken batch")
   await expect(p.locator(".turn")).toContainText("incomplete")
@@ -335,8 +338,68 @@ export async function threadSmoke({
   await follow("Parallel sections")
   await expect(replies).toHaveCount(1)
   await expect(replies.locator(".subagents summary")).toContainText(
-    "2 subagents"
+    "2 agents helped"
   )
+  // A storyboard built in parts shows a row for each part, and no error for
+  // one that a second try or the main agent finished.
+  const folder = (await new Projects(root).open()).records.get(home.id).dir
+  mkdirSync(join(folder, "edit"), { recursive: true })
+  for (const [i, agent] of ["claude", "codex"].entries()) {
+    await chooseNative(
+      p.locator(
+        "[data-control=agent]:visible, [data-control=combined]:visible"
+      ),
+      "agent:" + agent
+    )
+    await follow("Build in parts")
+    const live = p.locator(".turn .subagents")
+    await expect(live.locator("summary")).toHaveText(
+      "3 agents working · 1 done"
+    )
+    await expect(live.getByRole("listitem")).toHaveText([
+      "Scenes 1–4Done",
+      "Scenes 5–8Animating the scene",
+      "Scenes 9–11Animating the scene",
+      "Scene 12Animating the scene",
+    ])
+    if (!i) {
+      await reload()
+      await chooseNative(
+        pick,
+        await p.evaluate(async (id) => {
+          const { videos } = await window.chop.open()
+          const { threads } = videos.find((v) => v.id === id)
+          const thread = threads.find((t) =>
+            t.messages.some((m) => m.text === "Build in parts")
+          )
+          return "thread/" + id + "/" + thread.id
+        }, home.id)
+      )
+      await expect(live.getByRole("listitem")).toHaveCount(4)
+      await live.scrollIntoViewIfNeeded()
+      await shot("parts-live-dark")
+      await toggleTheme()
+      await live.scrollIntoViewIfNeeded()
+      await shot("parts-live-light")
+    }
+    writeFileSync(join(folder, "edit/continue"), "")
+    await expect(replies).toHaveCount(2 + i)
+    const built = replies.last().locator(".subagents")
+    await expect(built.locator("summary")).toHaveText("Built by 4 agents")
+    await expect(built).not.toHaveAttribute("open")
+    if (i) await reload()
+    await built.locator("summary").click()
+    await expect(built.getByRole("listitem")).toHaveText([
+      "Scenes 1–4Done",
+      "Scenes 5–8Done",
+      "Scenes 9–11Done",
+      "Scene 12Passed to the main agent",
+    ])
+    await expect(built.locator("li[data-state=failed]")).toHaveCount(0)
+    await built.scrollIntoViewIfNeeded()
+    await shot("parts-built-" + (i ? "dark" : "light"))
+    if (!i) await toggleTheme()
+  }
   // More threads than fit scroll inside the header and stay in the menu.
   for (const text of ["Warmer grade", "Shorter hook", "Louder music"]) {
     await key("Meta+Shift+n")

@@ -31,6 +31,8 @@ import {
   useVoices,
   voiceLabel,
   voiceMenu,
+  actors,
+  voiceHome,
 } from "./voices"
 import { WorkspacePage } from "./WorkspacePage"
 import "./storyboard.css"
@@ -547,6 +549,17 @@ export function StoryboardPage({
       ),
     })
   }
+  // Only voices that can act, for a video that has directions.
+  async function pickActor() {
+    const choice = await window.chop.menu(
+      voiceMenu(undefined, actors(voices), { silent: false }).filter(
+        (item) => item.children && item.sublabel
+      )
+    )
+    if (!choice) return
+    sample.stop()
+    change({ voice: choice })
+  }
   // Whoever asks for these voices wants to use one.
   const shown = useRef(true)
   useEffect(() => {
@@ -570,6 +583,20 @@ export function StoryboardPage({
   const directed = [draft.voice, ...draft.scenes.map((s) => s.voice)].some(
     (id) => id !== undefined && currentVoice(id, voices)?.delivery
   )
+  // A voice that was told how to say its lines, and can't.
+  const plain = !spoken
+    ? undefined
+    : draft.scenes
+        .filter(
+          (s) =>
+            s.say.trim() &&
+            (s.direction || s.delivery || draft.direction || draft.delivery)
+        )
+        .map((s) => s.voice ?? draft.voice)
+        .find((id) => {
+          const own = currentVoice(id, voices)
+          return own && !own.delivery
+        })
   const [spelling, spell] = useState(false)
   const words = draft.pronunciation ?? []
   const known = words.filter((w) => w.word && w.say).length
@@ -647,7 +674,10 @@ export function StoryboardPage({
                     aria-haspopup="menu"
                     onClick={() => void pickVoice()}
                   >
-                    <span>{voiceLabel(draft.voice, voices)}</span>
+                    <span>
+                      {voiceLabel(draft.voice, voices)}
+                      {voice && <small> · {voiceHome(voice)}</small>}
+                    </span>
                     <Icon icon={ArrowDown01Icon} size={14} />
                   </button>
                   <button
@@ -664,7 +694,11 @@ export function StoryboardPage({
                         draft.voice,
                         draft.speed,
                         "This is how your video will sound.",
-                        { delivery: draft.delivery, volume: draft.volume }
+                        {
+                          delivery: draft.delivery,
+                          direction: draft.direction,
+                          volume: draft.volume,
+                        }
                       )
                     }
                   >
@@ -740,7 +774,7 @@ export function StoryboardPage({
                     title={
                       directed
                         ? undefined
-                        : "This voice has one delivery. Cloud voices such as ElevenLabs, Gemini and Cartesia take directions."
+                        : "This voice has one delivery. Cloud voices such as ElevenLabs, Gemini and Cartesia can act."
                     }
                   >
                     Delivery
@@ -974,6 +1008,23 @@ export function StoryboardPage({
                 </button>
               )}
             </small>
+            {plain && speech && (
+              <small className="storyboard-length">
+                {voiceLabel(plain, voices)} (
+                {voiceHome(currentVoice(plain, voices))}) can’t act, so these
+                directions change nothing.
+                <button
+                  disabled={locked}
+                  onClick={() =>
+                    actors(voices).length ? void pickActor() : openAudio()
+                  }
+                >
+                  {actors(voices).length
+                    ? "Choose a voice that can"
+                    : "Connect a voice that can"}
+                </button>
+              </small>
+            )}
             {voice?.cloud && (
               <small className="storyboard-length">
                 {voice.source} reads this on your account. Lines you have heard
@@ -1040,6 +1091,22 @@ export function StoryboardPage({
                         onChange={(e) => edit(i, { say: e.target.value })}
                       />
                     </label>
+                    {spoken && scene.say.trim() && (
+                      <label>
+                        How
+                        <textarea
+                          rows={1}
+                          aria-label="How it is said"
+                          value={scene.direction ?? ""}
+                          maxLength={200}
+                          disabled={locked}
+                          placeholder="How to say it, such as whispering, out of breath"
+                          onChange={(e) =>
+                            edit(i, { direction: e.target.value || undefined })
+                          }
+                        />
+                      </label>
+                    )}
                     <label>
                       Shows
                       <textarea

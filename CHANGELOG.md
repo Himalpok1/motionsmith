@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- **Longer videos are built by several agents at once.** After you press **Make video**, your agent settles the colours, fonts and characters, and two to four agents then build a few scenes each at the same time. Finished scenes appear in the preview one group after another. The chat shows who is working on which scenes, and you still get one reply. Several agents can use more of your plan than one. For a single agent, say so in chat, such as “build it with one agent”. Short videos and cuts of your own footage are made by one agent, as before.
+- **Claude Code’s helpers finish their work.** When Claude Code let agents work in the background, the turn could end before they were done. Now Cast Rapid waits for them.
+- **Voices that act.** Your agent now directs the performance while it writes the script: who is speaking, and how each line is said. ElevenLabs and Gemini follow those directions in plain words, and Cartesia gets the closest emotion. Change them under **How** in the storyboard, or write `[whispers]` inside a line. There are four new deliveries: playful, scared, angry and urgent.
+- **Whispers stay quiet.** Every line used to be evened out to one loudness, which flattened the performance. Now each line keeps its own soft and loud parts.
+- **You can see which voice you have.** Voices show where they come from, such as Bella from ElevenLabs or Bella from Kitten TTS. The storyboard and the Audio page say when a voice can’t act, and an agent no longer swaps your cloud voice for another one.
+- **Deepgram’s Flux voices.** They can be calmer or livelier.
+- **Create a style by talking about it.** **New style** is now a chat. Describe what you have in mind, add a GitHub link, a YouTube video or any other page, files or a folder, and your agent writes the style beside the conversation. Ask for changes or edit it yourself, then save. The form is still there if you prefer it.
+- **Update a style instead of making a twin.** When a new style is close to one you have, the chat offers to update that one. You see what changes before you save.
 - **Share your styles.** Sign in with GitHub and choose **Share Publicly…** in the menu of one of your styles. You see exactly what others will get before you send it, and it appears after a review. Find styles from other people under **Styles → Shared** and add them to your own. Looking around needs no sign-in.
 - **A new name.** Motionsmith is now Cast Rapid. Your videos, settings, API keys, voices and paired iPhone stay where they are.
 - **Exports always match the video.** A changed picture, clip, font or script inside a cut now makes a new MP4. Before, an old one could be used again. History, copies and undo keep those files together too.
