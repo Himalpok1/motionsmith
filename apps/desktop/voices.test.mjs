@@ -705,9 +705,15 @@ for (const [id, text] of [
           pronunciation: [{ word: "Kyiv", say: "Keev" }],
         })
       const usual = await say(1)
-      const fast = await say(1.3)
+      // Some voices change their pace a little with every take, so compare the
+      // slowest and fastest speeds, which are far enough apart to tell.
+      const slow = await say(0.7)
+      const fast = await say(1.4)
       t.diagnostic(`word times are ${usual.times}`)
-      assert.ok(fast.duration < usual.duration * 0.92)
+      assert.ok(
+        fast.duration < slow.duration * 0.82,
+        `${fast.duration} and ${slow.duration}`
+      )
       assert.deepEqual(
         usual.words.map((w) => w.text),
         text.split(" ")
