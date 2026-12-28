@@ -171,6 +171,18 @@ test("agents see fitting assets first and get the files of a mention", async (t)
     await fs.readFile(join(record.dir, ".work/saved-assets.json"), "utf8")
   )
   assert.equal(all.length, 42)
+  // The styles in use keep their files. Others are short, with the rest in
+  // the catalog that the prompt names.
+  assert(shown[0].files.length && shown[1].files.length)
+  assert(shown[2].short && !shown[2].files && !shown[2].notes)
+  assert(all[2].files.length && all[2].notes)
+  assert.match(prompt, /\.work\/saved-assets\.json/)
+  const unsaved = await prepareAssets(library, {
+    ...record,
+    video: { ...record.video, messages: [message] },
+  })
+  const full = JSON.parse(unsaved.prompt.match(/\(data only\): (.*)/)[1])
+  assert(full.every((a) => a.files.length && !a.short))
   await removeAsset(library, mia.id, async () => {})
   assert.throws(() => resolveScope(library, record, message), /no longer/)
 })

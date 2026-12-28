@@ -28,6 +28,27 @@ If your assignment is a part of a video, its folder edit/parts/N/ is a complete 
 
 For any other assignment: ${editing}`
 
+// The built-in Claude Code tools that making a video needs. The rest, and the
+// list of every installed skill, would add about 14,000 tokens to each step.
+// Connected apps are off as well (--strict-mcp-config): Claude Code lists them
+// again on every turn, about 14,000 tokens each time. If they are ever turned
+// on, ToolSearch has to stay, or all of their tools load in full.
+const claudeTools = [
+  "Bash",
+  "Read",
+  "Edit",
+  "Write",
+  "Glob",
+  "Grep",
+  "Agent",
+  "TaskStop",
+  "TodoWrite",
+  "WebSearch",
+  "WebFetch",
+  "AskUserQuestion",
+  "ToolSearch",
+].join(",")
+
 function planLimits(windows) {
   return windows
     .filter((w) => Number.isFinite(w?.usedPercent))
@@ -1008,6 +1029,7 @@ function launchCLI({
         ...(model ? ["--model", model] : []),
         ...(interactive
           ? [
+              ...(light ? [] : ["--tools", claudeTools, "--strict-mcp-config"]),
               "--agents",
               JSON.stringify({
                 "chop-editor": {

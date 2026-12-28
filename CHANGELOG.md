@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **A sneak peek while your video is being made.** After you press **Make video**, the chat shows the scenes and plays the finished narration, with each word lit up as it is said. Every scene gets a real picture as soon as it is drawn, long before the video is done.
+- **Smaller prompts.** A chosen style is sent to the agent once instead of twice, and saved assets of other styles are listed in short. Claude Code loads only the tools a video needs, which leaves out about 14,000 tokens on each step. After very long planning, **Make video** starts the build in a fresh session, from the storyboard, the voiceover and notes the agent leaves for it. Skills and connected apps from Claude Code are no longer available inside Cast Rapid.
 - **A Dashboard.** It sits under **Audio** in the rail and has three parts:
   - **Usage** shows the tokens used today and in the last 7, 30 and 90 days, by model, task and video, and what they would cost at API prices. Models on your Mac are free. Earlier work with Claude Code and Codex is included where their logs still exist.
   - **Storage** shows every folder Cast Rapid made, how much space it really takes and whether it is safe to delete. One button clears the temporary files.

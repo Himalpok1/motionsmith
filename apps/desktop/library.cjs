@@ -267,6 +267,7 @@ function register(testing) {
     if (!testing) await shell.openExternal(url.href)
     return true
   })
+  require("./making.cjs").registerMaking()
   const jobs = require("./agents.cjs").agents(handle, () => library, testing)
   const { exportTo, lastExport, rendered, previews } = require("./edits.cjs").edits(
     handle,
@@ -1188,7 +1189,11 @@ function register(testing) {
     }
     const record = library?.records.get(hostname)
     if (!record) return new Response(null, { status: 404 })
-    if (pathname === "/player.html")
+    // While several agents build a video, each part is a page of its own.
+    const page = pathname.match(
+      /^\/(?:edit\/parts\/\d+\/)?(player\.html|index\.html|hyperframes-player\.global\.js|hyperframe\.runtime\.iife\.js)$/
+    )?.[1]
+    if (page === "player.html")
       return new Response(player, {
         headers: {
           "Content-Type": "text/html",
@@ -1202,12 +1207,10 @@ function register(testing) {
       return new Response(null, { status: 404 })
     }
     let base = record.dir
-    if (
-      name === "hyperframes-player.global.js" ||
-      name === "hyperframe.runtime.iife.js"
-    )
+    if (page?.endsWith(".js")) {
       base = playerDir
-    else if (name !== "index.html" && !isPreviewAsset(name))
+      name = page
+    } else if (page !== "index.html" && !isPreviewAsset(name))
       return new Response(null, { status: 404 })
     const path = join(base, name)
     try {
@@ -1222,7 +1225,7 @@ function register(testing) {
       headers.set("Access-Control-Allow-Origin", "*")
       // An SVG opened as a document could otherwise run without the policy.
       if (/\.svg$/i.test(name)) headers.set("Content-Security-Policy", policy)
-      if (name === "index.html") {
+      if (page === "index.html") {
         headers.set("Content-Security-Policy", policy)
         headers.delete("content-length")
         return new Response(

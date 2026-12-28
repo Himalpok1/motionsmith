@@ -13,6 +13,7 @@ import {
 import "./activity.css"
 import Markdown from "react-markdown"
 import { WebLink } from "./WebLink"
+import { SneakPeek } from "./SneakPeek"
 import { remarkTables } from "./tables"
 import { modelName } from "./modelChoices"
 import type { MenuItem, PlanLimit, Progress, Provider } from "./library"
@@ -606,6 +607,7 @@ export function Turn({
       <Usage data={job} />
       <Activity job={job} id={id} />
       <Subagents workers={job.workers} outcome="live" />
+      <SneakPeek key={id} id={id} />
       {job.questions ? (
         <form
           key={job.requestId}

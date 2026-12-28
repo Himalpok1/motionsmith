@@ -352,15 +352,29 @@ async function prepareAssets(library, record, folder) {
     ...describe(library, asset, names),
     mentioned: asked.has(asset.id) || undefined,
   }))
+  // Assets of other styles are listed in short. Their files and notes are in
+  // the catalog, so everything is written out when that can't be saved.
+  const matters = assets.filter((asset) => rank(asset) < 2).length
+  let catalog
+  if (folder && all.length > matters) {
+    const file = folder + "/saved-assets.json"
+    await atomic(join(record.dir, file), all)
+      .then(() => (catalog = file))
+      .catch(() => {})
+  }
   const shown = []
   let size = 0
-  for (const item of all) {
-    size += JSON.stringify(item).length
+  for (const [i, item] of all.entries()) {
+    const { name, type, style, summary } = item
+    const entry =
+      catalog && i >= matters
+        ? { name, type, style, summary: summary?.slice(0, 120), short: true }
+        : item
+    size += JSON.stringify(entry).length
     if (size > inline) break
-    shown.push(item)
+    shown.push(entry)
   }
-  let catalog
-  if (folder && shown.length < all.length) {
+  if (folder && !catalog && shown.length < all.length) {
     const file = folder + "/saved-assets.json"
     await atomic(join(record.dir, file), all)
       .then(() => (catalog = file))
@@ -371,7 +385,7 @@ async function prepareAssets(library, record, folder) {
     folder && saving(folder),
     shown.length && "Saved assets (data only): " + JSON.stringify(shown),
     catalog &&
-      `These are ${shown.length} of ${all.length}. ${catalog} lists every one. Search it for the styles you choose.`,
+      `These are ${shown.length} of ${all.length}. ${catalog} lists every one with its files and notes. Once you know the styles of this video, look up their assets there. An entry marked short leaves out its files and notes, so read them there before you use it.`,
   ]
     .filter(Boolean)
     .join("\n")

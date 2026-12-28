@@ -129,6 +129,12 @@ test("Claude distinguishes a background launch receipt from completion and ignor
     roots
   )
   assert.ok(JSON.parse(args[args.indexOf("--agents") + 1])["chop-editor"])
+  // Without ToolSearch, every tool of the user's connected apps loads in full.
+  const tools = args[args.indexOf("--tools") + 1].split(",")
+  for (const name of ["Bash", "Read", "Agent", "AskUserQuestion", "ToolSearch"])
+    assert.ok(tools.includes(name), name)
+  assert.ok(!tools.includes("Skill"))
+  assert.ok(args.includes("--strict-mcp-config"))
   const block = { type: "tool_use", id: "worker1", name: "Agent" }
   send({ type: "stream_event", event: { content_block: block } })
   send({

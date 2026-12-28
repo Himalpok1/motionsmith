@@ -1,0 +1,219 @@
+.sneak-peek {
+  container: peek / inline-size;
+  display: grid;
+  gap: 12px;
+  margin-top: 14px;
+  padding: 14px;
+  border-radius: 20px;
+  background: var(--glass);
+  box-shadow: var(--glass-rim);
+  white-space: normal;
+  animation: reveal 0.25s var(--out);
+}
+.peek-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 7px;
+  font-size: 13px;
+}
+.peek-heading svg {
+  color: light-dark(#a86400, #ffd06b);
+}
+.peek-heading strong {
+  font-weight: 600;
+  color: var(--ink);
+}
+.peek-heading span {
+  margin-left: auto;
+  font-size: 12px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.peek-body {
+  display: grid;
+  gap: 14px;
+}
+.sneak-peek[data-shape="tall"] .peek-stage {
+  max-width: 220px;
+}
+.sneak-peek[data-shape="tall"] .peek-body {
+  grid-template-columns: minmax(112px, min(40%, 220px)) minmax(0, 1fr);
+}
+.peek-stage {
+  position: relative;
+  align-self: start;
+  overflow: hidden;
+  width: 100%;
+  border-radius: 14px;
+  background: #101114;
+}
+.peek-stage > img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+  animation: peek-in 0.45s var(--out);
+}
+.peek-waiting {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 9px;
+  padding: 14px;
+  text-align: center;
+  font-size: 12px;
+  color: #ffffffd9;
+  animation: peek-in 0.45s var(--out);
+}
+.peek-waiting > :is(.style-cover, .style-symbol) {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0.4;
+  filter: blur(7px);
+  scale: 1.12;
+}
+.peek-waiting .style-cover :is(img, video) {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.peek-waiting > :is(i, span:last-child) {
+  position: relative;
+}
+.peek-text {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 7px;
+}
+.messages .peek-text small,
+.messages .peek-art small {
+  margin: 0;
+  width: auto;
+  font-size: 12px;
+  color: var(--muted);
+}
+.peek-text blockquote {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  font-size: 15px;
+  font-weight: 550;
+  line-height: 1.4;
+  color: var(--ink);
+}
+.peek-text blockquote [data-state="next"] {
+  color: var(--quiet);
+}
+.peek-text blockquote [data-state="now"] {
+  color: light-dark(#a86400, #ffd06b);
+}
+.peek-show {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--muted);
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+}
+.sneak-peek[data-shape="tall"] .peek-show {
+  -webkit-line-clamp: 7;
+}
+.peek-play {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 10px;
+  margin-top: auto;
+  padding-top: 4px;
+}
+.peek-play .pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+}
+.peek-play time {
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+}
+.peek-strip {
+  position: relative;
+  display: flex;
+  gap: 7px;
+  margin: 0;
+  padding: 3px;
+  list-style: none;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.peek-strip li {
+  flex: none;
+}
+.peek-strip button {
+  display: grid;
+  place-items: center;
+  height: 58px;
+  padding: 0;
+  overflow: hidden;
+  border-radius: 9px;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+  background: var(--token);
+}
+.peek-strip button[aria-current] {
+  outline: 2px solid var(--amber);
+  outline-offset: 1px;
+}
+.peek-strip button:focus-visible {
+  outline: 2px solid var(--link);
+  outline-offset: 1px;
+}
+.peek-strip img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  animation: peek-in 0.45s var(--out);
+}
+.peek-art {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.peek-art img {
+  height: 44px;
+  max-width: 90px;
+  object-fit: contain;
+}
+@container peek (width < 250px) {
+  .sneak-peek[data-shape="tall"] .peek-body {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .sneak-peek[data-shape="tall"] .peek-stage {
+    max-width: 200px;
+    justify-self: center;
+  }
+}
+@keyframes peek-in {
+  from {
+    opacity: 0;
+    scale: 1.03;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sneak-peek,
+  .sneak-peek * {
+    animation: none;
+  }
+}

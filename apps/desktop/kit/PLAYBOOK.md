@@ -114,6 +114,13 @@ Write a storyboard instead of `edit/plan.md` when the user asks for one, wants a
 - Write lines that can be acted. Use contractions and the words people say. Mix very short sentences with longer ones. Punctuation is part of the performance: "..." hesitates, "?" lifts, "!" pushes, and a full stop lands. Don't write words in capitals, because the words on screen use the same text.
 - When a scene has another speaker, its `direction` also says who that is: "A frightened boy, voice shaking".
 
+**Leave notes for the build.** The video may be built in a new session that sees the storyboard, the voiceover and your notes, but nothing else you read or looked at. Write `edit/notes.md` with what it needs and the storyboard doesn't say, in under 600 words. Leave out what doesn't apply:
+
+- **Facts:** the figures, names and quotes you found, each with its source.
+- **Material:** every file that matters, with its path and what is in it, such as which screenshot shows what, or the seconds of a clip worth using.
+- **Design:** the colours, fonts, characters and objects you settled on, how each one looks, and what carries over between scenes.
+- **The user's wishes:** what they asked for, liked or turned down that isn't in the storyboard.
+
 **Then stop.** Reply in two or three sentences: what the video says, how long it is, which looks it uses and where, and that they can edit it and press Make video. Don't build anything yet.
 
 Only skip the approval when the user told you to go ahead without asking. Then record the voice yourself with the make_voiceover tool, or run `voice make` in the video's folder, and build.

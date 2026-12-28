@@ -177,6 +177,12 @@ contextBridge.exposeInMainWorld("chop", {
     ipcRenderer.on("chop:progress", listener)
     return () => ipcRenderer.removeListener("chop:progress", listener)
   },
+  making: (id) => ipcRenderer.invoke("chop:making", id),
+  onMaking: (callback) => {
+    const listener = (_, id, state) => callback(id, state)
+    ipcRenderer.on("chop:making", listener)
+    return () => ipcRenderer.removeListener("chop:making", listener)
+  },
   open: () => ipcRenderer.invoke("chop:open"),
   restart: () => ipcRenderer.send("chop:restart"),
   choose: () => ipcRenderer.invoke("chop:choose"),

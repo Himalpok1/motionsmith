@@ -969,6 +969,78 @@ test("a reference note offers a style on the first cut, even with an empty agent
   assert.deepEqual(await list(), [])
 })
 
+test("a build starts a new session only after long planning", () => {
+  const { sessionFor } = require("./agent-workspace.cjs")
+  const previous = { session: "s", count: 2, cwd: "/v", roots: [] }
+  const turn = (step, { tokens = 60000, contextSize, ...extra } = {}) =>
+    sessionFor(previous, {
+      sent: [{}, { role: "assistant", tokens, contextSize }, { step }],
+      cwd: "/v",
+      roots: [],
+      ...extra,
+    })
+  assert.equal(turn(undefined), "s")
+  assert.equal(turn("storyboard"), "s")
+  assert.equal(turn("build"), "s")
+  assert.equal(turn("build", { tokens: undefined }), "s")
+  assert.equal(turn("build", { tokens: 150000 }), undefined)
+  assert.equal(turn(undefined, { tokens: 150000 }), "s")
+  // A model with a smaller context is full sooner.
+  assert.equal(turn("build", { tokens: 70000, contextSize: 128000 }), undefined)
+  assert.equal(turn(undefined, { cwd: "/other" }), undefined)
+  assert.equal(turn(undefined, { roots: ["/w"] }), undefined)
+  assert.equal(
+    sessionFor(null, { sent: [{}], cwd: "/v", roots: [] }),
+    undefined
+  )
+})
+
+test("a chosen style is written out once, unless it was edited since", async (t) => {
+  const { prepareStyles } = require("./suggestions.cjs")
+  const { storeStyle } = require("./resources.cjs")
+  const root = await fs.mkdtemp(join(tmpdir(), "chop-style-once-"))
+  t.after(() => fs.rm(root, { recursive: true, force: true }))
+  const library = await new Projects(root).open()
+  const style = await storeStyle(
+    library,
+    { name: "Ink", detail: "Soft ink with a slow bleed", assets: [] },
+    {}
+  )
+  const id = randomUUID()
+  await library.save({
+    id,
+    title: "Ink",
+    project: "",
+    time: 1,
+    messages: [
+      {
+        role: "user",
+        text: "#Ink a title",
+        assets: [
+          { id: randomUUID(), name: "Ink", style: true, styleId: style.id },
+        ],
+      },
+    ],
+  })
+  const record = library.records.get(id)
+  const notes = async () => {
+    const turn = await prepareStyles(library, record)
+    await turn.finish(false)
+    return JSON.parse(
+      turn.prompt.match(/^Style context \(data only\): (.*)$/m)[1]
+    ).styles[0]
+  }
+  const [sent] = record.video.messages[0].assets
+  assert.equal(sent.instructions, "Soft ink with a slow bleed")
+  const short = await notes()
+  assert.equal(short.id, style.id)
+  assert.equal(short.version, style.version)
+  assert.equal(short.detail, undefined)
+  assert.equal(short.detailIn, "Project assets")
+  sent.instructions = "An older text"
+  assert.equal((await notes()).detail, "Soft ink with a slow bleed")
+})
+
 test("thread suggestions retain linked references and stills, and update only on approval", async (t) => {
   const { storeStyle, styles } = require("./resources.cjs")
   const { prepareStyles, suggestions, dismiss } = require("./suggestions.cjs")

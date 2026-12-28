@@ -49,6 +49,8 @@ Turn on **Storyboard** beside **Style** in a new video’s message box, then des
 
 Under **Style**, each scene shows how it is made. A video can use several looks: your agent chooses a main one, and others for the parts they suit. Click a scene's look to change it, or **Shot or effect** to add a ready-made scene, an effect for footage of a person, or the way a format does its job. **Use one look** puts every scene back in the main look. A short video without a storyboard is planned the same way. To keep one style, name one look in your prompt or ask for a single style. Name several to have each used where it fits.
 
+While the video is being made, **Sneak peek** in the chat keeps you company. The narration is ready first: press **Listen** to hear it from start to end. Each scene shows its plan until it is drawn, and then a picture of it. Click a scene to look at it. The pictures are first versions, so they can still change. Heavy 3D scenes take a little longer to appear.
+
 **Storyboard** at the top of the chat opens it again later. Change a line there and press **Make video** to update the video.
 
 ### Several agents on one video

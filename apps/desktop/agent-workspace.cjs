@@ -81,6 +81,25 @@ function resolveScope(library, home, message) {
   return { targets, mentions }
 }
 
+// The provider's session to go on with, if nothing about the work has changed.
+// After very long planning, a build starts a new one from the storyboard, the
+// voiceover and the notes, because all of the planning would be sent along with
+// every step. After shorter planning that costs more than it saves: the build
+// has to read the playbook again and takes more steps.
+const longPlanning = 120000
+function sessionFor(previous, { sent, effort, model, cwd, roots }) {
+  const planned = sent.findLast((m) => m.role === "assistant")
+  const limit = Math.min(longPlanning, (planned?.contextSize || Infinity) / 2)
+  if (sent.at(-1).step === "build" && planned?.tokens > limit) return
+  return previous?.count === sent.length - 1 &&
+    (!previous.effort || effort) &&
+    (!previous.model || model) &&
+    previous.cwd === cwd &&
+    JSON.stringify(previous.roots || []) === JSON.stringify(roots)
+    ? previous.session
+    : undefined
+}
+
 function files(assets) {
   return [
     ...new Map(
@@ -323,6 +342,7 @@ async function monitor(record, onPreview) {
 
 module.exports = {
   threadFor,
+  sessionFor,
   resolveScope,
   workspacePrompt,
   proposedVideos,

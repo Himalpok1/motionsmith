@@ -4,6 +4,7 @@ const { join } = require("node:path")
 const { createHash, randomUUID } = require("node:crypto")
 const {
   threadFor,
+  sessionFor,
   resolveScope,
   workspacePrompt,
   proposedVideos,
@@ -11,6 +12,7 @@ const {
 } = require("./agent-workspace.cjs")
 const { launch } = require("./providers.cjs")
 const { progress } = require("./progress.cjs")
+const { follow } = require("./making.cjs")
 const { agentNames, validModel } = require("./agent-names.cjs")
 const { kit } = require("./studio.cjs")
 const { steps } = require("./storyboard.cjs")
@@ -257,6 +259,11 @@ function agents(handle, getLibrary, testing) {
       ) + ".json"
     )
     const times = { preview: undefined, failed: false }
+    // An approved storyboard has a voice and a plan to show from the start.
+    const unfollow =
+      sent.findLast((m) => m.role !== "assistant")?.step === "build"
+        ? follow(id, record.dir)
+        : undefined
     const update = (patch) => {
       const { activity } = job.state
       if (patch.preview) times.preview ??= Date.now() - job.state.started
@@ -294,14 +301,13 @@ function agents(handle, getLibrary, testing) {
       const previous = await readFile(file, "utf8")
         .then(JSON.parse)
         .catch(() => null)
-      const resume =
-        previous?.count === sent.length - 1 &&
-        (!previous.effort || job.effort) &&
-        (!previous.model || job.model) &&
-        previous.cwd === record.dir &&
-        JSON.stringify(previous.roots || []) === JSON.stringify(writableRoots)
-          ? previous.session
-          : undefined
+      const resume = sessionFor(previous, {
+        sent,
+        effort: job.effort,
+        model: job.model,
+        cwd: record.dir,
+        roots: writableRoots,
+      })
       if (job.cancelled) throw Error("Stopped")
       const monitors = []
       const manual = new Map()
@@ -602,6 +608,7 @@ function agents(handle, getLibrary, testing) {
       if (jobs.get(id) === job) jobs.delete(id)
     }
     function release() {
+      unfollow?.()
       for (const [key, lock] of linked) {
         if (jobs.get(key) !== lock) continue
         jobs.delete(key)

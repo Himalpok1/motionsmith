@@ -637,6 +637,11 @@ function respond(text) {
   }
   if (text.endsWith("Build in parts")) return partsTest()
   if (text.endsWith("Please wait")) return
+  if (
+    text.endsWith("Make the video from this storyboard.") &&
+    require("node:fs").existsSync("edit/wait")
+  )
+    return
   if (provider === "codex" && text.endsWith("Quiet export")) {
     const item = {
       id: "export",

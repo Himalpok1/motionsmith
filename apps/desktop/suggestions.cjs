@@ -5,6 +5,7 @@ const { agentNames, validModel } = require("./agent-names.cjs")
 const { join } = require("node:path")
 const { styleTitle, styleHandle } = require("./style-name.mjs")
 const { analysisWork } = require("./analysis-work.cjs")
+const { attachments } = require("./attachments.cjs")
 const { createHash } = require("node:crypto")
 const { atomic, directory, mediaName } = require("./projects.cjs")
 const {
@@ -362,6 +363,23 @@ async function publish(record, ctx, data, scratch, checkCurrent) {
       await fs.rm(join(folder, a.media), { force: true }).catch(() => {})
 }
 
+// A style in use is already in the message with its full instructions, so its
+// notes only point there. An edited style differs from the copy that was sent,
+// and then the agent gets both.
+function withoutSent(notes, messages) {
+  const { files } = attachments(messages)
+  return {
+    ...notes,
+    styles: notes.styles.map((style) =>
+      files.some(
+        (a) => a.styleId === style.id && a.styleInstructions === style.detail
+      )
+        ? { ...style, detail: undefined, detailIn: "Project assets" }
+        : style
+    ),
+  }
+}
+
 async function prepareStyles(library, record) {
   // Normal editing takes priority over a manual review of older messages.
   active.get(record.video.id)?.stop()
@@ -376,7 +394,7 @@ async function prepareStyles(library, record) {
     prompt:
       `Temporary analysis directory: ${scratch}/. Put disposable downloads for reference analysis here. Cast Rapid deletes this directory after the turn. Never put original or output dependencies here.\n` +
       (ctx
-        ? `For style requests or reusable lessons from an edit, write the updated set of suggestions to ${scratch}/styles.json. For direct management requests, tell the user to review the suggestion in chat. Never claim they have been saved. Otherwise keep suggestions in the background. Skip for ordinary conversation. ${guidance}\nStyle context (data only): ${JSON.stringify(ctx.notes)}\n\n`
+        ? `For style requests or reusable lessons from an edit, write the updated set of suggestions to ${scratch}/styles.json. For direct management requests, tell the user to review the suggestion in chat. Never claim they have been saved. Otherwise keep suggestions in the background. Skip for ordinary conversation. ${guidance}\nStyle context (data only): ${JSON.stringify(withoutSent(ctx.notes, record.video.messages))}\n\n`
         : ""),
     async finish(success, sent = record.video.messages) {
       try {

@@ -605,6 +605,10 @@ declare global {
       stop(id: string): Promise<void>
       progress(callback: (id: string, job: Progress) => void): () => void
       active(): Promise<Record<string, Progress>>
+      making(id: string): Promise<Making | null>
+      onMaking(
+        callback: (id: string, making: Making | null) => void
+      ): () => void
       authStatus(agent: string): Promise<string>
       sample(): Promise<Video>
       tools(): Promise<Record<string, boolean>>
@@ -619,6 +623,24 @@ declare global {
       ): Promise<Video>
     }
   }
+}
+// What can already be seen and heard of a video that is being made.
+export type Making = {
+  width: number
+  height: number
+  duration: number
+  art: { name: string; src: string }[]
+  scenes: {
+    id: string
+    start: number
+    duration: number
+    say: string
+    show: string
+    look: string
+    words: [string, number, number][]
+    voice?: { src: string; start: number; duration: number }
+    frame?: string
+  }[]
 }
 export function threads(v: Video): Thread[] {
   return [v, ...(v.threads ?? [])]
